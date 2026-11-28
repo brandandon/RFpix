@@ -166,14 +166,16 @@
           <Button Grid.Column="1" Content="Open received folder" Click="OnOpenFolderClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
         </Grid>
         <!-- How weak analog pixels are drawn, and the last few analog pictures (ReceivePage.WeakSignals.cs) -->
-        <Grid Grid.Row="4" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+        <Grid Grid.Row="4" ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4">
           <TextBlock Text="Weak signals" VerticalAlignment="Center" />
           <ComboBox x:Name="WeakBox" Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="150" SelectionChanged="OnWeakChanged"
                     ToolTip.Tip="How analog pictures are drawn where the signal is weak. Shorter guessing: a weak pixel leans on the ones just around it, and weak colour fades to grey. Own share: the same, but every pixel keeps at least 40% of what was heard for it (more speckle, but no detail smoothed away). No smoothing: each pixel is just what was heard, as MMSSTV draws. New pictures follow this; changing it also redraws the analog picture shown and replaces its copy in the Gallery." />
           <Button x:Name="EarlierButton" Grid.Column="2" Content="‹ Earlier" Click="OnEarlierClick"
-                  ToolTip.Tip="Show the analog picture before this one (the last 5 are kept, to be drawn again another way)." />
+                  ToolTip.Tip="Show the analog picture before this one (the last 5 are kept, to be drawn again another way). It stays on the screen while new pictures arrive, until Later › goes back." />
           <Button x:Name="LaterButton" Grid.Column="3" Content="Later ›" Click="OnLaterClick"
-                  ToolTip.Tip="Show the next analog picture of the last 5." />
+                  ToolTip.Tip="Show the next analog picture of the last 5; past the newest, back to the pictures as they arrive." />
+          <!-- While an earlier picture is shown: what's arriving meanwhile -->
+          <TextBlock x:Name="BrowseText" Grid.Row="1" Grid.ColumnSpan="4" Classes="Hint" FontSize="12" TextWrapping="Wrap" IsVisible="False" />
         </Grid>
       </Grid>
     </Grid>

@@ -689,6 +689,7 @@ public partial class ReceivePage : UserControl, IDisposable
         }
         UpdateAutoRecord();   // "Record each picture" (ReceivePage.AutoRecord.cs)
         UpdateKeptButtons();  // another picture may have taken a kept one's place (ReceivePage.WeakSignals.cs)
+        if (_browsing is not null) UpdateBrowseText();
 
         // Sound Windows lost on the way in (each gap is filled with silence so the timing holds),
         // and audio lost because the computer fell far behind (should never happen): say so.
@@ -803,15 +804,12 @@ public partial class ReceivePage : UserControl, IDisposable
         }
         if (bitmap is not null)
         {
-            var old = PictureImage.Source as IDisposable;
-            PictureImage.Source = bitmap;
-            old?.Dispose();
-            PicturePlaceholder.IsVisible = false;
-            PictureCaption.Text = caption;
+            ShowLive(bitmap);   // ReceivePage.WeakSignals.cs: not over an earlier picture being looked at
+            LiveCaption = caption;
         }
         else
         {
-            PictureCaption.Text = $"{caption}\n{why}";
+            LiveCaption = $"{caption}\n{why}";
         }
     }
 

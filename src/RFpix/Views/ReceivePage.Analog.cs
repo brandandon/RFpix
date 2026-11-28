@@ -34,7 +34,7 @@ public partial class ReceivePage
         _analogFrom = "";
         _lastAnalog = null;
         _unkeptAnalog = null;
-        PictureCaption.Text = $"Receiving analog SSTV: {mode.Name} ({mode.Width} × {mode.Height})" +
+        LiveCaption = $"Receiving analog SSTV: {mode.Name} ({mode.Width} × {mode.Height})" +
                               (_sstv.ReceivingLate ? ", joined partway (its VIS code was missed)" : "");
         AppLog.Info("Receive", $"Analog SSTV {mode.Name} arriving" + (_sstv.ReceivingLate ? ", found without its VIS code." : " (its VIS code heard)."));
     }
@@ -44,23 +44,20 @@ public partial class ReceivePage
     private void ShowAnalogFaded(int lines)
     {
         if (_analogMode is not { } mode) return;
-        PictureCaption.Text = $"Analog SSTV {mode.Name}: the signal faded at line {lines}. Still drawing on its timing…";
+        LiveCaption = $"Analog SSTV {mode.Name}: the signal faded at line {lines}. Still drawing on its timing…";
         AppLog.Info("Receive", $"Analog SSTV {mode.Name}: the signal faded at line {lines} (its syncs lost); still drawing on its timing, kept as far as the signal can be heard.");
     }
 
     private void ShowAnalogResumed(int line)
     {
         if (_analogMode is not { } mode) return;
-        PictureCaption.Text = $"Receiving analog SSTV: {mode.Name} ({mode.Width} × {mode.Height}): the signal came back, carrying on from line {line}";
+        LiveCaption = $"Receiving analog SSTV: {mode.Name} ({mode.Width} × {mode.Height}): the signal came back, carrying on from line {line}";
         AppLog.Info("Receive", $"Analog SSTV {mode.Name}: the signal came back on the same picture's beat; carrying on from line {line}.");
     }
 
     private void ShowAnalogProgress(DecodedPicture picture, int lines)
     {
-        var old = PictureImage.Source as IDisposable;
-        PictureImage.Source = Bitmaps.From(picture);
-        old?.Dispose();
-        PicturePlaceholder.IsVisible = false;
+        ShowLive(Bitmaps.From(picture));   // ReceivePage.WeakSignals.cs: not over an earlier picture being looked at
     }
 
     private async void ShowAnalogPicture(RFpix.Analog.SstvPicture got)
@@ -90,7 +87,7 @@ public partial class ReceivePage
             string note = NotKeptNote(settings.KeepNoVis, got.Lines, got.Mode.Height);
             if (from is null) _unkeptAnalog = (note, DateTime.Now);
             kept.Note = note;
-            PictureCaption.Text = $"{_analogCaption}\n{note}";
+            LiveCaption = $"{_analogCaption}\n{note}";
             AppLog.Info("Receive", $"Analog SSTV {got.Mode.Name}: {got.Lines} of {got.Mode.Height} lines, without its VIS code; not kept in the Gallery (Settings > Misc).");
             return;
         }
@@ -105,7 +102,7 @@ public partial class ReceivePage
             GalleryIndex.Add(AnalogFolder, entry);
             if (from is null) _lastAnalog = (AnalogFolder, entry, DateTime.Now);   // for an FSK ID still to come
             SendSupport.RaiseGalleryChanged();
-            PictureCaption.Text = $"{_analogCaption}\nSaved as \"{savedAs}\"";
+            LiveCaption = $"{_analogCaption}\nSaved as \"{savedAs}\"";
             AppLog.Info("Receive", $"Analog SSTV {got.Mode.Name}: {got.Lines} of {got.Mode.Height} lines" +
                                    (got.JoinedLate ? ", without its VIS code" : "") + $", saved as \"{savedAs}\".");
         }
@@ -134,7 +131,7 @@ public partial class ReceivePage
         if (_lastAnalog is null && _unkeptAnalog is { } unkept && DateTime.Now - unkept.At <= TimeSpan.FromSeconds(20))
         {
             _unkeptAnalog = null;
-            PictureCaption.Text = $"{_analogCaption}  ·  from {call}\n{unkept.Note}";
+            LiveCaption = $"{_analogCaption}  ·  from {call}\n{unkept.Note}";
             return;
         }
         if (_lastAnalog is not { } last || DateTime.Now - last.Saved > TimeSpan.FromSeconds(20)) return;
@@ -144,7 +141,7 @@ public partial class ReceivePage
         {
             GalleryIndex.Add(folder, entry with { Callsign = call });
             SendSupport.RaiseGalleryChanged();
-            PictureCaption.Text = $"{_analogCaption}  ·  from {call}\nSaved as \"{entry.File}\"";
+            LiveCaption = $"{_analogCaption}  ·  from {call}\nSaved as \"{entry.File}\"";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

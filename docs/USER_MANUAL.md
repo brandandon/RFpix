@@ -220,7 +220,7 @@ Open **TX/RX**, then the **Receive** tab, and click **Start listening**. RFpix l
 | **Waterfall** (left) | The sound the radio hears, as a picture that scrolls down. Each signal shows as a coloured trace. |
 | **Picture** (right) | The last picture received, with its name, who sent it, and where it was saved. **Double-click it** to show pictures in a window of their own (below). |
 | **Weak signals** | How analog pictures are drawn where the signal is weak: **Shorter guessing** (to start with), **Own share** or **No smoothing**. New pictures follow it, and changing it also redraws the analog picture shown. See [When an analog picture fades out](#when-an-analog-picture-fades-out). |
-| **‹ Earlier**, **Later ›** | Step through the last 5 analog pictures received, to draw one again another way. |
+| **‹ Earlier**, **Later ›** | Step through the last 5 analog pictures received, to draw one again another way. An earlier picture stays on the screen while new ones arrive (they're still received and saved); **Later ›** past the newest goes back to them. |
 | **Analog auto slant** | Ticked to start with: RFpix measures each analog picture's line length from its sync pulses, so pictures stay straight even when the sending station's sound card runs a little fast or slow. Untick it to use each mode's standard line length, as MMSSTV does with its own Auto slant off; a sound card that's off then slants the picture. Takes effect from the next picture. |
 | **Open received folder** | Opens the folder where pictures are saved. |
 
@@ -292,7 +292,7 @@ RFpix measures how far the signal stands above the noise at every moment, for ev
 | **Own share** | The same, but every pixel keeps at least 40% of what was heard for it, so detail that was there can't be smoothed away. | More speckle; letters and edges hold up better in a fade. |
 | **No smoothing** | Each pixel is just what was heard for it, as MMSSTV draws. | The most speckle, like MMSSTV's copy. |
 
-New pictures are drawn the way it's set. You can also change your mind afterwards: RFpix keeps the last 5 analog pictures with their measurements, so changing **Weak signals** redraws the picture on the screen in a split second, even while the next one arrives. **‹ Earlier** and **Later ›** step through those 5. A picture drawn again replaces its copy in the Gallery, and its website copy too if that hasn't gone up yet (once uploaded, the website keeps the first one).
+New pictures are drawn the way it's set. You can also change your mind afterwards: RFpix keeps the last 5 analog pictures with their measurements, so changing **Weak signals** redraws the picture on the screen in a split second, even while the next one arrives. **‹ Earlier** and **Later ›** step through those 5. An earlier picture stays on the screen while new pictures arrive, so you can take your time with it: the new ones are still received and saved, and a line under the picture says what's arriving. **Later ›** past the newest goes back to the pictures as they arrive. A picture drawn again replaces its copy in the Gallery, and its website copy too if that hasn't gone up yet (once uploaded, the website keeps the first one).
 
 These choices came from recordings of pictures received side by side with MMSSTV (Nov 28, 2026). Until 0.7.5 beta RFpix reached up to 12 lines either way into a deep fade, which smeared letters past reading; now it looks only 2 lines away. It never copies one line on down the picture (which on a weak band made vertical streaks).
 
