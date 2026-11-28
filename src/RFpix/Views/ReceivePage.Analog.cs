@@ -62,21 +62,34 @@ public partial class ReceivePage
 
     private async void ShowAnalogPicture(RFpix.Analog.SstvPicture got)
     {
-        ShowAnalogProgress(got.Picture, got.Lines);
+        // A picture finished while another arrives (another station started with its VIS code partway through it):
+        // saved and kept, but the screen stays on the one arriving, with a note under it.
+        bool behind = got.Overlapped;
+        if (!behind) ShowAnalogProgress(got.Picture, got.Lines);
         var when = got.Ended;
         // An FSK ID heard while it arrived, or while it waited after fading out (it often comes then):
         // the sender, saved with it.
-        string? from = _analogFrom.Length > 0 ? _analogFrom : null;
+        string? from = !behind && _analogFrom.Length > 0 ? _analogFrom : null;
         if (from is not null) LastPicture = new(from, got.Ended.ToUniversalTime(), Digital: false, got.Mode.Name);
         string status = got.JoinedLate ? "  ·  joined partway (no VIS code)"
-                      : got.Complete ? "" : $"  ·  cut short: {got.Lines} of {got.Mode.Height} lines";
-        _analogCaption = $"Analog SSTV {got.Mode.Name}  ·  {when:HH:mm}{status}" + (from is null ? "" : $"  ·  from {from}");
+                      : got.DoubledAt is int doubledAt ? $"  ·  doubled: another station started at line {doubledAt}"
+                      : got.Complete ? "" : behind ? $"  ·  cut short when another picture started: {got.Lines} of {got.Mode.Height} lines"
+                      : $"  ·  cut short: {got.Lines} of {got.Mode.Height} lines";
+        string caption = $"Analog SSTV {got.Mode.Name}  ·  {when:HH:mm}{status}" + (from is null ? "" : $"  ·  from {from}");
+        if (!behind) _analogCaption = caption;
+        // Under the picture arriving: a word on the one before it; otherwise its own caption.
+        void Say(string second)
+        {
+            if (behind) LiveCaption = _liveCaption.Split('\n')[0] + $"\nThe {got.Mode.Name} before it" +
+                                      (got.DoubledAt is int d ? $" (doubled: this one started at its line {d})" : "") + $": {second}";
+            else LiveCaption = $"{caption}\n{second}";
+        }
 
         // A picture found without its VIS goes to the Gallery only if enough of it arrived
         // (Settings > Misc), and to the website only by its own rule (Settings > FTP server).
         var settings = AppSettings.Current;
         // Kept for a while, so it can be drawn again another way (ReceivePage.WeakSignals.cs).
-        var kept = KeepAnalog(got, _analogCaption);
+        var kept = KeepAnalog(got, caption, onScreen: !behind);
         if (settings.Upload.ShouldCopyAnalog(got.JoinedLate, got.Lines, got.Mode.Height))
         {
             var copy = got.Picture;
@@ -85,9 +98,9 @@ public partial class ReceivePage
         if (!settings.ShouldKeepAnalog(got.JoinedLate, got.Lines, got.Mode.Height))
         {
             string note = NotKeptNote(settings.KeepNoVis, got.Lines, got.Mode.Height);
-            if (from is null) _unkeptAnalog = (note, DateTime.Now);
+            if (from is null && !behind) _unkeptAnalog = (note, DateTime.Now);
             kept.Note = note;
-            LiveCaption = $"{_analogCaption}\n{note}";
+            Say(note);
             AppLog.Info("Receive", $"Analog SSTV {got.Mode.Name}: {got.Lines} of {got.Mode.Height} lines, without its VIS code; not kept in the Gallery (Settings > Misc).");
             return;
         }
@@ -98,13 +111,16 @@ public partial class ReceivePage
             string savedAs = Path.GetFileName(ReceivedFileSaver.Save(new ReceivedFile(name, png, 0), AnalogFolder, null, when));
             kept.GalleryPath = Path.Combine(AnalogFolder, savedAs);
             kept.Note = $"Saved as \"{savedAs}\"";
-            var entry = new GalleryEntry(savedAs, when, name, from, $"Analog SSTV  ·  {got.Mode.Name}" + (got.JoinedLate ? "  ·  joined partway" : ""));
+            var entry = new GalleryEntry(savedAs, when, name, from, $"Analog SSTV  ·  {got.Mode.Name}" + (got.JoinedLate ? "  ·  joined partway" : "") +
+                                                                    (got.DoubledAt is not null ? "  ·  doubled" : ""));
             GalleryIndex.Add(AnalogFolder, entry);
-            if (from is null) _lastAnalog = (AnalogFolder, entry, DateTime.Now);   // for an FSK ID still to come
+            if (from is null && !behind) _lastAnalog = (AnalogFolder, entry, DateTime.Now);   // for an FSK ID still to come
             SendSupport.RaiseGalleryChanged();
-            LiveCaption = $"{_analogCaption}\nSaved as \"{savedAs}\"";
+            Say($"Saved as \"{savedAs}\"");
             AppLog.Info("Receive", $"Analog SSTV {got.Mode.Name}: {got.Lines} of {got.Mode.Height} lines" +
-                                   (got.JoinedLate ? ", without its VIS code" : "") + $", saved as \"{savedAs}\".");
+                                   (got.JoinedLate ? ", without its VIS code" : "") +
+                                   (got.DoubledAt is int dl ? $", doubled (another station started with its VIS code at line {dl}; both received)"
+                                    : behind ? ", cut short where another picture started" : "") + $", saved as \"{savedAs}\".");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PictureException)
         {

@@ -48,6 +48,14 @@ public sealed record SstvPicture(SstvModeInfo Mode, DecodedPicture Picture, int 
     /// <summary>How weak pixels were drawn.</summary>
     public AnalogDrawing Drawing { get; init; }
 
+    /// <summary>Finished while another picture was arriving: another station's picture started with its VIS code
+    /// partway through this one (the screen shows the new one; this one is only saved).</summary>
+    public bool Overlapped { get; init; }
+
+    /// <summary>When this picture's own syncs carried on after another picture started (two stations sending at
+    /// once, "doubling"): the line where the other one started. Both were received to their end. Null otherwise.</summary>
+    public int? DoubledAt { get; init; }
+
     /// <summary>Draws the picture again from its measurements in another way (a split second; nothing is listened
     /// to again). Null when the measurements aren't kept. Not on the audio thread's receiver: the picture is done.</summary>
     public Func<AnalogDrawing, DecodedPicture>? Redraw { get; init; }
@@ -277,6 +285,9 @@ public sealed class SstvReceiver
     /// <summary>The mode being received (or waiting for its signal to come back), or null between pictures.</summary>
     public SstvModeInfo? Receiving => (_image ?? _faded)?.Mode;
 
+    /// <summary>A picture is arriving, waiting through a fade, or carrying on behind another (doubling).</summary>
+    public bool Busy => _image is not null || _faded is not null || _overlapped is not null;
+
     /// <summary>The picture being received was found without its VIS code (it joined partway through).</summary>
     public bool ReceivingLate => (_image ?? _faded)?.JoinedLate == true;
 
@@ -334,21 +345,22 @@ public sealed class SstvReceiver
             if (FindVis(end) is (var mode, long first, int code)) _pendingVis = (mode, first, code);
         }
         if (_image is not null) _image.Advance(end);
-        else
+        AdvanceOverlapped(end);
+        if (_image is null)
         {
             // A picture whose signal faded is still drawn on its timing, as far as the sound has come (on a
             // weak band the picture's tones often carry on after its syncs can no longer be found). Past
             // its planned end (and a line for the last line's sound) there's nothing left to come back.
             _faded?.Advance(end, waiting: true);
             if (_faded is { } waiting && end > _fadedEnd + waiting.LineSamples) End();
-            if (FindBySyncs(end - 1 - SmoothHalf) is (var lateMode, long lateStart))
+            if (_overlapped is null && FindBySyncs(end - 1 - SmoothHalf) is (var lateMode, long lateStart))
             {
                 // On the waiting picture's beat: the same transmission, after a fade. Carry on with it.
                 if (_faded is { } faded && faded.Mode == lateMode && faded.LineAt(lateStart) is var (line, jump)) Resume(line, jump);
                 else if (!HoldNewPictures) Begin(lateMode, lateStart, joinedLate: true);
             }
             // (While a picture waits, all its sound is kept: it's drawn again from the start at the end.)
-            else if (_faded is null && _image is null && _track.Count > TrackRate * 12)   // (a waiting picture may just have come back)
+            else if (_faded is null && _image is null && _overlapped is null && _track.Count > TrackRate * 12)   // (a waiting picture may just have come back)
             {
                 // Between pictures only the last few seconds are needed (for the VIS code, and the
                 // syncs of a picture whose VIS code was missed: six lines of the slowest mode).
@@ -636,18 +648,59 @@ public sealed class SstvReceiver
 
     private void Begin(SstvModeInfo mode, long start, bool joinedLate = false)
     {
+        // A picture arriving (or waiting through a fade) when another starts with its VIS code: kept going in the
+        // background for a few lines, to see whether its syncs carry on (two stations sending at once) or it had
+        // ended there.
+        if (!joinedLate && (_image ?? _faded) is { } arriving && !arriving.JoinedLate)
+        {
+            EndOverlapped();   // (a third picture: the second one's over)
+            _image = _faded = null;
+            arriving.ToBackground();
+            _overlapped = arriving;
+        }
         if (_image is not null || _faded is not null) End();   // a new picture cuts the last one short
         _pulses.Clear();
         _pulseStart = -1;
-        // Drop the track before the picture.
-        DropTrack((int)Math.Max(0, start - TrackRate / 10 - _trackStart));
+        // Drop the track before the picture (not what a picture still going in the background needs).
+        long keepFrom = Math.Min(start - TrackRate / 10, _overlapped?.FirstNeeded ?? long.MaxValue);
+        DropTrack((int)Math.Max(0, keepFrom - _trackStart));
         _image = new Image(this, mode, start, joinedLate);
         Started?.Invoke(mode);
+    }
+
+    // ---- two pictures at once ----
+
+    private Image? _overlapped;   // the picture arriving when another started with its VIS code, carried on meanwhile
+
+    /// <summary>How many lines after another picture started a picture in the background must show its own syncs
+    /// (on <see cref="DoubledSyncs"/> of them) to count as still being sent; otherwise it had ended there.</summary>
+    internal const int DoubledLines = 8, DoubledSyncs = 3;
+
+    private void AdvanceOverlapped(long end)
+    {
+        if (_overlapped is not { } o) return;
+        o.Advance(end);
+        if (o.Done || end > o.PlannedEnd + 2 * o.LineSamples) EndOverlapped();
+        else if (o.BackgroundLines == DoubledLines && !o.Decided)
+        {
+            if (o.StillSentCheck()) o.StillSent();   // doubling: kept to its end
+            else EndOverlapped();                    // it had ended where the other started
+        }
+    }
+
+    private void EndOverlapped()
+    {
+        if (_overlapped is not { } o) return;
+        _overlapped = null;
+        bool doubled = o.BackgroundSyncs >= DoubledSyncs;
+        var picture = o.Finish(doubled ? null : o.BackgroundFrom);
+        if (picture is not null) Finished?.Invoke(picture with { Overlapped = true, DoubledAt = doubled ? o.BackgroundFrom : null });
     }
 
     /// <summary>Ends the picture being received (the signal has stopped, or listening stops).</summary>
     public void End()
     {
+        if (_image is null && _faded is null) EndOverlapped();   // (listening stops: one in the background too)
         if ((_image ?? _faded) is not { } image) return;
         _image = _faded = null;
         _lastEnd = TrackEnd;
@@ -790,6 +843,15 @@ public sealed class SstvReceiver
                 DrawLine(_lines, LineStart(_lines));
                 _lines++;
                 if (_lines == CheckLines && !JoinedLate) CheckStart();
+                if (BackgroundFrom is not null)
+                {
+                    // Drawn on its timing while another picture arrives; its syncs counted to tell if it's still sent.
+                    // (Its sync tone right on its beat: the other picture's syncs fall anywhere, and the sync search,
+                    // 8 ms either way, would often take one for this picture's.)
+                    BackgroundLines++;
+                    if (BackgroundLines <= DoubledLines) LookForOwnSync(_lines - 1);
+                    continue;
+                }
                 if (waiting)
                 {
                     _foundRun = found ? _foundRun + 1 : 0;
@@ -807,11 +869,87 @@ public sealed class SstvReceiver
                 }
                 if (_lines % 4 == 0 || _lines == Mode.SoundLines) _rx.Progress?.Invoke(Snapshot(), Drawn);
             }
-            _rx.End();   // complete
+            if (BackgroundFrom is null) _rx.End();   // complete (one in the background is finished by the receiver)
         }
 
         private int _foundRun;
         private int? _fadedAt;   // the line where the syncs first went (null if they never did)
+
+        // ---- in the background, while another picture arrives ----
+
+        /// <summary>The line where another picture started, or null while this one is the picture arriving.</summary>
+        public int? BackgroundFrom { get; private set; }
+        public int BackgroundLines { get; private set; }   // lines drawn since
+        public int BackgroundSyncs { get; private set; }   // of the first DoubledLines of them, how many had its sync
+
+        /// <summary>Another picture has started: this one carries on in the background. If its syncs don't, it's kept
+        /// only as far as it was heard (as a picture whose signal went).</summary>
+        public void ToBackground()
+        {
+            BackgroundFrom = _lines;
+            _fadedAt ??= _lines;
+        }
+
+        public bool Done => _lines >= Mode.SoundLines;
+
+        /// <summary>Its syncs carried on after the other picture started: it's still being sent, so it's kept to its
+        /// end (as a picture whose signal came back), however much the other station covers it.</summary>
+        public void StillSent() { _fadedAt = null; Decided = true; }
+        public bool Decided { get; private set; }
+
+        // Where this picture's own sync was found on each line since the other picture started (track samples off its
+        // beat): its sender may also have jumped meanwhile (seen Nov 28, 2026: the same station, twice).
+        private readonly List<double> _ownSyncs = new();
+
+        /// <summary>Looks for this picture's sync on a line, within <see cref="JumpLimit"/> of its beat: 1200 Hz well above
+        /// what there is just before and after it (so it's found even under a louder station, whose tones elsewhere
+        /// hardly reach 1200 Hz), and not where the other picture's own sync falls (their lines can line up for a few
+        /// lines running: 3 lines of Robot 36 take as long as 2 of Martin 2).</summary>
+        private void LookForOwnSync(int line)
+        {
+            int width = (int)Math.Round(Mode.SyncMs * TrackRate / 1000);
+            double beat = LineStart(line) + _syncOffset * TrackRate / 1000, edge = Math.Min(Ms(1), width / 4.0);
+            double best = 0, bestAt = 0;
+            for (double d = -JumpLimit; d <= JumpLimit; d += Ms(0.25))
+            {
+                double a = beat + d;
+                double inside = _rx.Tone(SstvModes.SyncHz, a + edge, a + width - edge);
+                double before = _rx.Tone(SstvModes.SyncHz, a - Ms(1) - width + 2 * edge, a - Ms(1));
+                double after = _rx.Tone(SstvModes.SyncHz, a + width + Ms(1), a + 2 * width + Ms(1) - 2 * edge);
+                double contrast = inside / (0.5 * (before + after) + 1e-12);
+                if (contrast > best) { best = contrast; bestAt = d; }
+            }
+            bool theirs = _rx._image is { } other && !ReferenceEquals(other, this) && other.HasSyncNear(beat + bestAt, width);
+            if (best > 4 && !theirs) _ownSyncs.Add(bestAt);
+        }
+
+        /// <summary>After <see cref="DoubledLines"/> lines: was this picture still being sent? Yes if at least
+        /// <see cref="DoubledSyncs"/> of its syncs were found, at the same place (within 2 ms); if that place is off its
+        /// beat, its sender's timing jumped, and it's followed from where.</summary>
+        public bool StillSentCheck()
+        {
+            if (_ownSyncs.Count < DoubledSyncs) return false;
+            var sorted = _ownSyncs.OrderBy(v => v).ToList();
+            double middle = sorted[sorted.Count / 2];
+            BackgroundSyncs = sorted.Count(v => Math.Abs(v - middle) <= Ms(2));
+            if (BackgroundSyncs < DoubledSyncs) return false;
+            if (Math.Abs(middle) > Ms(3)) Jump(_lines, middle);
+            return true;
+        }
+
+        /// <summary>Whether this picture's own sync covers any of a sync <paramref name="width"/> long at
+        /// <paramref name="at"/> (2 ms to spare either way).</summary>
+        public bool HasSyncNear(double at, int width)
+        {
+            var (a, b) = Timing();
+            double offset = _syncOffset * TrackRate / 1000;
+            int line = (int)Math.Round((at - offset - a - ShiftAt(int.MaxValue)) / b);
+            double d = at - (LineStart(line) + offset);
+            return d > -width - Ms(2) && d < Mode.SyncMs * TrackRate / 1000 + Ms(2);
+        }
+
+        /// <summary>The first track sample this picture still needs (it's drawn again from the start at the end).</summary>
+        public long FirstNeeded => (long)Math.Floor(Math.Min(_start, LineStart(0))) - TrackRate / 10;
 
         // How much of each line's sync window, on its beat, is the 1200 Hz sync tone (scaled: about 0 in noise
         // alone, 1 for a clean sync), much more than noise wherever the picture's signal is still there, however
@@ -1210,14 +1348,14 @@ public sealed class SstvReceiver
 
         /// <summary>The picture with the final timing (drawn again from the start), or null if
         /// hardly any of it arrived.</summary>
-        public SstvPicture? Finish()
+        public SstvPicture? Finish(int? stopAt = null)
         {
             // The sync tone measured again with the final timing (while arriving, the timing may still have
             // been settling), then the lines heard.
             int width = (int)Math.Round(Mode.SyncMs * TrackRate / 1000);
             _syncTone.Clear();
             for (int line = 0; line < _lines; line++) MeasureSyncTone(line, LineStart(line) + _syncOffset * TrackRate / 1000, width);
-            int lines = LinesHeard(_lines);
+            int lines = Math.Min(LinesHeard(_lines), stopAt ?? int.MaxValue);   // (stopAt: where another picture started)
             if (lines < 8) return null;
             _cr = _cb = _lastY = null;
             foreach (var list in _scans) list.Clear();

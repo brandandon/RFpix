@@ -864,6 +864,65 @@ public class SstvTests
     }
 
     [Fact]
+    public void Two_stations_sending_at_once_give_both_pictures()
+    {
+        // "Doubling": a Robot 36 starts, with its VIS code, at line 100 of a Martin 2 that carries on. Before Nov 28,
+        // 2026 the Martin 2 just stopped there; MMSSTV carries it on (showing the doubling) and misses the Robot 36's
+        // start. Now both are received to their end, and the first says where the other came in.
+        var martin = SstvModes.Get(SstvMode.Martin2);
+        var robot = SstvModes.Get(SstvMode.Robot36);
+        var first = SstvEncoder.Audio(SstvEncoder.Fit(Pattern(320, 256), martin), martin);
+        var second = SstvEncoder.Audio(SstvEncoder.Fit(Flat(320, 240, 60, 160, 200), robot), robot);
+        // The other station a little louder (6 dB), starting anywhere in a line.
+        int at = LineSample(martin, 100.37);
+        var both = new float[Math.Max(first.Length, at + second.Length)];
+        for (int i = 0; i < first.Length; i++) both[i] += 0.5f * first[i];
+        for (int i = 0; i < second.Length; i++) both[at + i] += second[i];
+
+        var rx = new SstvReceiver();
+        var started = new List<SstvMode>();
+        var finished = new List<SstvPicture>();
+        rx.Started += m => started.Add(m.Mode);
+        rx.Finished += finished.Add;
+        Feed(rx, both);
+        Feed(rx, new float[48000 * 3]);
+        rx.End();
+
+        Assert.Equal(new[] { SstvMode.Martin2, SstvMode.Robot36 }, started);
+        Assert.Equal(2, finished.Count);
+        var m2 = finished.Single(p => p.Mode.Mode == SstvMode.Martin2);
+        var r36 = finished.Single(p => p.Mode.Mode == SstvMode.Robot36);
+        Assert.True(m2.Complete);
+        Assert.True(m2.Overlapped);
+        Assert.InRange(m2.DoubledAt ?? -1, 95, 106);
+        Assert.True(r36.Complete);
+        Assert.False(r36.Overlapped);
+    }
+
+    [Fact]
+    public void A_picture_whose_sender_stopped_when_another_started_is_kept_as_far_as_it_was_sent()
+    {
+        // The usual case on a net: one station stops partway, the next starts with its VIS code.
+        var martin = SstvModes.Get(SstvMode.Martin2);
+        var robot = SstvModes.Get(SstvMode.Robot36);
+        var first = SstvEncoder.Audio(SstvEncoder.Fit(Pattern(320, 256), martin), martin);
+        var second = SstvEncoder.Audio(SstvEncoder.Fit(Flat(320, 240, 60, 160, 200), robot), robot);
+        var rx = new SstvReceiver();
+        var finished = new List<SstvPicture>();
+        rx.Finished += finished.Add;
+        Feed(rx, first.AsSpan(0, LineSample(martin, 100)).ToArray());
+        Feed(rx, second);
+        Feed(rx, new float[48000 * 3]);
+        rx.End();
+
+        Assert.Equal(new[] { SstvMode.Martin2, SstvMode.Robot36 }, finished.Select(p => p.Mode.Mode));
+        Assert.False(finished[0].Complete);
+        Assert.Null(finished[0].DoubledAt);   // its syncs didn't carry on: not doubling
+        Assert.InRange(finished[0].Lines, 90, 104);
+        Assert.True(finished[1].Complete);
+    }
+
+    [Fact]
     public void The_same_mode_coming_back_off_the_beat_is_a_new_picture()
     {
         // Another station's Martin 2, joined partway, during the wait: its lines don't fall on the

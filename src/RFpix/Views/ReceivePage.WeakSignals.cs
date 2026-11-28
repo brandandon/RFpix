@@ -86,9 +86,9 @@ public partial class ReceivePage
 
     /// <summary>A finished analog picture (from ShowAnalogPicture, once ShowLive has it): kept, the oldest dropped
     /// beyond <see cref="KeptPictures"/>.</summary>
-    private KeptAnalog KeepAnalog(SstvPicture picture, string caption)
+    private KeptAnalog KeepAnalog(SstvPicture picture, string caption, bool onScreen = true)
     {
-        var kept = new KeptAnalog(picture, caption) { Bitmap = _liveImage };
+        var kept = new KeptAnalog(picture, caption) { Bitmap = onScreen ? _liveImage : null };
         _kept.Add(kept);
         if (_kept.Count > KeptPictures)
         {
@@ -97,7 +97,7 @@ public partial class ReceivePage
             if (!ReferenceEquals(dropped.Bitmap, _liveImage) && !ReferenceEquals(dropped.Bitmap, PictureImage.Source))
                 (dropped.Bitmap as IDisposable)?.Dispose();
         }
-        if (_browsing is null) SetWeakBox(kept.Drawing);
+        if (_browsing is null && onScreen) SetWeakBox(kept.Drawing);
         UpdateKeptButtons();
         UpdateBrowseText();
         return kept;

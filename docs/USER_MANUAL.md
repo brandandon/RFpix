@@ -300,6 +300,15 @@ If RFpix loses an analog picture's sync pulses partway through (in a deep fade, 
 
 You get one picture in the Gallery, not two halves. It's saved (and uploaded) once, when it's really over: when it finishes, when its time is up, when a new picture starts, or when you stop listening. If the sender's FSK ID comes while the signal is faded, the callsign is saved with the picture.
 
+#### Two stations at once
+
+If another station starts a picture, with its start code, while one is arriving, RFpix shows the new one, and keeps receiving the first one behind it for a few lines to see what happened:
+
+- **The first station had stopped**: the first picture is saved as far as it was sent, marked *cut short when another picture started*.
+- **Both stations are sending ("doubling")**: RFpix receives **both pictures to their end**. The first is saved too, marked *doubled: another station started at line …*, and shows the doubling where the two overlap. A line under the new picture says so. (MMSSTV carries on the first picture but misses the start of the second.)
+
+Both go in the Gallery, and the first is among the last 5 pictures that **‹ Earlier** steps through.
+
 RFpix also checks each picture's start against its first few lines' sync pulses: in noise the start code can put it a little late, which used to make it lose the picture after 20 lines.
 
 When Receive is left running, many of these are only scraps: the end of a picture, or noise that looked like one. So a picture found without its VIS code is **saved to the Gallery only when at least half of it arrived**. One that isn't kept still shows on the Receive tab until the next picture, with a note under it such as *Not saved to the Gallery: only 30% received*. To keep more or fewer, change **Analog pictures without their VIS code** on **Settings > Misc** (25%, 50%, 75% or 100%, or untick it to keep none). Pictures that started with their VIS code are always saved, even if they were cut short. Whether these pictures go to your website is a separate setting, on the FTP server tab (section 9).
