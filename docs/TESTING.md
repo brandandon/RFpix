@@ -29,6 +29,9 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   Gallery copy changes too. Please say which one you'd want as the starting choice.
 - **Black-and-white modes B/W 8 and B/W 12** (new): received, and on the Send tab's mode list. If you can, send
   one from MMSSTV and check RFpix receives it, and send one from RFpix and check MMSSTV does.
+- **A picture whose sender's timing jumps** (a hiccup on the sending computer, during a fade) now carries on as
+  one picture, as in MMSSTV; before, RFpix saved two halves, the second "joined partway". Tell us if you still get
+  two halves of one picture.
 - **Weak VIS codes:** pictures that used to come out as noise because a weak start code was read as the wrong mode
   (a Martin 1 as Robot 36 or Robot 72) should now start in the right mode. Robot pictures in deep fades should go
   grey rather than green.

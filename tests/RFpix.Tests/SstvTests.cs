@@ -788,6 +788,43 @@ public class SstvTests
         Assert.True(after > 24, $"after the fade: {after:0.0} dB");
     }
 
+    [Theory]
+    [InlineData(SstvMode.Martin1, -14.0)]
+    [InlineData(SstvMode.Martin2, 10.0)]
+    [InlineData(SstvMode.Scottie2, -20.0)]
+    public void A_picture_whose_senders_timing_jumps_during_a_fade_carries_on_as_one_picture(SstvMode mode, double jumpMs)
+    {
+        // Seen on the air, Nov 28, 2026: during a fade a Martin 1's lines suddenly came 14 ms early (a hiccup on
+        // the sending computer). MMSSTV carried on; RFpix took the rest for a new picture and saved two halves.
+        var m = SstvModes.Get(mode);
+        var picture = SstvEncoder.Fit(Pattern(400, 300), m);
+        var sound = SstvEncoder.Audio(picture, m);
+        int fadeLine = 100, fadeLines = 30;
+        Array.Clear(sound, LineSample(m, fadeLine + 0.4), LineSample(m, fadeLine + fadeLines + 0.4) - LineSample(m, fadeLine + 0.4));
+        // The jump, in the middle of the fade: sound taken out (early) or silence put in (late).
+        int at = LineSample(m, fadeLine + fadeLines / 2), n = (int)Math.Round(Math.Abs(jumpMs) * 48);
+        var audio = jumpMs < 0 ? sound[..at].Concat(sound[(at + n)..]).ToArray() : sound[..at].Concat(new float[n]).Concat(sound[at..]).ToArray();
+
+        var rx = new SstvReceiver();
+        var started = new List<SstvMode>();
+        var finished = new List<SstvPicture>();
+        rx.Started += s => started.Add(s.Mode);
+        rx.Finished += finished.Add;
+        var padded = new float[audio.Length + 48000 * 6];
+        audio.CopyTo(padded, 24000);
+        Feed(rx, padded);
+        rx.End();
+
+        Assert.Equal(new[] { mode }, started);   // no second "joined partway" picture
+        var got = Assert.Single(finished);
+        Assert.True(got.Complete);
+        // After the fade the picture is in its right place, on the sender's new timing.
+        double before = PsnrRows(picture, got.Picture, 0, 2, fadeLine - 1);
+        double after = PsnrRows(picture, got.Picture, 0, fadeLine + fadeLines + 10, m.Height - 2);
+        Assert.True(before > 24, $"before the fade: {before:0.0} dB");
+        Assert.True(after > 24, $"after the fade: {after:0.0} dB");
+    }
+
     [Fact]
     public void A_picture_whose_signal_never_comes_back_is_saved_at_its_planned_end()
     {

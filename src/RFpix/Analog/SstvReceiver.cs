@@ -344,7 +344,7 @@ public sealed class SstvReceiver
             if (FindBySyncs(end - 1 - SmoothHalf) is (var lateMode, long lateStart))
             {
                 // On the waiting picture's beat: the same transmission, after a fade. Carry on with it.
-                if (_faded is { } faded && faded.Mode == lateMode && faded.LineAt(lateStart) is int line) Resume(line);
+                if (_faded is { } faded && faded.Mode == lateMode && faded.LineAt(lateStart) is var (line, jump)) Resume(line, jump);
                 else if (!HoldNewPictures) Begin(lateMode, lateStart, joinedLate: true);
             }
             // (While a picture waits, all its sound is kept: it's drawn again from the start at the end.)
@@ -622,13 +622,14 @@ public sealed class SstvReceiver
         Faded?.Invoke(image.Drawn);
     }
 
-    private void Resume(int line)
+    private void Resume(int line, double jump = 0)
     {
         if (_faded is not { } image) return;
         _faded = null;
         _image = image;
         _pulses.Clear();
         _pulseStart = -1;
+        if (jump != 0) image.Jump(line, jump);   // the sender's timing jumped while the signal was gone
         image.Resume(line);
         Resumed?.Invoke(line);
     }
@@ -704,7 +705,42 @@ public sealed class SstvReceiver
         private double LineStart(int line)
         {
             var (a, b) = Timing();
-            return a + b * line;
+            return a + b * line + ShiftAt(line);
+        }
+
+        // Where the sender's timing jumped (seen on the air, Nov 28, 2026: a Martin 1's lines suddenly came 14 ms
+        // early, most likely a hiccup on the sending computer; MMSSTV carried on, RFpix took the rest for a new
+        // picture): from this line on, every line comes this many track samples later (earlier if negative).
+        private readonly List<(int Line, double Samples)> _jumps = new();
+
+        private double ShiftAt(int line)
+        {
+            double shift = 0;
+            foreach (var (from, samples) in _jumps) if (line >= from) shift += samples;
+            return shift;
+        }
+
+        /// <summary>The most the sender's timing may have jumped for a returning signal still to count as the same
+        /// picture: 25 ms, and at most a tenth of a line (another station's picture in the same mode, found
+        /// without its VIS code, falls anywhere in the line).</summary>
+        private double JumpLimit => Math.Min(0.025 * TrackRate, 0.1 * _lineSamples);
+
+        /// <summary>The signal came back at <paramref name="line"/> with the sender's timing moved by
+        /// <paramref name="samples"/>: from where, between the last sync found and there? Where the sync tone fits
+        /// the new timing better than the old from then on.</summary>
+        public void Jump(int line, double samples)
+        {
+            int width = (int)Math.Round(Mode.SyncMs * TrackRate / 1000);
+            double offset = _syncOffset * TrackRate / 1000;
+            int first = _syncs.Count > 0 ? _syncs[^1].Line + 1 : 0, from = line;
+            double gain = 0, best = 0;
+            for (int l = line - 1; l >= first; l--)
+            {
+                double at = LineStart(l) + offset;
+                gain += SyncToneAt(at + samples, width) - SyncToneAt(at, width);
+                if (gain > best) { best = gain; from = l; }
+            }
+            _jumps.Add((from, samples));
         }
 
         // A straight line through the syncs found: where line 0 starts, and the line length.
@@ -715,11 +751,11 @@ public sealed class SstvReceiver
             {
                 // The standard line length; where line 0 starts is the middle of where the syncs put it
                 // (the middle one, so a few noise bursts taken for syncs don't move it).
-                var starts = _syncs.Select(s => s.At - _lineSamples * s.Line).OrderBy(v => v).ToList();
+                var starts = _syncs.Select(s => s.At - ShiftAt(s.Line) - _lineSamples * s.Line).OrderBy(v => v).ToList();
                 return (starts[starts.Count / 2], _lineSamples);
             }
             // Fit, then fit again without the syncs far from the line (noise mistaken for syncs).
-            var points = _syncs.ToList();
+            var points = _syncs.Select(s => (s.Line, At: s.At - ShiftAt(s.Line))).ToList();
             (double, double) fit = (_start, _lineSamples);
             for (int pass = 0; pass < 2; pass++)
             {
@@ -812,17 +848,20 @@ public sealed class SstvReceiver
         public double PlannedEnd => LineStart(Mode.SoundLines);
 
         /// <summary>A picture found from its syncs, starting at <paramref name="start"/> (as
-        /// <see cref="MatchSyncs"/> gives it): is it this picture's own line, after a fade? Its line
-        /// number if it falls on this picture's beat (within 5 ms), after the last line with a sync and
-        /// before the end; otherwise null.</summary>
-        public int? LineAt(long start)
+        /// <see cref="MatchSyncs"/> gives it): is it this picture's own line, after a fade? Its line number, after
+        /// the last line with a sync and before the end, if it falls on this picture's beat (within 5 ms: Jump 0),
+        /// or near it (within <see cref="JumpLimit"/>: the sender's timing jumped by Jump); otherwise null.</summary>
+        public (int Line, double Jump)? LineAt(long start)
         {
             if (_syncs.Count == 0) return null;
             double at = start + (Mode.IsScottie ? Math.Round(Mode.SyncMs * TrackRate / 1000) : 0);
             var (a, b) = Timing();
-            int line = (int)Math.Round((at - a) / b);
+            double shift = ShiftAt(int.MaxValue);
+            int line = (int)Math.Round((at - a - shift) / b);
             if (line <= _syncs[^1].Line || line >= Mode.SoundLines) return null;
-            return Math.Abs(at - (a + b * line)) <= 0.005 * TrackRate ? line : null;
+            double off = at - (a + b * line + shift);
+            if (Math.Abs(off) <= 0.005 * TrackRate) return (line, 0);
+            return Math.Abs(off) <= JumpLimit ? (line, off) : null;
         }
 
         /// <summary>Carries on after a fade: the signal came back at <paramref name="line"/>.</summary>
