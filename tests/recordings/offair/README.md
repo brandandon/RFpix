@@ -9,8 +9,13 @@ tested against real radio conditions as well as the clean recordings one folder 
 | `offair1_qsstv_decoded.jp2` | The picture as QSSTV's own receiver decoded it from that recording (QSSTV's trailing padding removed). |
 | `analog_bw8_offair.wav` | Nov 28, 2026, on 20 m, the same session: 11 seconds holding a whole B/W 8 picture (black and white, 160 × 120, VIS code 2) sent just after a Martin 2. MMSSTV saved it; RFpix 0.7.4 didn't have the mode. |
 | `analog_vis_martin1_weak_a.wav`, `analog_vis_martin1_weak_b.wav` | Nov 28, 2026, on 20 m, recorded with RFpix's Record button beside MMSSTV: 5 seconds around the VIS code of two weak Martin 1 pictures (08:18 and 08:03). MMSSTV read both as Martin 1; RFpix 0.7.4 read the first as Robot 36 and the second as Robot 72, and drew noise. |
+| `analog_doubling_scottie2_then_martin2.wav` | Nov 28, 2026, on 20 m, from RFpix's "Record each picture": 98 seconds holding a Scottie 2 (a car) with another station's Martin 2 starting on top of it at line 129. Both stations carry on until the Scottie 2 ends. MMSSTV showed the doubling; RFpix 0.7.5 stopped the Scottie 2 at line 129. |
+| `analog_doubling_weak_scottie2_under_strong.wav` | Nov 28, 2026, on 20 m, the same way: 85 seconds holding a weak Scottie 2, then another station's Scottie 2, about 20 dB louder, starting at its line 32. The weak one carries on for at least 10 seconds after, then is lost under the loud one. |
 
-The two analog clips taught RFpix to compare the VIS code's tones as they were sent (its input filter takes
+The two doubling clips check that when another station starts partway through a picture, both pictures are
+received to their end.
+
+The two analog VIS clips taught RFpix to compare the VIS code's tones as they were sent (its input filter takes
 8 dB off the 1100 Hz "1" but only 2 dB off the 1300 Hz "0"), and to read the code again once its end is pinned down.
 
 Recording 1 taught RFpix to read a frame where it's due when the frame finder has a lapse:

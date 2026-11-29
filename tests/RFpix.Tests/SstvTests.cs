@@ -899,6 +899,37 @@ public class SstvTests
         Assert.False(r36.Overlapped);
     }
 
+    [Theory]
+    // On 20 m, Nov 28, 2026 (RFpix's "Record each picture"): a Scottie 2 (a car) with a Martin 2 starting on top of
+    // it at line 129; MMSSTV showed the doubling, RFpix 0.7.5 stopped the Scottie 2 there. Both stations' syncs
+    // carry on until the Scottie 2 ends.
+    [InlineData("analog_doubling_scottie2_then_martin2.wav", SstvMode.Scottie2, SstvMode.Martin2, 129)]
+    // Also Nov 28: a weak Scottie 2, then a Scottie 2 about 20 dB louder starting at its line 32. The weak one's
+    // syncs carry on for at least 10 seconds after (then they're lost under the loud one).
+    [InlineData("analog_doubling_weak_scottie2_under_strong.wav", SstvMode.Scottie2, SstvMode.Scottie2, 32)]
+    public void Two_stations_sending_at_once_off_the_air_give_both_pictures(string clip, SstvMode firstMode, SstvMode secondMode, int line)
+    {
+        var audio = RFpix.Audio.WavFile.Read(Path.Combine(Recordings.Folder, "offair", clip)).Samples;
+        var rx = new SstvReceiver();
+        var started = new List<SstvMode>();
+        var finished = new List<SstvPicture>();
+        rx.Started += m => started.Add(m.Mode);
+        rx.Finished += finished.Add;
+        Feed(rx, audio);
+        rx.End();
+
+        Assert.Equal(new[] { firstMode, secondMode }, started);
+        Assert.Equal(2, finished.Count);
+        var first = finished.Single(p => p.Overlapped);
+        var second = finished.Single(p => !p.Overlapped);
+        Assert.Equal(firstMode, first.Mode.Mode);
+        Assert.True(first.Complete);
+        Assert.InRange(first.DoubledAt ?? -1, line - 4, line + 4);
+        Assert.Equal(secondMode, second.Mode.Mode);
+        Assert.True(second.Complete);
+        Assert.Equal(second.Mode.Height, second.Lines);
+    }
+
     [Fact]
     public void A_picture_whose_sender_stopped_when_another_started_is_kept_as_far_as_it_was_sent()
     {
