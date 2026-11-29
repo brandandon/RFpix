@@ -21,6 +21,17 @@ signed. Click **More info**, then **Run anyway**.
 Your settings live in %AppData%\RFpix, and your received pictures, recordings and test results
 in Documents\RFpix. Uninstalling asks whether to remove the settings, and never removes your files.
 
+## Two stations at once, and an earlier picture stays on the screen (new in v0.7.6 beta)
+
+- **Two stations at once:** when a picture starts while another is arriving, RFpix now keeps receiving the
+  first one too. If both stations were sending ("doubling"), you get both pictures, the first marked *doubled*;
+  if the first had stopped, it's saved as far as it got. Before, the first picture just stopped where the second
+  started. Please compare with MMSSTV when it happens, and send the automatic recordings.
+- **An earlier picture stays on the screen:** with **‹ Earlier**, an older analog picture now stays on the screen
+  while new ones arrive (they're still received and saved; a line under the picture says what's arriving).
+  **Later ›** past the newest goes back to the pictures as they arrive. Before, the arriving picture took the
+  screen back after a moment.
+
 ## Recording each picture, weak analog signals, test 21, the treble boost, and better logs (new in v0.7.5 beta)
 
 - **Weak signals** (Receive tab, under the picture): try each of **Shorter guessing**, **Own share** and
@@ -29,10 +40,6 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   Gallery copy changes too. Please say which one you'd want as the starting choice.
 - **Black-and-white modes B/W 8 and B/W 12** (new): received, and on the Send tab's mode list. If you can, send
   one from MMSSTV and check RFpix receives it, and send one from RFpix and check MMSSTV does.
-- **Two stations at once** (new): when a picture starts while another is arriving, RFpix now keeps receiving the
-  first one too. If both stations were sending, you get both pictures, the first marked *doubled*; if the first
-  had stopped, it's saved as far as it got. Please compare with MMSSTV when it happens, and send the automatic
-  recordings.
 - **A picture whose sender's timing jumps** (a hiccup on the sending computer, during a fade) now carries on as
   one picture, as in MMSSTV; before, RFpix saved two halves, the second "joined partway". Tell us if you still get
   two halves of one picture.
