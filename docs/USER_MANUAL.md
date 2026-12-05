@@ -294,6 +294,8 @@ DRM, RF-FM+ and RF-Hybrid pictures go to **Documents\RFpix\Received\Digital**, a
 
 An analog picture normally begins with a short start code (the VIS code) that says which mode it is. If you started listening partway through, or the code was lost in noise, RFpix works out the mode from the picture's sync pulses after about five lines. The picture then starts at the top of the frame with the line where it was found, and is marked **joined partway**. RFpix reads the VIS code even through heavy noise and fading (tested down to about 8 dB signal-to-noise on HF fading paths), so this mostly happens when you start listening late. (Before 0.7.5 beta a very weak VIS code could be read as the wrong mode, such as a Martin 1 as a Robot 36, and the picture came out as noise; RFpix now reads the code's tones as they were sent and checks it again once its end is known.)
 
+RFpix checks a start code carefully before believing it: each of its tones must sit where a VIS code's tones do. So voice on the frequency, or noise, isn't taken for one (since 0.8.1: before, people talking over a weak picture could start several "pictures" of noise and cut the real one off).
+
 #### When an analog picture fades out
 
 RFpix measures how far the signal stands above the noise at every moment, for every pixel. **Weak signals**, under the picture on the Receive tab, sets what it does with a pixel heard only faintly:

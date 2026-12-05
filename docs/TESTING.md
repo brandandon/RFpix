@@ -27,6 +27,9 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   RFpix now keeps the first picture to its end (marked doubled) and receives the second beside it, as MMSSTV keeps
   the first. Before, the first was cut off where the second was found. Please send the automatic recordings when it
   happens, with MMSSTV's copies if you have them.
+- **Voice isn't taken for a start code:** people talking on the frequency (over a weak picture, or between
+  pictures) no longer start "pictures" of noise that cut the real one off (7 in 4 minutes in one recording).
+  Please tell us if a real analog picture fails to start, or a picture of noise still appears.
 - **Only what each mode uses:** on the Receive tab, **Analog auto slant** and **Weak signals** show only with
   **Analog SSTV** picked. On the Send tab, **Repeater time-out** and **Lead-in** always show for **RF-FM+**; for
   **DRM** and **Analog SSTV** only with **Show the repeater time-out and lead-in for DRM and Analog SSTV** ticked on

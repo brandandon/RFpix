@@ -931,6 +931,33 @@ public class SstvTests
     }
 
     [Fact]
+    public void Voice_talking_over_a_weak_picture_isnt_taken_for_VIS_codes()
+    {
+        // On 20 m, Dec 5, 2026 (Dan's 08:39 recording): KB3RCO's weak Scottie 2 with someone talking over it. RFpix 0.8.0
+        // read the voice as VIS codes (PD 240, Scottie DX and B/W 12 in these 80 seconds; 7 in the whole recording):
+        // each started a picture of noise and cut the Scottie 2 off.
+        var audio = RFpix.Audio.WavFile.Read(Path.Combine(Recordings.Folder, "offair", "analog_voice_over_weak_scottie2.wav")).Samples;
+        var rx = new SstvReceiver();
+        var started = new List<SstvMode>();
+        var finished = new List<SstvPicture>();
+        rx.Started += m => started.Add(m.Mode);
+        rx.Finished += finished.Add;
+        Feed(rx, audio);
+        rx.End();
+
+        Assert.Equal(new[] { SstvMode.Scottie2 }, started);
+        var picture = Assert.Single(finished);
+        Assert.True(picture.Complete);
+    }
+
+    [Theory]
+    // A real code's bits sit on their tones (here 20 Hz low, as the leader says); voice's sit anywhere between.
+    [InlineData(new[] { 1080.0, 1285, 1280, 1085, 1275, 1090, 1280, 1285 }, -20, true)]
+    [InlineData(new[] { 1155.0, 1230, 1215, 1365, 1205, 1185, 1180, 1180 }, 5, false)]   // "PD 240", Dec 5
+    public void A_VIS_codes_bits_must_sit_on_their_tones(double[] bits, double offset, bool accepted) =>
+        Assert.Equal(accepted, SstvReceiver.BitSpread(bits, offset) <= SstvReceiver.MaxBitSpread);
+
+    [Fact]
     public void A_louder_station_whose_VIS_code_was_lost_doesnt_cut_the_first_picture_short()
     {
         // On 20 m, Dec 5, 2026 (RFpix's "Record each picture"): N3CHX's Scottie 1, with K1LNF's Scottie 2 starting on

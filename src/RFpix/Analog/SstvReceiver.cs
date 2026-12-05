@@ -535,6 +535,23 @@ public sealed class SstvReceiver
 
     private static bool Near(double hz, double target, double within = 60) => Math.Abs(hz - target) <= within;
 
+    /// <summary>How far, on average, a VIS code's 8 bits sit from the tones they must be (1100 or 1300 Hz, moved by
+    /// <paramref name="offsetHz"/>: how far off tune the leader says the sender is), in Hz.</summary>
+    internal static double BitSpread(IReadOnlyList<double> bitHz, double offsetHz)
+    {
+        double off = Math.Clamp(offsetHz, -60, 60), total = 0;
+        foreach (double f in bitHz)
+            total += Math.Min(Math.Abs(f - (SstvModes.VisOneHz + off)), Math.Abs(f - (SstvModes.VisZeroHz + off)));
+        return total / bitHz.Count;
+    }
+
+    /// <summary>The most a VIS code's bits may sit from their tones on average (<see cref="BitSpread"/>). Seen Dec 5,
+    /// 2026 (Dan's 08:39 recording, 20 m): voice talking over a weak picture passed for 7 VIS codes in 4 minutes
+    /// (PD 240, Scottie DX, B/W 12, Robot 72, PD 50, PD 290, PD 120), each starting a picture of noise and cutting
+    /// off the real one; their bits sat 39 to 88 Hz from the tones on average, somewhere between 1100 and 1300 Hz.
+    /// Every real code in the recordings, weak ones too, sat within 19 Hz.</summary>
+    internal static double MaxBitSpread = 25;
+
     private long? _lastVisAt;
 
 
@@ -558,9 +575,10 @@ public sealed class SstvReceiver
         if (!Near(Peak(stop + (long)(5 * ms), 20, 1000, 1450), SstvModes.SyncHz, 80)) return null;
         if (!Near(Peak(startBit + (long)(5 * ms), 20, 1000, 1450), SstvModes.SyncHz, 80)) return null;
         int vis = 0, ones = 0;
+        var bitHz = new double[8];
         for (int i = 0; i < 8; i++)
         {
-            double f = Peak(bits + (long)((30 * i + 5) * ms), 20, 1000, 1450);
+            double f = bitHz[i] = Peak(bits + (long)((30 * i + 5) * ms), 20, 1000, 1450);
             // A 1 (1100 Hz) or a 0 (1300 Hz): whichever it's nearer, if it's anywhere near either.
             if (!Near(f, SstvModes.SyncHz, 180)) return null;
             bool one = f < SstvModes.SyncHz;
@@ -569,7 +587,9 @@ public sealed class SstvReceiver
         }
         if (ones % 2 != 0) return null;   // even parity: the 1s, parity included, are even
         if (SstvModes.FromVis(vis) is not { } mode) return null;
-        if (!Near(Peak(leader2 + (long)(20 * ms), 250, 1700, 2100), SstvModes.LeaderHz, 60)) return null;
+        double leaderHz = Peak(leader2 + (long)(20 * ms), 250, 1700, 2100);
+        if (!Near(leaderHz, SstvModes.LeaderHz, 60)) return null;
+        if (BitSpread(bitHz, leaderHz - SstvModes.LeaderHz) > MaxBitSpread) return null;
         // The break and first leader (some senders shorten them, so only check part).
         if (!Near(Peak(leader2 - (long)(120 * ms), 100, 1700, 2100), SstvModes.LeaderHz, 60)) return null;
 
