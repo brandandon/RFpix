@@ -11,7 +11,7 @@
 //   Windows: C:\Users\<you>\AppData\Roaming\RFpix\Logs
 //   Mac:     ~/Library/Application Support/RFpix/Logs
 //   Linux:   ~/.config/RFpix/Logs
-// One per run, the last 10 kept, each at most 5 MB (LogFile.cs). Settings > Misc has
+// One per run, the last 10 kept, each at most 5 MB (LogFile.cs). The Help page has
 // "Save log for help" (all of them in one zip file on the desktop) and "Open log folder".
 //
 // Until Start is called (as in the tests), nothing is written.

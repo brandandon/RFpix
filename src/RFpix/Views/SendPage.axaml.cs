@@ -13,7 +13,7 @@
 //      over) or red. The automatic fit may use 3 s more than the target and still be green.
 //   4. The send settings can be saved as named profiles. Everything is remembered.
 //   5. Send, and Save as sound file, work as on the Beta Testing page (SendSupport), with the
-//      waterfall text from Settings (Misc tab) before and after the picture.
+//      waterfall text from Settings (Operator tab) before and after the picture.
 //   6. CW sends the callsign in Morse code; ID writes it on the waterfall.
 //   8. An overlay template (Templates/) can be picked: it's drawn on the picture at the size
 //      that goes out, with its codes (%to, %rst...) filled from the boxes beside it.
@@ -152,7 +152,7 @@ public partial class SendPage : UserControl, IDisposable
             button.IsCheckedChanged += (_, _) => { if (button.IsChecked == true) OnSendAsChanged(mode); };
         }
         AppSettings.ModeChanged += () => Dispatcher.UIThread.Post(ShowMode);   // picked here or on the Receive tab
-        AppSettings.ShowRepeaterChanged += () => Dispatcher.UIThread.Post(() => { ShowSendAs(); Refit(auto: true); });   // Settings > Misc
+        AppSettings.ShowRepeaterChanged += () => Dispatcher.UIThread.Post(() => { ShowSendAs(); Refit(auto: true); });   // Settings > Operator
         HybridSpeedBox.SelectionChanged += (_, _) => OnHybridChanged();
         HybridCwBox.IsCheckedChanged += (_, _) => OnHybridChanged();
         AnalogModeBox.SelectionChanged += (_, _) => OnAnalogChanged();
@@ -767,7 +767,7 @@ public partial class SendPage : UserControl, IDisposable
         var hybridSound = _hybrid && analogPicture is not null ? HybridSound(analogPicture, HybridSpeed) : null;
         string call = SendSupport.Callsign;
         bool cw = DigitalCw;
-        if (call.Length == 0) { ShowStatus("Set your callsign in Settings (Misc tab) first: it's sent with the transmission.", problem: true); return; }
+        if (call.Length == 0) { ShowStatus("Set your callsign in Settings (Operator tab) first: it's sent with the transmission.", problem: true); return; }
 
         var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {

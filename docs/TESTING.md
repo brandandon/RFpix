@@ -21,6 +21,24 @@ signed. Click **More info**, then **Run anyway**.
 Your settings live in %AppData%\RFpix, and your received pictures, recordings and test results
 in Documents\RFpix. Uninstalling asks whether to remove the settings, and never removes your files.
 
+## Doubling, tidier pages, an Operator tab and a Help page (new in v0.8.1 beta)
+
+- **Doubling:** when a louder station starts an analog picture on top of one arriving and its VIS code is lost,
+  RFpix now keeps the first picture to its end (marked doubled) and receives the second beside it, as MMSSTV keeps
+  the first. Before, the first was cut off where the second was found. Please send the automatic recordings when it
+  happens, with MMSSTV's copies if you have them.
+- **Only what each mode uses:** on the Receive tab, **Analog auto slant** and **Weak signals** show only with
+  **Analog SSTV** picked. On the Send tab, **Repeater time-out** and **Lead-in** always show for **RF-FM+**; for
+  **DRM** and **Analog SSTV** only with **Show the repeater time-out and lead-in for DRM and Analog SSTV** ticked on
+  **Settings > Operator** (unticked: no time-out, the usual 0.3 s lead-in). Updating from 0.8.0 it starts ticked if
+  you were using a time-out or a longer lead-in: please check DRM through the repeater still behaves as before.
+- **Settings:** a new **Operator** tab (callsign, grid square, waterfall text, the repeater box); **Sound-card
+  calibration** is now on the **Radio** tab, under the sound devices; a tall tab now scrolls at its normal size
+  instead of the whole page shrinking. Please check your settings all came across.
+- **Help page** (new, in the list on the left): RFpix's version and **Check for new versions now**, **Save log for
+  help** (moved from Misc), **Your files** with **Open** buttons, and the manual's Troubleshooting section. Please
+  try each button, and say if anything in Troubleshooting looks wrong.
+
 ## Four modes, RF-Hybrid, and the new names (new in v0.8.0 beta)
 
 - **Four mode choices: Analog SSTV · DRM · RF-FM+ · RF-Hybrid**, on both the Send tab (*Send as*) and the
@@ -272,7 +290,7 @@ Please try receiving first, then **Test PTT**, then sending, and report anything
 
 1. **Settings** page, **Radio** tab: pick your radio, its COM port and how it's keyed (CAT, RTS,
    DTR or VOX), then **Connect** and **Test PTT**. (Use a dummy load or low power for the PTT test.)
-   On the **Misc** tab, type your callsign: it's sent with every transmission.
+   On the **Operator** tab, type your callsign: it's sent with every transmission.
 2. **Beta Testing** page: pick a test and click **Send**. (The sound output is the one picked
    on the Settings page's Radio tab, at the bottom.) RFpix goes on listening on the TX/RX page's
    Receive tab while you send.

@@ -2,7 +2,7 @@
   AlphaTestingPage.axaml - the Beta Testing page: the built-in test transmissions (fixed
   pictures with fixed settings), the level, and Send / Stop. For testing
   RFpix on the air while it's young; sending your own pictures is on the TX/RX page.
-  The callsign, sound output and keying are set in Settings (Misc, Audio and Radio tabs).
+  The callsign, sound output and keying are set in Settings (Operator and Radio tabs).
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

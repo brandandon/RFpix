@@ -298,8 +298,9 @@ public partial class MainWindow : Window
             {
                 "TxRx"     => new TxRxPage(),   // the Receive and Send tabs
                 "Gallery"  => new GalleryPage(),
-                "Settings" => new SettingsPage(),   // Audio, Radio and Misc tabs
+                "Settings" => new SettingsPage(),   // Radio, Operator, Misc, Logging and FTP server tabs
                 "Alpha"    => new AlphaTestingPage(),   // the built-in test transmissions
+                "Help"     => new HelpPage(),   // version, the log, your files, troubleshooting
                 _ => new TextBlock { Text = $"Unknown page: {pageName}" }
             };
             _pages[pageName] = page;

@@ -1,26 +1,32 @@
 <!--
-  SettingsPage.axaml - the Settings page, in four tabs:
+  SettingsPage.axaml - the Settings page, in five tabs:
     Radio - how RFpix reaches and keys the radio (the RadioPage control), and below that the
-            radio's sound devices (receive input and send output)
-    Misc  - your callsign, waterfall text, the colour theme, sound-card calibration, and the log
-            (Save log for help, Open log folder)
+            radio's sound devices (receive input and send output) and sound-card calibration
+    Operator - your callsign, grid square, waterfall text, and whether DRM and analog show the
+            repeater time-out and lead-in
+    Misc  - analog pictures without their VIS code, automatic recordings, the colour theme, new versions
     Logging - where contacts logged with Log QSO go (the LoggingPage control)
     FTP server - copies of pictures for a website, and uploading them (the FtpPage control)
+  The log (Save log for help) is on the Help page (HelpPage.axaml) since Dec 5, 2026.
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="using:RFpix.Views"
+             xmlns:controls="using:RFpix.Controls"
              x:Class="RFpix.Views.SettingsPage">
   <Grid RowDefinitions="Auto,*" RowSpacing="6">
     <TextBlock Grid.Row="0" Classes="PageTitle" Text="Settings" />
-    <TabControl Grid.Row="1" x:Name="Tabs" Padding="0,12,0,0">
+    <!-- Flex: each tab scrolls in the room there is, at its normal size, rather than the whole page shrinking to fit
+         (FitToWindow) when a tab is tall: what made Misc's print small (Dec 5, 2026). -->
+    <controls:Flex Grid.Row="1" Min="300">
+    <TabControl x:Name="Tabs" Padding="0,12,0,0">
       <!-- Radio: what was the Radio page -->
       <TabItem Header="Radio" FontSize="16">
         <views:RadioPage x:Name="RadioTab" FontSize="14" />
       </TabItem>
 
-      <!-- Misc: callsign, theme, and calibration when it comes -->
-      <TabItem Header="Misc" FontSize="16">
+      <!-- Operator: who you are and what goes out with your pictures (Dan, Dec 5, 2026: Misc was getting crowded) -->
+      <TabItem Header="Operator" FontSize="16">
         <ScrollViewer FontSize="14">
           <StackPanel Spacing="22" MaxWidth="820" HorizontalAlignment="Left">
             <StackPanel Spacing="6">
@@ -63,7 +69,14 @@
               <TextBlock Classes="Hint" TextWrapping="Wrap"
                          Text="RF-FM+, made for FM repeaters, always has them on the Send tab; RF-Hybrid, for HF, never. Tick this to send DRM or analog pictures through a repeater too: RFpix then keeps each transmission inside the repeater's time-out, and waits the lead-in for the repeater to open. Unticked, DRM and analog pictures go out with no time-out and the usual short lead-in (0.3 s)." />
             </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
 
+      <!-- Misc: the receiving options (analog pictures without their VIS code, automatic recordings), the theme and new versions -->
+      <TabItem Header="Misc" FontSize="16">
+        <ScrollViewer FontSize="14">
+          <StackPanel Spacing="22" MaxWidth="820" HorizontalAlignment="Left">
             <!-- Gallery: analog pictures found without their VIS code (AppSettings.ShouldKeepAnalog). -->
             <StackPanel Spacing="6">
               <TextBlock Text="Analog pictures without their VIS code" FontWeight="SemiBold" />
@@ -107,9 +120,25 @@
               <TextBlock Text="New versions" FontWeight="SemiBold" />
               <CheckBox x:Name="CheckForUpdatesBox" Content="Check for new versions of RFpix when it starts" />
             </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
 
-            <!-- Sound-card calibration -->
-            <StackPanel Spacing="8">
+      <!-- Logging: where contacts logged with Log QSO go (LoggingPage.cs) -->
+      <TabItem Header="Logging" FontSize="16">
+        <views:LoggingPage />
+      </TabItem>
+
+      <!-- FTP server: copies for a website, and uploading them -->
+      <TabItem Header="FTP server" FontSize="16">
+        <views:FtpPage x:Name="FtpTab" />
+      </TabItem>
+    </TabControl>
+    </controls:Flex>
+
+    <!-- Sound-card calibration. Shown on the Radio tab, under the sound devices it measures (moved there when the
+         page opens, as AudioPanel; Dan, Dec 5, 2026). -->
+            <StackPanel x:Name="CalibrationPanel" Grid.Row="1" IsVisible="False" Spacing="8" Margin="0,8,0,0">
               <TextBlock Text="Sound-card calibration" FontWeight="SemiBold" />
               <TextBlock x:Name="CalibrationHint" Classes="Hint" TextWrapping="Wrap"
                          Text="Every sound card's clock is a little fast or slow. RFpix measures the radio's sound input and output against the computer's clock for 2 minutes, then corrects for them when receiving and sending. The radio stays receiving: RFpix plays silence and doesn't key it. For the best result, first make sure Windows' clock is set right (Settings > Time &amp; language > Date &amp; time > Sync now)." />
@@ -127,32 +156,6 @@
               <ProgressBar x:Name="CalibrationProgress" Width="360" HorizontalAlignment="Left" Minimum="0" Maximum="1" IsVisible="False" />
               <TextBlock x:Name="CalibrationStatus" TextWrapping="Wrap" />
             </StackPanel>
-
-            <!-- The log (Diagnostics/AppLog.cs) -->
-            <StackPanel Spacing="8">
-              <TextBlock Text="Log, for help with problems" FontWeight="SemiBold" />
-              <TextBlock Classes="Hint" TextWrapping="Wrap"
-                         Text="RFpix keeps a log of what it does: the radio connecting, the sound devices, pictures sent and received, uploads, and every problem. If something goes wrong, click Save log for help and email the file it puts on your desktop to whoever is helping you. The log holds no passwords." />
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button x:Name="SaveLogButton" Content="Save log for help" Click="OnSaveLogClick" />
-                <Button Content="Open log folder" Click="OnOpenLogFolderClick" FontSize="12" VerticalAlignment="Center" />
-              </StackPanel>
-              <TextBlock x:Name="LogStatus" TextWrapping="Wrap" />
-            </StackPanel>
-          </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-
-      <!-- Logging: where contacts logged with Log QSO go (LoggingPage.cs) -->
-      <TabItem Header="Logging" FontSize="16">
-        <views:LoggingPage />
-      </TabItem>
-
-      <!-- FTP server: copies for a website, and uploading them -->
-      <TabItem Header="FTP server" FontSize="16">
-        <views:FtpPage x:Name="FtpTab" />
-      </TabItem>
-    </TabControl>
 
     <!-- The radio's sound devices. Shown on the Radio tab, under the Test PTT note (moved there
          when the page opens: RadioPage.Below). -->

@@ -11,7 +11,7 @@
 //   %me   your callsign        %to    the station you're sending to
 //   %name their name           %rst   the signal report (e.g. 595)
 //   %date today's date         %time  the time (local), %utc the time in UTC
-//   %qth  your grid square (Settings, Misc tab)
+//   %qth  your grid square (Settings, Operator tab)
 //
 // A "received picture" item is a box showing a picture you received (picked on the Send tab,
 // the newest to start with), to send it back with your report.

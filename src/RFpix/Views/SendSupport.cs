@@ -25,13 +25,13 @@ internal static class SendSupport
         catch (AudioException) { return null; }
     }
 
-    /// <summary>The operator's callsign, set in Settings (Misc tab); "" if not set yet.</summary>
+    /// <summary>The operator's callsign, set in Settings (Operator tab); "" if not set yet.</summary>
     public static string Callsign => (AppSettings.Current.Callsign ?? "").Trim().ToUpperInvariant();
 
     /// <summary>Why sending can't start, or null if it can.</summary>
     public static string? Problem(IAudioOutput output, string callsign)
     {
-        if (callsign.Length == 0) return "Set your callsign in Settings (Misc tab) first: it's sent with every transmission.";
+        if (callsign.Length == 0) return "Set your callsign in Settings (Operator tab) first: it's sent with every transmission.";
         if (ChosenOutput(output) is null)
             return AppSettings.Current.OutputDeviceId is null
                 ? "Pick the radio's sound output in Settings (Radio tab) first."
@@ -159,7 +159,7 @@ internal static class SendSupport
         wav.Write(sound);
     });
 
-    /// <summary>A picture's sound with the waterfall text from Settings (Misc tab) before and after it.</summary>
+    /// <summary>A picture's sound with the waterfall text from Settings (Operator tab) before and after it.</summary>
     public static float[] WithWaterfallText(float[] picture) =>
         WaterfallText.Around(picture, AppSettings.Current.WaterfallTextBefore, AppSettings.Current.WaterfallTextAfter);
 
@@ -171,7 +171,7 @@ internal static class SendSupport
         RepeaterApplies ? AppSettings.Current.SendSettings?.LeadInSeconds ?? Transmission.LeadIn.TotalSeconds : Transmission.LeadIn.TotalSeconds);
 
     /// <summary>Whether the repeater time-out and lead-in apply to the kind picked: always RF-FM+, DRM and analog only when
-    /// Settings > Misc says so, never RF-Hybrid (as the Send tab, SendPage.RepeaterShown).</summary>
+    /// Settings > Operator says so, never RF-Hybrid (as the Send tab, SendPage.RepeaterShown).</summary>
     public static bool RepeaterApplies => AppSettings.Current.Mode == PictureMode.Fm
                                           || AppSettings.Current.Mode != PictureMode.Hybrid && AppSettings.Current.ShowRepeater;
 
