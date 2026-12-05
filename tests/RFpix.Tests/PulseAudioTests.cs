@@ -97,7 +97,11 @@ public class PulseAudioTests
         }
 
         input.Start(In);
+        // Sound must come back after all that. Up to 5 s for the first of it: on GitHub's busy machines PulseAudio has taken
+        // longer than half a second after the quick stops and starts (Dec 5, 2026, twice), though nothing was wrong.
+        var waited = System.Diagnostics.Stopwatch.StartNew();
         Thread.Sleep(500);
+        while (Volatile.Read(ref chunks) == 0 && waited.ElapsedMilliseconds < 5000) Thread.Sleep(50);
         Assert.True(input.IsRunning);
         Assert.True(Volatile.Read(ref chunks) > 0, "no sound arrived");
         input.Stop();
