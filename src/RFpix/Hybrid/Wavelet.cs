@@ -92,6 +92,16 @@ public static class Wavelet
         }
     }
 
+    /// <summary>For the published specification's checks: each band's scale, in band order.</summary>
+    internal static double[] BandScales(int w, int h)
+    {
+        var n = Norms(w, h);
+        int levels = Levels(w, h);
+        var corners = new List<(int X, int Y)> { (0, 0) };
+        for (int l = levels; l >= 1; l--) { int bw = w >> l, bh = h >> l; corners.Add((bw, 0)); corners.Add((0, bh)); corners.Add((bw, bh)); }
+        return corners.Select(c => n[c.Y * w + c.X]).ToArray();
+    }
+
     private static readonly Dictionary<(int, int), double[]> NormCache = new();
 
     /// <summary>For every place in the transform, the scale that makes a unit there a unit of error in

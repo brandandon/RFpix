@@ -1,6 +1,7 @@
-# RFpix FM: technical specification
+# RF-FM+ (RFpix FM): technical specification
 
-**Version 1, for RFpix 0.7.1 and newer (November 2026).**
+**Version 1, for RFpix 0.7.1 and newer (November 2026).** Called RFpix FM until RFpix 0.8.0, which renamed it
+RF-FM+ (December 2026); the signal is unchanged, and "RFpix FM" below means the same thing.
 
 RFpix FM is the digital picture signal RFpix uses on FM radios, simplex or through a repeater. This
 document describes it completely, so that anyone can recognize it on the air, see who is sending, and
