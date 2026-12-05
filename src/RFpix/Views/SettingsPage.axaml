@@ -56,6 +56,14 @@
               </Grid>
             </StackPanel>
 
+            <!-- The repeater time-out and lead-in on the Send tab for DRM and analog too (AppSettings.ShowRepeaterSettings, Dan, Dec 5, 2026). -->
+            <StackPanel Spacing="6">
+              <TextBlock Text="Repeaters" FontWeight="SemiBold" />
+              <CheckBox x:Name="ShowRepeaterBox" Content="Show the repeater time-out and lead-in for DRM and Analog SSTV" />
+              <TextBlock Classes="Hint" TextWrapping="Wrap"
+                         Text="RF-FM+, made for FM repeaters, always has them on the Send tab; RF-Hybrid, for HF, never. Tick this to send DRM or analog pictures through a repeater too: RFpix then keeps each transmission inside the repeater's time-out, and waits the lead-in for the repeater to open. Unticked, DRM and analog pictures go out with no time-out and the usual short lead-in (0.3 s)." />
+            </StackPanel>
+
             <!-- Gallery: analog pictures found without their VIS code (AppSettings.ShouldKeepAnalog). -->
             <StackPanel Spacing="6">
               <TextBlock Text="Analog pictures without their VIS code" FontWeight="SemiBold" />

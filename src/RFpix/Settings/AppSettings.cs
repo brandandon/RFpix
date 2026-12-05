@@ -85,6 +85,38 @@ public sealed class AppSettings
     public PictureMode Mode => SendHybrid ? PictureMode.Hybrid : SendAnalog ? PictureMode.Analog
                              : (SendSettings?.FmSpeed ?? 0) > 0 ? PictureMode.Fm : PictureMode.Drm;
 
+    /// <summary>Settings > Misc: show the repeater time-out and lead-in for DRM and Analog SSTV too (Dan, Dec 5, 2026).
+    /// RF-FM+ always shows them (it's made for FM repeaters); RF-Hybrid never (it's for HF). Unticked, DRM and analog
+    /// pictures go out with no time-out and the usual 0.3 s lead-in (the shortest choice). Missing (null) in a settings
+    /// file from before: worked out when it's read (<see cref="SettleShowRepeater"/>), so nothing changes for a station
+    /// already using a time-out or a longer lead-in. A new installation starts with it unticked.</summary>
+    public bool? ShowRepeaterSettings { get; set; }
+
+    /// <summary><see cref="ShowRepeaterSettings"/>, unticked if not set.</summary>
+    [JsonIgnore]
+    public bool ShowRepeater => ShowRepeaterSettings ?? false;
+
+    /// <summary>For a settings file from before the tick box: ticked if the send settings use a repeater time-out or a
+    /// lead-in longer than the usual 0.3 s (they applied to DRM and analog too then).</summary>
+    internal void SettleShowRepeater()
+    {
+        if (ShowRepeaterSettings is not null) return;
+        var p = SendSettings ?? SendProfile.NetRepeater;
+        ShowRepeaterSettings = p.TimeoutSeconds > 0 || p.LeadInSeconds > Transmission.LeadIn.TotalSeconds + 0.01;
+    }
+
+    /// <summary>Sets <see cref="ShowRepeaterSettings"/>, saves, and tells the Send tab.</summary>
+    public void SetShowRepeater(bool show)
+    {
+        if (ShowRepeaterSettings == show) return;
+        ShowRepeaterSettings = show;
+        Save();
+        ShowRepeaterChanged?.Invoke();
+    }
+
+    /// <summary>Raised when the Settings > Misc repeater tick box changes.</summary>
+    public static event Action? ShowRepeaterChanged;
+
     /// <summary>The RF-FM+ speed last used (1 to 6), for when RF-FM+ is picked again after DRM.</summary>
     public int FmSpeedChosen { get; set; } = 3;
 
@@ -224,6 +256,7 @@ public sealed class AppSettings
     {
         var (settings, problem) = ReadFile(FilePath);
         LoadProblem = problem;
+        settings?.SettleShowRepeater();   // a file from before the repeater tick box (0.8.1)
         return settings ?? new AppSettings();
     }
 

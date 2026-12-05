@@ -37,6 +37,10 @@ public partial class SettingsPage : UserControl, IDisposable
         // New versions: checked for wherever RFpix was installed from a download.
         UpdatesPanel.IsVisible = RFpix.Update.UpdateCheck.InstallerPattern(OperatingSystem.IsWindows(), OperatingSystem.IsMacOS(),
             System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture, RFpix.Update.UpdateCheck.LinuxKind()) is not null;
+        // The repeater time-out and lead-in for DRM and analog too (the Send tab follows: AppSettings.ShowRepeaterChanged).
+        ShowRepeaterBox.IsChecked = AppSettings.Current.ShowRepeater;
+        ShowRepeaterBox.IsCheckedChanged += (_, _) => AppSettings.Current.SetShowRepeater(ShowRepeaterBox.IsChecked == true);
+
         // Analog pictures found without their VIS code: kept in the Gallery or not.
         var percents = RFpix.Upload.UploadSettings.NoVisPercents;
         KeepNoVisPercentBox.ItemsSource = percents.Select(p => $"{p}%").ToArray();

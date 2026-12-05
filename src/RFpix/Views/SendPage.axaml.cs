@@ -152,6 +152,7 @@ public partial class SendPage : UserControl, IDisposable
             button.IsCheckedChanged += (_, _) => { if (button.IsChecked == true) OnSendAsChanged(mode); };
         }
         AppSettings.ModeChanged += () => Dispatcher.UIThread.Post(ShowMode);   // picked here or on the Receive tab
+        AppSettings.ShowRepeaterChanged += () => Dispatcher.UIThread.Post(() => { ShowSendAs(); Refit(auto: true); });   // Settings > Misc
         HybridSpeedBox.SelectionChanged += (_, _) => OnHybridChanged();
         HybridCwBox.IsCheckedChanged += (_, _) => OnHybridChanged();
         AnalogModeBox.SelectionChanged += (_, _) => OnAnalogChanged();
@@ -455,7 +456,7 @@ public partial class SendPage : UserControl, IDisposable
         _fitting = cancel;
         int number = ++_fitNumber;
 
-        var chosen = CurrentSettings();
+        var chosen = SendingSettings();
         // Fit to the chosen time, shortened if the whole transmission must stay inside a repeater's time-out.
         var profile = chosen with { TargetSeconds = chosen.FittingSeconds(ExtraTime) };
         var format = CurrentFormat;
@@ -469,6 +470,7 @@ public partial class SendPage : UserControl, IDisposable
         EstimateDetail.ClearValue(TextBlock.ForegroundProperty);
         EstimateText.Text = "Fitting…";
         EstimateDetail.Text = auto ? "Finding the best size and quality" : "Making the picture";
+        EstimateDetail.IsVisible = true;   // (hidden for an analog picture with no repeater line)
 
         try
         {
@@ -644,7 +646,7 @@ public partial class SendPage : UserControl, IDisposable
         ShowAnalog();   // drawn again, so a template's date and time are the sending time's
         if (_analogPicture is not { } picture) return;
         var mode = AnalogMode;
-        var profile = CurrentSettings();
+        var profile = SendingSettings();
         if (!profile.FitsTimeout(AnalogOnAir(mode)))
         {
             ShowStatus($"{mode.Name} would be on the air {Clock((int)Math.Ceiling(AnalogOnAir(mode).TotalSeconds))}, longer than the repeater's " +
