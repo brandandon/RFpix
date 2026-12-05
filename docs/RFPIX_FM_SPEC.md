@@ -49,7 +49,7 @@ Sections 4 to 8 are the definition of the signal. Section 9 (receiving) is guida
 | Modulation | QPSK, 16-QAM, 64-QAM or 256-QAM on each tone, depending on the speed |
 | Error correction | LDPC, 2880-bit blocks, rate 1/2, 2/3 or 3/4, each block checked by a CRC-32 |
 | Frame | 63 symbols, 3.024 s: 2 sync symbols, 1 header symbol, 60 data symbols |
-| Speeds | FM 1 to FM 6 (RFpix offers FM 1 to FM 5): 1.8 to 11 kbit/s of file data |
+| Speeds | FM 1 to FM 6 (all six on RFpix's Send tab since 0.7.4): 1.8 to 11 kbit/s of file data |
 | What it carries | Any file (usually a JPEG, JPEG 2000 or AVIF picture), cut into pieces with a fountain code; the sender's callsign and the file's name go in the signal too |
 | Encryption | None. Every step is a published, fixed algorithm: nothing is secret, nothing depends on a key |
 | Sound card rate | 48000 samples a second |
@@ -156,8 +156,9 @@ frame's data (section 7).
 - Piece size = *K* / 8 − 10 bytes (section 7.1).
 - File data = blocks a frame × piece size × 8 / 3.024 s (before the details blocks and the fountain
   code's extra pieces).
-- Header numbers 6 to 15 are spare: receivers ignore frames with them.
-- RFpix's Send tab offers FM 1 to FM 5; RFpix receives all six.
+- Header number 15 marks a level check frame (section 8.5). Numbers 6 to 14 are spare: receivers ignore
+  frames with them.
+- RFpix's Send tab offers all six (FM 6 since RFpix 0.7.4); RFpix receives all six.
 - The rate 5/6 code in the files is not used by any speed yet.
 
 ## 7. From bits to tones
@@ -339,6 +340,30 @@ The sender answers, if it sent that file (same number, *k* and piece size), with
 the file's own speed. RFpix sends needed + 1 + ⌊needed / 5⌋ of them, so a lost one or two don't matter.
 Any new repair pieces fill any station's gaps, so one answer serves every station that asked.
 
+### 8.5 Level check frames (header number 15)
+
+Since RFpix 0.7.4, a sending station can send a **level check**: six frames (about 18 s), each at a
+different level, so the stations listening can say which transmit level comes through best. They carry
+no file and no callsign (the station identifies by voice or CW, as always): only a fixed, known pattern,
+so a receiver can measure each frame's quality exactly by comparing what arrives with what was sent.
+
+- **Sync and pilots** as in section 5.
+- **The header** (*s* = 2), sent as in section 5, is 12 bits:
+
+  > header = 15 × 256 + step × 32 + (offset + 16)
+
+  where *step* is 0 to 5 (the frames' order) and *offset* is the frame's level in dB against the level a
+  picture goes out at (−16 to +15). RFpix's steps are 3 dB apart, the loudest at +6 dB, or lower if that
+  would take the sound past full scale. (RFpix shows step 0 as "step 1".) No frame number is sent.
+- **Data symbols** (*s* = 3 to 62): every data tone carries 64-QAM (*n* = 6, section 7.5), from bits
+  drawn with .NET `Random(9100)` (Appendix A), six `Next(2)` per tone, the first drawn being the first
+  bit in 7.5: data symbol 0 to 59 in turn, and in each, data tone *t* = 0 to 103. The pattern is the same
+  in every level check frame. It isn't error-corrected or scrambled.
+- **Level (not part of the definition):** RFpix scales the six frames together to the RMS level of a
+  picture (section 4), then each frame by 10<sup>offset/20</sup>.
+
+Receivers that don't know header number 15 (RFpix before 0.7.4) ignore these frames.
+
 ## 9. Receiving (guidance)
 
 This section describes how RFpix receives the signal. It isn't part of the definition: any method that
@@ -416,6 +441,13 @@ repair, file number 77, callsign `N0CALL`, name `test.jpg`:
 - Frame 1's first data symbol (*s* = 3), tones 14, 15 and 16 (data tones 0 to 2): (1 + j)/√10,
   (3 + 3j)/√10, (−3 − 3j)/√10, that is 0.316228 + 0.316228j, 0.948683 + 0.948683j,
   −0.948683 − 0.948683j.
+
+### 11.4 A level check frame
+
+Step 5 at +3 dB: header = 15 × 256 + 5 × 32 + 19 = **4019** (binary 1111 1011 0011). Its first data symbol
+(*s* = 3), tones 14, 15 and 16 (data tones 0 to 2), from bits 111110, 011111 and 011001: (3 + j)/√42,
+(−3 + 3j)/√42, (−3 − 5j)/√42, that is 0.462910 + 0.154303j, −0.462910 + 0.462910j, −0.462910 − 0.771517j.
+(These are checked by RFpix's tests; the reference transmitter doesn't send level checks.)
 
 ## Appendix A: the seeded random numbers
 
