@@ -1088,6 +1088,35 @@ public static class HybridPicture
             10 * Math.Log10(est.ChannelPower / (est.Noise * est.NoiseScale)), heard.OffsetHz, heard.ClockPpm, heard.Share, Callsign: callsign, FileName: fileName);
     }
 
+    // ---- for the published specification's checks (docs/RF_HYBRID_SPEC.md, tests/RFpix.Tests/HybridSpecTests.cs) ----
+
+    internal static Complex[] SpecSync(HybridMode mode) { using var scope = Use(mode); return SyncValues; }
+    internal static Complex[] SpecPilotBase(HybridMode mode) { using var scope = Use(mode); return PilotValues; }
+    internal static int[] SpecPilotSigns(HybridMode mode, int count) => MakeSigns(count, mode.Id);
+    internal static IReadOnlyList<(int Plane, int X0, int X1, int Y0, int Y1)> SpecChunks(HybridMode mode) =>
+        Chunks(mode).Select(c => (c.Plane, c.X0, c.X1, c.Y0, c.Y1)).ToList();
+    internal static int SpecDataCells(HybridMode mode) => DataCellCount(mode);
+    internal static int SpecDigitalBlocks(HybridMode mode) => MetaBlocks(mode);
+    internal static int SpecDigitalCells(HybridMode mode) => MetaCells(mode);
+    internal static int SpecStrengthBytes(HybridMode mode) => CompactBytes(mode);
+    internal static int[] SpecCellOrder(int count) => CellOrder(count);
+    internal static int SpecStrength(double meanSquare) => QuantizeStrength(meanSquare);
+    internal static int[] SpecAverages(DecodedPicture picture, HybridMode mode) { using var scope = Use(mode); return Describe(picture, mode).Dc; }
+
+    internal static byte[] SpecPack(int[] strengths, int[] planes)
+    {
+        var output = new List<byte>();
+        CodeStrengths((int[])strengths.Clone(), planes, output, null);
+        return output.ToArray();
+    }
+
+    internal static int[] SpecCharacters(string text, int chars)
+    {
+        var bits = new List<byte>();
+        AddText(bits, text, chars);
+        return Enumerable.Range(0, chars).Select(i => Enumerable.Range(0, 6).Aggregate(0, (v, b) => v << 1 | bits[6 * i + b])).ToArray();
+    }
+
     // ---- mixing the analog numbers ----
 
     private const int GroupSize = 32;
