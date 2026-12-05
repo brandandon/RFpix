@@ -12,6 +12,7 @@ tested against real radio conditions as well as the clean recordings one folder 
 | `analog_doubling_scottie2_then_martin2.wav` | Nov 28, 2026, on 20 m, from RFpix's "Record each picture": 98 seconds holding a Scottie 2 (a car) with another station's Martin 2 starting on top of it at line 129. Both stations carry on until the Scottie 2 ends. MMSSTV showed the doubling; RFpix 0.7.5 stopped the Scottie 2 at line 129. |
 | `analog_doubling_weak_scottie2_under_strong.wav` | Nov 28, 2026, on 20 m, the same way: 85 seconds holding a weak Scottie 2, then another station's Scottie 2, about 20 dB louder, starting at its line 32. The weak one carries on for at least 10 seconds after, then is lost under the loud one. |
 | `analog_doubling_late_scottie2_over_scottie1.wav` | Dec 5, 2026, on 20 m, the same way: 117 seconds holding N3CHX's Scottie 1, with K1LNF's Scottie 2 starting on top of it about 16 s in, louder, its VIS code lost under the Scottie 1. MMSSTV kept the Scottie 1 whole; RFpix 0.8.0 lost its syncs, found the Scottie 2 from its syncs alone and cut the Scottie 1 off at line 75. |
+| `analog_voice_over_weak_scottie2.wav` | Dec 5, 2026, on 20 m, the same way: 80 seconds holding KB3RCO's weak Scottie 2, with someone talking over it. RFpix 0.8.0 read the voice as three VIS codes (PD 240, Scottie DX, B/W 12), each starting a picture of noise and cutting the Scottie 2 off. |
 
 The three doubling clips check that when another station starts partway through a picture, both pictures are
 received to their end, whether or not the second one's VIS code is heard.
