@@ -1,39 +1,51 @@
-// ReceivePage.Listen.cs - part of ReceivePage (ReceivePage.axaml.cs): what the Receive tab listens for follows
-// the Send tab (decided by Dan, Nov 23, 2026). On Digital it decodes HamDRM and RFpix FM only; on Analog SSTV,
-// analog pictures only; on RF-Hybrid, RF-Hybrid only. On a busy or noisy frequency (an FM repeater's noise
-// between pictures, say) noise could pass for an analog picture's VIS code and take over the picture and the
-// boxes while digital pictures were being sent; listening only for the kind in use stops that.
+// ReceivePage.Listen.cs - part of ReceivePage (ReceivePage.axaml.cs): what the Receive tab listens for. Only one
+// kind of picture at a time (decided by Dan, Nov 23, 2026): on a busy or noisy frequency (an FM repeater's noise
+// between pictures, say) noise could pass for an analog picture's VIS code and take over the picture and the boxes
+// while digital pictures were being sent; listening only for the kind in use stops that.
+// Since 0.8.0 (Dan, Dec 4, 2026) the kind is one choice shown on both the Send and Receive tabs, kept in step
+// (AppSettings.Mode): Analog SSTV, DRM (HamDRM only), RF-FM+ (RFpix's own FM signal only) or RF-Hybrid.
 
+using Avalonia.Controls;
+using Avalonia.Threading;
+using RFpix.Diagnostics;
 using RFpix.Settings;
 
 namespace RFpix.Views;
 
 public partial class ReceivePage
 {
-    internal enum ListenFor { Digital, Analog, Hybrid }
+    internal enum ListenFor { Analog, Drm, Fm, Hybrid }
 
-    internal static ListenFor Listening(AppSettings settings) =>
-        settings.SendHybrid ? ListenFor.Hybrid : settings.SendAnalog ? ListenFor.Analog : ListenFor.Digital;
+    internal static ListenFor Listening(AppSettings settings) => settings.Mode switch
+    {
+        PictureMode.Analog => ListenFor.Analog,
+        PictureMode.Fm => ListenFor.Fm,
+        PictureMode.Hybrid => ListenFor.Hybrid,
+        _ => ListenFor.Drm,
+    };
 
     internal static string ListenText(ListenFor listen) => listen switch
     {
-        ListenFor.Analog => "Listening for analog SSTV pictures, as picked on the Send tab",
-        ListenFor.Hybrid => "Listening for RF-Hybrid pictures, as picked on the Send tab",
-        _ => "Listening for digital pictures (HamDRM and RFpix FM), as picked on the Send tab",
+        ListenFor.Analog => "Listening for analog SSTV pictures",
+        ListenFor.Fm => "Listening for RF-FM+ pictures",
+        ListenFor.Hybrid => "Listening for RF-Hybrid pictures",
+        _ => "Listening for DRM (HamDRM) pictures",
     };
 
     private ListenFor _listening = Listening(AppSettings.Current);
 
-    /// <summary>On the pump's thread: what to listen for now. If the Send tab changed, whatever was arriving
-    /// of the old kind is finished first (a picture part way through is shown and saved as far as it got).</summary>
+    /// <summary>On the pump's thread: what to listen for now. If the kind changed, whatever was arriving of the
+    /// old kind is finished first (a picture part way through is shown and saved as far as it got).</summary>
     private ListenFor ListenNow()
     {
         var now = Listening(AppSettings.Current);
         if (now == _listening) return now;
         switch (_listening)
         {
-            case ListenFor.Digital:
+            case ListenFor.Drm:
                 _receiver.EndOfAudio(); _receiver.Reset();
+                break;
+            case ListenFor.Fm:
                 _fm.EndOfAudio(); _fm.Reset();
                 break;
             case ListenFor.Analog:
@@ -47,13 +59,46 @@ public partial class ReceivePage
         return now;
     }
 
-    private string _listenShown = "";
+    private RadioButton ListenButton(PictureMode mode) => mode switch
+    {
+        PictureMode.Analog => ListenAnalogButton,
+        PictureMode.Fm => ListenFmButton,
+        PictureMode.Hybrid => ListenHybridButton,
+        _ => ListenDrmButton,
+    };
 
+    private bool _showingListen;   // true while code (not the operator) ticks the choice
+
+    /// <summary>Sets up the choice (from the constructor): picking one here changes it on the Send tab too.</summary>
+    private void SetUpListenChoice()
+    {
+        foreach (var mode in Enum.GetValues<PictureMode>())
+        {
+            var button = ListenButton(mode);
+            button.IsCheckedChanged += (_, _) =>
+            {
+                if (_showingListen || button.IsChecked != true) return;
+                if (AppSettings.Current.Mode == mode) return;
+                AppLog.Info("Receive", $"Picked {mode switch { PictureMode.Analog => "Analog SSTV", PictureMode.Fm => "RF-FM+", PictureMode.Hybrid => "RF-Hybrid", _ => "DRM" }} on the Receive tab.");
+                AppSettings.Current.SetMode(mode);
+            };
+        }
+        AppSettings.ModeChanged += () => Dispatcher.UIThread.Post(ShowListening);
+        ShowListening();
+    }
+
+    /// <summary>Ticks the kind in use (picked here or on the Send tab); not changeable while sending.</summary>
     private void ShowListening()
     {
-        string text = ListenText(Listening(AppSettings.Current));
-        if (text == _listenShown) return;
-        _listenShown = text;
-        ListenTextBlock.Text = text;
+        var mode = AppSettings.Current.Mode;
+        var button = ListenButton(mode);
+        if (button.IsChecked != true)
+        {
+            _showingListen = true;
+            button.IsChecked = true;
+            _showingListen = false;
+        }
+        bool sending = SendSupport.IsSending;
+        foreach (var m in Enum.GetValues<PictureMode>()) ListenButton(m).IsEnabled = !sending;
     }
 }

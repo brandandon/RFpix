@@ -1,4 +1,5 @@
-// SendPage.Profiles.cs - part of SendPage (SendPage.axaml.cs): the HamDRM send settings and saved profiles.
+// SendPage.Profiles.cs - part of SendPage (SendPage.axaml.cs): the DRM (HamDRM) and RF-FM+ send settings and saved
+// profiles (each profile is for one of the two: the list shows those for the kind picked).
 
 using Avalonia;
 using Avalonia.Controls;
@@ -36,22 +37,20 @@ public partial class SendPage
         Timeouts[Math.Max(0, TimeoutBox.SelectedIndex)],
         LeadIns[Math.Max(0, LeadInBox.SelectedIndex)],
         FountainPercentAt(ReedSolomonBox.SelectedIndex),
-        SignalBox.SelectedIndex == 1 ? Math.Max(0, SpeedBox.SelectedIndex) + 1 : 0);
+        _fm ? Math.Max(0, SpeedBox.SelectedIndex) + 1 : 0);
 
-    // The Signal list (HamDRM or RFpix's FM signal) and the FM speeds.
-    private static readonly string[] Signals = { "HamDRM", "RFpix FM" };
+    // RF-FM+'s speeds.
     private const int DefaultFmSpeed = 3;
 
     private static IEnumerable<string> SpeedChoices() =>
         RFpix.FmSignal.FmSignalMode.Offered.Select(m => $"{m.ShortName}  ·  {m.BitsPerSecond / 1000:0.0} kbit/s");
 
-    /// <summary>Shows the boxes for the signal chosen: HamDRM's settings, or the FM speed. The FM signal
-    /// always carries the fountain code, so Reed-Solomon or none becomes fountain 20%.</summary>
+    /// <summary>Shows the boxes for DRM (HamDRM's settings) or RF-FM+ (its speed). RF-FM+ always carries the
+    /// fountain code, so Reed-Solomon or none becomes fountain 20%.</summary>
     private void ShowSignalChoice()
     {
-        bool fm = SignalBox.SelectedIndex == 1;
-        if (_analog) { FmHint.IsVisible = false; return; }   // analog SSTV: none of these show (ShowSendAs)
-        SignalPanel.IsVisible = true;
+        bool fm = _fm;
+        if (_analog) { FmHint.IsVisible = false; return; }   // analog SSTV and RF-Hybrid: none of these show (ShowSendAs)
         SpeedPanel.IsVisible = FmHint.IsVisible = fm;
         ModePanel.IsVisible = BandwidthPanel.IsVisible = QamPanel.IsVisible = InterleavePanel.IsVisible = ProtectionPanel.IsVisible = !fm;
         if (fm && ReedSolomonBox.SelectedIndex < FirstFountain)
@@ -77,8 +76,8 @@ public partial class SendPage
 
     private void ShowSendSettings(SendProfile p)
     {
-        SignalBox.SelectedIndex = p.FmSpeed > 0 ? 1 : 0;
-        SpeedBox.SelectedIndex = Math.Clamp((p.FmSpeed > 0 ? p.FmSpeed : DefaultFmSpeed) - 1, 0, RFpix.FmSignal.FmSignalMode.Offered.Count - 1);
+        int speed = p.FmSpeed > 0 ? p.FmSpeed : AppSettings.Current.FmSpeedChosen > 0 ? AppSettings.Current.FmSpeedChosen : DefaultFmSpeed;
+        SpeedBox.SelectedIndex = Math.Clamp(speed - 1, 0, RFpix.FmSignal.FmSignalMode.Offered.Count - 1);
         ModeBox.SelectedIndex = Array.IndexOf(Modes, p.Mode);
         BandwidthBox.SelectedIndex = Array.IndexOf(Bandwidths, p.Bandwidth);
         QamBox.SelectedIndex = Math.Max(0, Array.IndexOf(Qams, p.Qam));
@@ -113,7 +112,9 @@ public partial class SendPage
     private static TimeSpan TextTime =>
         WaterfallText.Extra(AppSettings.Current.WaterfallTextBefore, AppSettings.Current.WaterfallTextAfter);
 
-    private static IEnumerable<SendProfile> AllProfiles => SendProfile.BuiltIn.Concat(AppSettings.Current.SendProfiles);
+    /// <summary>The profiles for the kind picked: DRM's (HamDRM settings) or RF-FM+'s (an FM speed).</summary>
+    private IEnumerable<SendProfile> AllProfiles =>
+        SendProfile.BuiltIn.Concat(AppSettings.Current.SendProfiles).Where(p => p.FmSpeed > 0 == _fm);
 
     /// <summary>Lists the profiles, and picks the one the drop-downs match (if any).</summary>
     private void FillProfiles()
@@ -148,8 +149,8 @@ public partial class SendPage
         if (_updating) return;
         bool repairWas = ReedSolomonBox.SelectedIndex >= FirstFountain;
         ShowSignalChoice();
-        if (SignalBox.SelectedIndex == 1 && sender == ReedSolomonBox && !repairWas)
-            ShowStatus("RFpix's FM signal always carries the fountain code: pick 20, 50 or 75%.", problem: false);
+        if (_fm && sender == ReedSolomonBox && !repairWas)
+            ShowStatus("RF-FM+ always carries the fountain code: pick 20, 50 or 75%.", problem: false);
         if (KeepTargetInsideTimeout())
             ShowStatus("The transmit time can't be longer than the repeater's time-out.", problem: false);
         FillProfiles();   // the chosen profile no longer matches, perhaps (or another now does)
@@ -160,6 +161,7 @@ public partial class SendPage
     private void SaveSendSettings()
     {
         AppSettings.Current.SendSettings = CurrentSettings();
+        if (_fm) AppSettings.Current.FmSpeedChosen = Math.Max(0, SpeedBox.SelectedIndex) + 1;
         AppSettings.Current.Save();
     }
 

@@ -62,9 +62,15 @@
                      TextWrapping="Wrap" MaxWidth="260" />
         </Grid>
         <TextBlock x:Name="FormatText" Classes="Hint" FontSize="12" />
-        <!-- What it listens for: the kind picked on the Send tab (ReceivePage.Listen.cs) -->
-        <TextBlock x:Name="ListenTextBlock" Classes="Hint" FontSize="12" TextWrapping="Wrap"
-                   ToolTip.Tip="The Receive tab decodes the kind of picture picked on the Send tab (Digital, Analog SSTV or RF-Hybrid), so noise can't pass for another kind of picture and take over the screen. To receive another kind, pick it on the Send tab." />
+        <!-- What it listens for: the same choice as the Send tab's, kept in step (AppSettings.Mode; ReceivePage.Listen.cs) -->
+        <WrapPanel x:Name="ListenPanel"
+                   ToolTip.Tip="The kind of picture RFpix decodes: only that kind, so noise can't pass for another kind of picture and take over the screen. The same choice as Send as on the Send tab: change it on either.">
+          <TextBlock Text="Listening for" Classes="Hint" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0" />
+          <RadioButton x:Name="ListenAnalogButton" GroupName="ListenFor" Content="Analog SSTV" FontSize="12" Margin="0,0,12,0" />
+          <RadioButton x:Name="ListenDrmButton" GroupName="ListenFor" Content="DRM" FontSize="12" Margin="0,0,12,0" />
+          <RadioButton x:Name="ListenFmButton" GroupName="ListenFor" Content="RF-FM+" FontSize="12" Margin="0,0,12,0" />
+          <RadioButton x:Name="ListenHybridButton" GroupName="ListenFor" Content="RF-Hybrid" FontSize="12" />
+        </WrapPanel>
         <!-- While recording: how long and how big; afterwards: where it was saved -->
         <TextBlock x:Name="RecordText" FontSize="12" IsVisible="False" />
         <!-- A problem (otherwise hidden). Then the HamDRM signal's offset, clock, strength and quality,

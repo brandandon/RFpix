@@ -154,12 +154,12 @@ public static class TestTransmissions
             "test 2 with Fountain 50%: everyday, compare with test 10 (RS2)", RepairPercent: 50),
         new TestTransmission(13, S(HamDrmMode.B, HamDrmBandwidth.Wide, 16, HamDrmInterleave.Long, HamDrmProtection.High),
             "test 2 with Fountain 75%: for bad conditions", RepairPercent: 75),
-        new TestTransmission(14, FmSettings, "RFpix FM 2: tough, through FM radios", RepairPercent: 20, FmSpeed: 2),
-        new TestTransmission(15, FmSettings, "RFpix FM 3: as tough as test 11, twice as fast", RepairPercent: 20, FmSpeed: 3),
-        new TestTransmission(16, FmSettings, "RFpix FM 4: fast, needs a fair signal", RepairPercent: 20, FmSpeed: 4),
-        new TestTransmission(17, FmSettings, "RFpix FM 5: fast, strong signal, level a little hot", RepairPercent: 20, FmSpeed: 5),
+        new TestTransmission(14, FmSettings, "RF-FM+ FM 2: tough, through FM radios", RepairPercent: 20, FmSpeed: 2),
+        new TestTransmission(15, FmSettings, "RF-FM+ FM 3: as tough as test 11, twice as fast", RepairPercent: 20, FmSpeed: 3),
+        new TestTransmission(16, FmSettings, "RF-FM+ FM 4: fast, needs a fair signal", RepairPercent: 20, FmSpeed: 4),
+        new TestTransmission(17, FmSettings, "RF-FM+ FM 5: fast, strong signal, level a little hot", RepairPercent: 20, FmSpeed: 5),
         // Number 21 (Dan, Nov 27, 2026): 18 to 20 are RF-Hybrid's, so the numbers match everywhere.
-        new TestTransmission(21, FmSettings, "RFpix FM 6: the fastest, very clean signal only (Quality near 30 dB)", RepairPercent: 20, FmSpeed: 6),
+        new TestTransmission(21, FmSettings, "RF-FM+ FM 6: the fastest, very clean signal only (Quality near 30 dB)", RepairPercent: 20, FmSpeed: 6),
     };
 
     /// <summary>The RF-Hybrid tests: one for each speed.</summary>

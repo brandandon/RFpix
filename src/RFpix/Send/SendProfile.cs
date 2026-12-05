@@ -31,7 +31,7 @@ public sealed record SendProfile(
     [JsonIgnore]
     public RFpix.FmSignal.FmSignalMode? FmMode => FmSpeed > 0 ? RFpix.FmSignal.FmSignalMode.ById(FmSpeed - 1) : null;
 
-    /// <summary>For the screen, the log and the Gallery: "B, 2.5 kHz, 16-QAM..." or "RFpix FM 3 (16-QAM 2/3), fountain 20%".</summary>
+    /// <summary>For the screen, the log and the Gallery: "B, 2.5 kHz, 16-QAM..." or "RF-FM+, FM 3 (16-QAM 2/3), fountain 20%".</summary>
     [JsonIgnore]
     public string SignalText => FmMode is { } m ? $"{m.Description}, fountain {Math.Max(RepairPercent, FountainChoices[0])}%" : Settings.Description;
 

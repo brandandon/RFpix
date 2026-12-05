@@ -18,16 +18,18 @@
        taking the height that's left. -->
   <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="14" Margin="0,0,16,16">
 
-      <!-- Digital (HamDRM) or analog SSTV -->
-      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="16">
-        <TextBlock Text="Send as" FontWeight="SemiBold" VerticalAlignment="Center" />
-        <RadioButton x:Name="DigitalButton" GroupName="SendAs" Content="Digital"
-                     ToolTip.Tip="The picture as a file, error-corrected, at the size and quality you choose: HamDRM, as EasyPal and QSSTV send, or RFpix's own FM signal (the Signal list below)." />
-        <RadioButton x:Name="AnalogButton" GroupName="SendAs" Content="Analog SSTV"
+      <!-- The kind of picture (the same choice as on the Receive tab, kept in step: AppSettings.Mode) -->
+      <WrapPanel Grid.Row="0">
+        <TextBlock Text="Send as" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0" />
+        <RadioButton x:Name="AnalogButton" GroupName="SendAs" Content="Analog SSTV" Margin="0,0,16,0"
                      ToolTip.Tip="Classic SSTV (Martin, Scottie, Robot, PD), as MMSSTV and QSSTV send: a fixed size and time for each mode." />
+        <RadioButton x:Name="DrmButton" GroupName="SendAs" Content="DRM" Margin="0,0,16,0"
+                     ToolTip.Tip="Digital SSTV (HamDRM), as EasyPal and QSSTV send: the picture as a file, error-corrected, at the size and quality you choose. For HF, or FM." />
+        <RadioButton x:Name="FmButton" GroupName="SendAs" Content="RF-FM+" Margin="0,0,16,0"
+                     ToolTip.Tip="RFpix's own digital signal for FM radios (simplex or a repeater): about twice as fast as DRM for the same signal, always with the fountain code. Only RFpix 0.7.1 or newer receives it (called RFpix FM before 0.8.0)." />
         <RadioButton x:Name="HybridButton" GroupName="SendAs" Content="RF-Hybrid"
-                     ToolTip.Tip="RFpix's own HF picture mode, half digital and half analog: on a weak or fading signal the picture comes out grainier rather than not at all. A fixed size and time for each speed. Only RFpix stations with RF-Hybrid receive it." />
-      </StackPanel>
+                     ToolTip.Tip="RFpix's own HF picture mode, half digital and half analog: on a weak or fading signal the picture comes out grainier rather than not at all. A fixed size and time for each speed. Only RFpix 0.8.0 or newer receives it." />
+      </WrapPanel>
 
       <!-- The picture -->
       <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12">
@@ -121,15 +123,10 @@
                           ToolTip.Tip="Deletes the chosen profile (not the ones that come with RFpix)." />
                 </WrapPanel>
                 <WrapPanel x:Name="SettingsWrap">
-                  <StackPanel x:Name="SignalPanel" Spacing="3" Margin="0,0,10,8">
-                    <TextBlock FontSize="13" Text="Signal" />
-                    <ComboBox x:Name="SignalBox" Width="110" SelectionChanged="OnSendSettingChanged"
-                              ToolTip.Tip="HamDRM: what EasyPal, QSSTV and RFpix all receive. RFpix FM: RFpix's own signal for FM radios (simplex or a repeater), about twice as fast as HamDRM for the same signal; only RFpix 0.7.1 or newer receives it." />
-                  </StackPanel>
                   <StackPanel x:Name="SpeedPanel" Spacing="3" Margin="0,0,10,8">
                     <TextBlock FontSize="13" Text="Speed" />
                     <ComboBox x:Name="SpeedBox" Width="150" SelectionChanged="OnSendSettingChanged"
-                              ToolTip.Tip="FM 1 is the toughest and slowest; FM 5 fast, for a strong signal with the transmit level a little hot; FM 6 the fastest, only for a very clean signal (the receiving station's Quality box near 30 dB). FM 3 is as tough as HamDRM's toughest setting, at twice the speed." />
+                              ToolTip.Tip="RF-FM+'s speeds: FM 1 is the toughest and slowest; FM 5 fast, for a strong signal with the transmit level a little hot; FM 6 the fastest, only for a very clean signal (the receiving station's Quality box near 30 dB). FM 3 is as tough as DRM's toughest setting, at twice the speed." />
                   </StackPanel>
                   <StackPanel x:Name="ModePanel" Spacing="3" Margin="0,0,10,8">
                     <TextBlock FontSize="13" Text="Mode" />
@@ -173,7 +170,7 @@
                   </StackPanel>
                 </WrapPanel>
                 <TextBlock x:Name="FmHint" Classes="Hint" FontSize="13" TextWrapping="Wrap" IsVisible="False"
-                           Text="RFpix's FM signal is for FM radios, simplex or through a repeater, and only RFpix (0.7.1 or newer) receives it. It always carries the fountain code. The faster speeds like the transmit level a little hotter than for HamDRM (FM 5 needs it). FM 6 needs a very clean signal: the receiving station's Quality box near 30 dB." />
+                           Text="RF-FM+ is for FM radios, simplex or through a repeater, and only RFpix (0.7.1 or newer) receives it. It always carries the fountain code. The faster speeds like the transmit level a little hotter than for DRM (FM 5 needs it). FM 6 needs a very clean signal: the receiving station's Quality box near 30 dB." />
               </StackPanel>
             </StackPanel>
               <TextBlock Grid.Row="0" Grid.Column="1" x:Name="SentLabel" Classes="Hint" FontSize="13" Text="As sent" />
@@ -208,7 +205,7 @@
                   <Button x:Name="SaveButton" Content="Save as sound file…" Click="OnSaveClick" IsEnabled="False" Margin="0,0,8,6"
                           ToolTip.Tip="Saves the transmission as a WAV file instead of sending it: to play into another program, or to check it." />
                   <Button x:Name="LevelCheckButton" Content="Level check" Click="OnLevelCheckClick" Margin="0,0,0,6"
-                          ToolTip.Tip="For FM: sends about 18 seconds of RFpix's FM signal in six steps, 3 dB apart around your Transmit level. Every RFpix 0.7.4 or newer listening shows which step came through best, to read out over the air; then pick that step here." />
+                          ToolTip.Tip="For RF-FM+: sends about 18 seconds of RF-FM+ in six steps, 3 dB apart around your Transmit level. Every RFpix 0.7.4 or newer listening for it (RFpix FM before 0.8.0) shows which step came through best, to read out over the air; then pick that step here." />
                 </WrapPanel>
                 <ProgressBar x:Name="Progress" Minimum="0" Maximum="1" IsVisible="False" />
                 <TextBlock x:Name="StatusText" TextWrapping="Wrap" />
@@ -255,7 +252,7 @@
               <ComboBox Grid.Column="1" x:Name="TargetBox" Width="100" SelectionChanged="OnSendSettingChanged"
                         ToolTip.Tip="How long the picture should take on the air. Keep it under your repeater's time-out." />
             </Grid>
-            <!-- Digital: the callsign in CW after the picture (AppSettings.DigitalCw; Analog has its own box). -->
+            <!-- DRM and RF-FM+: the callsign in CW after the picture (AppSettings.DigitalCw; analog and RF-Hybrid have their own boxes). -->
             <CheckBox x:Name="DigitalCwBox" Content="Send my callsign in CW after the picture"
                       ToolTip.Tip="Half a second after the picture (and its waterfall text) ends, your callsign in Morse code: the same 750 Hz tone at 15 words per minute as the CW button. Only for pictures sent from this tab." />
             <StackPanel x:Name="SizePanel" Spacing="4">

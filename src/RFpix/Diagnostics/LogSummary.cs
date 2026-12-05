@@ -27,10 +27,14 @@ public static class LogSummary
                   RadioChoices.Find(s.Radio.Choice).HamlibModel == -1 ? modelName(s.Radio.OtherModel) : null),
             "Sound input (receive): " + Device(s.InputDeviceId, inputName) + Calibration(s.InputClock, s.InputDeviceId),
             "Sound output (send): " + Device(s.OutputDeviceId, outputName) + Calibration(s.OutputClock, s.OutputDeviceId),
-            "Send tab: " + (s.SendAnalog
-                ? $"analog SSTV, {RFpix.Analog.SstvModes.Get(s.AnalogMode).Name}"
-                : $"HamDRM, {s.SendSettings?.Settings.Description ?? "the first settings"}" +
-                  (s.SendSettings is { } p ? $", {p.RepairText}, lead-in {p.LeadInSeconds:0.0} s" : "")) +
+            "Send tab: " + (s.Mode switch
+                {
+                    PictureMode.Analog => $"analog SSTV, {RFpix.Analog.SstvModes.Get(s.AnalogMode).Name}",
+                    PictureMode.Hybrid => "RF-Hybrid, " + (RFpix.Hybrid.HybridMode.Speeds.FirstOrDefault(m => m.Id == s.HybridSpeed)?.Name ?? $"speed {s.HybridSpeed}"),
+                    PictureMode.Fm => $"{s.SendSettings!.SignalText}, lead-in {s.SendSettings.LeadInSeconds:0.0} s",
+                    _ => $"DRM (HamDRM), {s.SendSettings?.Settings.Description ?? "the first settings"}" +
+                         (s.SendSettings is { } p ? $", {p.RepairText}, lead-in {p.LeadInSeconds:0.0} s" : ""),
+                }) +
                 $", transmit level {s.TransmitLevelDb:0} dB",
             $"Pictures folder: {picturesFolder}",
             $"Website copies: {(s.Upload.SaveCopies ? "on" : "off")}  ·  uploading: {(s.Upload.Upload ? $"on, by {s.Upload.Protocol}" : "off")}",

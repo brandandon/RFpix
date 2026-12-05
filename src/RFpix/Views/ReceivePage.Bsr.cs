@@ -69,7 +69,7 @@ public partial class ReceivePage
     private static string Describe(MissingPicture m) =>
         $"{m.Name ?? "(name not received)"}" + (string.IsNullOrEmpty(m.Callsign) ? "" : $" from {m.Callsign}") +
         (m.StillNeeded is int n ? $"  ·  needs {n} more piece{(n == 1 ? "" : "s")}" : $"  ·  {m.HamDrm!.File.Missing.Count} of {m.HamDrm.File.Pieces} missing") +
-        (m.Fm is not null ? "  ·  RFpix FM" : "") + $"  ·  {m.Heard:HH:mm}";
+        (m.Fm is not null ? "  ·  RF-FM+" : "") + $"  ·  {m.Heard:HH:mm}";
 
     private void OnMissingChanged(object? sender, SelectionChangedEventArgs e) => ShowAskHint();
 
@@ -81,7 +81,7 @@ public partial class ReceivePage
         var seconds = i.Seconds;
         string who = string.IsNullOrEmpty(i.Callsign) ? "The sender's" : $"{i.Callsign}'s";
         AskText.Text = i.Fm is not null
-            ? $"Sends a short request ({seconds:0} s, in RFpix's FM signal) for {i.Asking} more piece{(i.Asking == 1 ? "" : "s")}. " +
+            ? $"Sends a short request ({seconds:0} s, in RF-FM+) for {i.Asking} more piece{(i.Asking == 1 ? "" : "s")}. " +
               $"{who} RFpix answers with new repair pieces: any {i.Asking} of them complete it here. Keep listening for them."
             : i.StillNeeded is int n
             ? $"Sends a short request ({seconds:0} s) in the settings the picture came with, for {n} more piece{(n == 1 ? "" : "s")}. " +
