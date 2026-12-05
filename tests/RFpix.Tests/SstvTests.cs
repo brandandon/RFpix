@@ -931,6 +931,33 @@ public class SstvTests
     }
 
     [Fact]
+    public void A_louder_station_whose_VIS_code_was_lost_doesnt_cut_the_first_picture_short()
+    {
+        // On 20 m, Dec 5, 2026 (RFpix's "Record each picture"): N3CHX's Scottie 1, with K1LNF's Scottie 2 starting on
+        // top of it about 16 s in, louder, its VIS code lost under the Scottie 1. RFpix 0.8.0 lost the Scottie 1's
+        // syncs, waited, found the Scottie 2 from its syncs and cut the Scottie 1 off at line 75; MMSSTV kept it whole.
+        var audio = RFpix.Audio.WavFile.Read(Path.Combine(Recordings.Folder, "offair", "analog_doubling_late_scottie2_over_scottie1.wav")).Samples;
+        var rx = new SstvReceiver();
+        var started = new List<(SstvMode, bool)>();
+        var finished = new List<SstvPicture>();
+        rx.Started += m => started.Add((m.Mode, rx.ReceivingLate));
+        rx.Finished += finished.Add;
+        Feed(rx, audio);
+        rx.End();
+
+        Assert.Equal(new[] { (SstvMode.Scottie1, false), (SstvMode.Scottie2, true) }, started);
+        Assert.Equal(2, finished.Count);
+        var first = finished.Single(p => p.Overlapped);
+        Assert.Equal(SstvMode.Scottie1, first.Mode.Mode);
+        Assert.True(first.Complete);
+        Assert.InRange(first.DoubledAt ?? -1, 30, 80);   // its doubling counted from where its syncs went
+        var second = finished.Single(p => !p.Overlapped);
+        Assert.Equal(SstvMode.Scottie2, second.Mode.Mode);
+        Assert.True(second.JoinedLate);
+        Assert.True(second.Lines > 200);
+    }
+
+    [Fact]
     public void A_picture_whose_sender_stopped_when_another_started_is_kept_as_far_as_it_was_sent()
     {
         // The usual case on a net: one station stops partway, the next starts with its VIS code.
