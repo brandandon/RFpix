@@ -15,7 +15,7 @@ public partial class ReceivePage
 {
     private readonly AutoRecordPolicy _autoPolicy = new();
     private bool _autoRecording;     // the recording running was started by "Record each picture"
-    private string? _autoLabel;      // what it is recording, for its name ("SSTV Martin 2", "RFpix FM"...)
+    private string? _autoLabel;      // what it is recording, for its name ("SSTV Martin 2", "RF-FM+"...)
 
     /// <summary>Sets up the tick box and clears out old automatic recordings (from the constructor).</summary>
     private void SetUpAutoRecord()
@@ -42,8 +42,9 @@ public partial class ReceivePage
                 return _sstv.Receiving is { } mode ? (true, "SSTV " + mode.Name) : (_sstv.Busy, null);
             case ListenFor.Hybrid:
                 return _hybrid.Heard is not null ? (true, "RF-Hybrid") : (false, null);
+            case ListenFor.Fm:
+                return _fm.Heard is not null ? (true, "RF-FM+") : (false, null);
             default:
-                if (_fm.Heard is not null) return (true, "RFpix FM");
                 return _receiver.Heard is { Fac: not null } ? (true, "HamDRM") : (false, null);
         }
     }

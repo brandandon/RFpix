@@ -313,7 +313,7 @@ public class OptimizerTests
     {
         // FM 4 with fountain 20%, fitted to 30 s, sent and received by the FM signal's receiver.
         var profile = SendProfile.NetRepeater with { FmSpeed = 4, RepairPercent = 20, TargetSeconds = 30 };
-        Assert.Equal("RFpix FM 4 (64-QAM 2/3), fountain 20%", profile.SignalText);
+        Assert.Equal("RF-FM+, FM 4 (64-QAM 2/3), fountain 20%", profile.SignalText);
         var fitter = new PictureFitter((p, _, q) => Jpeg2000.Encode(p, q));
         var fitted = fitter.Auto(TestPhoto(), "tower", PictureFormat.Jpeg2000, profile);
         Assert.InRange(fitted.Duration.TotalSeconds, 20, 33);   // most of the 30 s (+3 s for Auto), in whole 3 s frames

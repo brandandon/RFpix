@@ -1,5 +1,6 @@
-// SendPage.Analog.cs - part of SendPage (SendPage.axaml.cs): digital or analog, and the analog SSTV picture:
-// the mode, fitting the picture into it, and the preview.
+// SendPage.Analog.cs - part of SendPage (SendPage.axaml.cs): the kind of picture (Analog SSTV, DRM, RF-FM+ or
+// RF-Hybrid, with only its own boxes showing), and the analog SSTV picture: the mode, fitting the picture into it,
+// and the preview.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -22,38 +23,66 @@ namespace RFpix.Views;
 
 public partial class SendPage
 {
-    // ---- digital or analog ----
+    // ---- the kind of picture ----
 
     private SstvModeInfo AnalogMode => SstvModes.All[Math.Clamp(AnalogModeBox.SelectedIndex, 0, SstvModes.All.Count - 1)];
 
-    /// <summary>Digital, Analog SSTV or RF-Hybrid picked. RF-Hybrid works like analog on this page (a fixed
-    /// frame for each speed, the picture fitted into it), so _analog is true for both, and _hybrid says which.</summary>
-    private void OnSendAsChanged(bool analog, bool hybrid = false)
+    private RadioButton ModeButton(PictureMode mode) => mode switch
     {
-        if (_updating || (analog || hybrid) == _analog && hybrid == _hybrid) return;
-        _analog = analog || hybrid;
-        _hybrid = hybrid;
-        AppSettings.Current.SendAnalog = analog && !hybrid;
-        AppSettings.Current.SendHybrid = hybrid;
-        AppSettings.Current.Save();
+        PictureMode.Analog => AnalogButton,
+        PictureMode.Fm => FmButton,
+        PictureMode.Hybrid => HybridButton,
+        _ => DrmButton,
+    };
+
+    /// <summary>The kind picked here (Send as): kept in the settings, which tell the Receive tab too.</summary>
+    private void OnSendAsChanged(PictureMode mode)
+    {
+        if (_updating) return;
+        AppSettings.Current.SendSettings = CurrentSettings();   // this kind's boxes as they are, before switching
+        AppSettings.Current.SetMode(mode);                      // raises ModeChanged: ShowMode
+    }
+
+    /// <summary>The kind of picture: the fields this page works from. RF-Hybrid works like analog here (a fixed
+    /// frame for each speed, the picture fitted into it), so _analog is true for both, and _hybrid says which.</summary>
+    private void TakeMode(PictureMode mode)
+    {
+        _hybrid = mode == PictureMode.Hybrid;
+        _analog = mode == PictureMode.Analog || _hybrid;
+        _fm = mode == PictureMode.Fm;
+    }
+
+    /// <summary>The kind of picture was changed (here or on the Receive tab): show it and its boxes, and fit
+    /// the picture again.</summary>
+    private void ShowMode()
+    {
+        var mode = AppSettings.Current.Mode;
+        bool was = _updating;
+        _updating = true;
+        TakeMode(mode);
+        ModeButton(mode).IsChecked = true;
+        ShowSendSettings(AppSettings.Current.SendSettings ?? SendProfile.NetRepeater);
+        FillProfiles();
+        _updating = was;
         ShowSendAs();
         Refit(auto: true);
     }
 
-    /// <summary>Shows the controls for HamDRM or for analog SSTV. The repeater time-out and lead-in
-    /// (the last two settings) count for both. Analog SSTV goes out without waterfall text, so ID,
-    /// WF TXT and WF PIC are hidden then (their settings stay, for Digital).</summary>
+    /// <summary>Shows only the boxes for the kind picked (Dan, Dec 4, 2026). DRM: profiles and HamDRM's settings;
+    /// RF-FM+: profiles, its speed and the level check; both: the repeater time-out and lead-in, the transmit
+    /// time, size, quality and format, and the waterfall text buttons. Analog SSTV: its mode; RF-Hybrid: its speed
+    /// (no repeater time-out or lead-in: it's for HF); both: how the picture is fitted.</summary>
     private void ShowSendAs()
     {
         IdButton.IsVisible = WfTextButton.IsVisible = WfPicButton.IsVisible = !_analog;
-        LevelCheckButton.IsVisible = !_analog;   // the level check is RFpix's FM signal (SendPage.LevelCheck.cs)
-        if (_analog) LevelCheckPanel.IsVisible = false;
+        LevelCheckButton.IsVisible = _fm;   // the level check is RF-FM+ (SendPage.LevelCheck.cs)
+        if (!_fm) LevelCheckPanel.IsVisible = false;
         ProfileWrap.IsVisible = !_analog;
         var settings = SettingsWrap.Children;
         for (int i = 0; i < settings.Count - 2; i++) settings[i].IsVisible = !_analog;
         // RF-Hybrid is for HF: no repeater time-out or lead-in (Dan, Nov 23).
         for (int i = Math.Max(0, settings.Count - 2); i < settings.Count; i++) settings[i].IsVisible = !_hybrid;
-        if (!_analog) ShowSignalChoice();   // only the boxes for the chosen signal (HamDRM or RFpix FM)
+        if (!_analog) ShowSignalChoice();   // only the boxes for DRM or RF-FM+
         else FmHint.IsVisible = false;
         FitPanel.IsVisible = _analog;
         AnalogPanel.IsVisible = _analog && !_hybrid;

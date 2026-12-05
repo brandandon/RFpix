@@ -59,7 +59,7 @@ public sealed record FmLevelResult(IReadOnlyList<(FmLevelStep Step, double Quali
         {
             var (step, quality) = Best;
             string steps = string.Join(", ", Steps.Select(s => $"{s.Step.Step + 1}: {s.QualityDb:0}"));
-            string speed = Speed is { } m ? $", enough for {m.ShortName}" : ", too low for any RFpix FM speed";
+            string speed = Speed is { } m ? $", enough for {m.ShortName}" : ", too low for any RF-FM+ speed";
             return $"Level check: best at {step}, quality {quality:0} dB{speed}. Read out \"step {step.Step + 1}\". " +
                    $"Quality at each step (dB): {steps}." + (Advice is { } a ? $" Best {a}." : "");
         }

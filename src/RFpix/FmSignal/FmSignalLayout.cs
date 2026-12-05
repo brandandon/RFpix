@@ -59,7 +59,7 @@ public sealed record FmSignalMode(int Id, string Name, int MidBits, int EdgeBits
     public string ShortName => $"FM {Id + 1}";
 
     /// <summary>For the Gallery and the log, e.g. "RFpix FM 3 (16-QAM 2/3)".</summary>
-    public string Description => $"RFpix {ShortName} ({Name[(Name.IndexOf(':') + 2)..].Replace(" (toughest)", "").Replace(" (fastest)", "")})";
+    public string Description => $"RF-FM+, {ShortName} ({Name[(Name.IndexOf(':') + 2)..].Replace(" (toughest)", "").Replace(" (fastest)", "")})";
 
     public static FmSignalMode? ById(int id) => All.FirstOrDefault(m => m.Id == id);
 }

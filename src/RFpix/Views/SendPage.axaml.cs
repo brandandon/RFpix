@@ -17,11 +17,12 @@
 //   6. CW sends the callsign in Morse code; ID writes it on the waterfall.
 //   8. An overlay template (Templates/) can be picked: it's drawn on the picture at the size
 //      that goes out, with its codes (%to, %rst...) filled from the boxes beside it.
-//   9. The Signal list sends RFpix's own FM signal (FmSignal/) instead of HamDRM, at the
-//      chosen speed, always with the fountain code (SendPage.Profiles.cs).
-//   7. "Send as Analog SSTV": the picture is fitted to the chosen mode's frame instead (each
-//      mode has a fixed size and time) and sent as analog SSTV (Analog/SstvEncoder.cs), without
-//      waterfall text (ID, WF TXT and WF PIC are hidden then; they come back in Digital).
+//   9. The kind of picture (Send as, the same choice as on the Receive tab: AppSettings.Mode, Dec 4, 2026):
+//      Analog SSTV, DRM (HamDRM), RF-FM+ (RFpix's own FM signal, FmSignal/, at the chosen speed, always with
+//      the fountain code) or RF-Hybrid (Hybrid/). Only the boxes for the kind picked show (SendPage.Analog.cs).
+//   7. Analog SSTV and RF-Hybrid: the picture is fitted to the chosen mode's frame instead (each
+//      mode has a fixed size and time) and sent without waterfall text (ID, WF TXT and WF PIC are
+//      hidden then; they come back with DRM and RF-FM+).
 
 using Avalonia;
 using Avalonia.Controls;
@@ -81,8 +82,9 @@ public partial class SendPage : UserControl, IDisposable
     private CancellationTokenSource? _sending;   // set while sending; cancelling it = Stop
     private bool _updating;                      // true while code (not the operator) sets the controls
     private double _gain;                        // the level slider as a multiplier, read as it plays
-    private bool _analog;                        // sending analog SSTV or RF-Hybrid (a fixed frame), not HamDRM
+    private bool _analog;                        // sending analog SSTV or RF-Hybrid (a fixed frame), not DRM or RF-FM+
     private bool _hybrid;                        // sending RF-Hybrid (SendPage.Hybrid.cs)
+    private bool _fm;                            // sending RF-FM+ (RFpix's own FM signal), not DRM
     private DecodedPicture? _analogPicture;      // the picture fitted to the analog mode's frame
     private OverlayTemplate? _template;          // drawn on the picture as it goes out (null: none)
     private List<GalleryEntry> _receivedChoices = new();   // for a template's received-picture box, newest first
@@ -102,13 +104,13 @@ public partial class SendPage : UserControl, IDisposable
         InterleaveBox.ItemsSource = new[] { "Long", "Short" };
         ProtectionBox.ItemsSource = new[] { "High", "Low" };
         ReedSolomonBox.ItemsSource = RepairChoices().ToArray();
-        SignalBox.ItemsSource = Signals;
         SpeedBox.ItemsSource = SpeedChoices().ToList();
         TargetBox.ItemsSource = TargetTimes.Select(Clock).ToList();
         TimeoutBox.ItemsSource = Timeouts.Select(t => t == 0 ? "None" : Clock(t)).ToList();
         LeadInBox.ItemsSource = LeadIns.Select(l => $"{l:0.0#} s").ToList();
 
         var settings = AppSettings.Current;
+        TakeMode(settings.Mode);
         ShowSendSettings(settings.SendSettings ?? SendProfile.NetRepeater);
         FillProfiles();
         (settings.SendFormat switch
@@ -129,9 +131,7 @@ public partial class SendPage : UserControl, IDisposable
         HybridSpeedBox.ItemsSource = HybridMode.Speeds.Select(m => $"{m.Name.Split(',')[0]}  ({Clock((int)Math.Ceiling(HybridPicture.Length(m) / (double)HybridPicture.Rate))})").ToList();
         HybridSpeedBox.SelectedIndex = Math.Max(0, HybridMode.Speeds.ToList().FindIndex(m => m.Id == settings.HybridSpeed));
         HybridCwBox.IsChecked = settings.HybridCw;
-        _hybrid = settings.SendHybrid;
-        _analog = settings.SendAnalog || _hybrid;
-        (_hybrid ? HybridButton : _analog ? AnalogButton : DigitalButton).IsChecked = true;
+        ModeButton(settings.Mode).IsChecked = true;
         ShowSendAs();
         _updating = false;
         // Each radio button reports being switched on and off; only the one switched on counts
@@ -146,9 +146,12 @@ public partial class SendPage : UserControl, IDisposable
         ReceivedBox.SelectionChanged += (_, _) => OnReceivedPicked();
         SendSupport.GalleryChanged += () => Dispatcher.UIThread.Post(() => { if (ReceivedField.IsVisible) FillReceivedChoices(); });
         _fieldsTimer.Tick += (_, _) => { _fieldsTimer.Stop(); OnFieldsChanged(); };
-        DigitalButton.IsCheckedChanged += (_, _) => { if (DigitalButton.IsChecked == true) OnSendAsChanged(analog: false); };
-        AnalogButton.IsCheckedChanged += (_, _) => { if (AnalogButton.IsChecked == true) OnSendAsChanged(analog: true); };
-        HybridButton.IsCheckedChanged += (_, _) => { if (HybridButton.IsChecked == true) OnSendAsChanged(analog: false, hybrid: true); };
+        foreach (var mode in Enum.GetValues<PictureMode>())
+        {
+            var button = ModeButton(mode);
+            button.IsCheckedChanged += (_, _) => { if (button.IsChecked == true) OnSendAsChanged(mode); };
+        }
+        AppSettings.ModeChanged += () => Dispatcher.UIThread.Post(ShowMode);   // picked here or on the Receive tab
         HybridSpeedBox.SelectionChanged += (_, _) => OnHybridChanged();
         HybridCwBox.IsCheckedChanged += (_, _) => OnHybridChanged();
         AnalogModeBox.SelectionChanged += (_, _) => OnAnalogChanged();
@@ -718,7 +721,7 @@ public partial class SendPage : UserControl, IDisposable
         SendButton.Content = "Stop";
         SendButton.IsEnabled = true;
         SaveButton.IsEnabled = OpenButton.IsEnabled = CwButton.IsEnabled = IdButton.IsEnabled = LevelCheckButton.IsEnabled = false;
-        DigitalButton.IsEnabled = AnalogButton.IsEnabled = HybridButton.IsEnabled = false;   // not while sending
+        AnalogButton.IsEnabled = DrmButton.IsEnabled = FmButton.IsEnabled = HybridButton.IsEnabled = false;   // not while sending
         WfTextButton.IsEnabled = WfPicButton.IsEnabled = false;
         Progress.Value = 0;
         Progress.IsVisible = true;
@@ -745,7 +748,7 @@ public partial class SendPage : UserControl, IDisposable
             SendButton.IsEnabled = _analog ? _analogPicture is not null : _fitted is not null && _fitting is null;
             SaveButton.IsEnabled = SendButton.IsEnabled;
             OpenButton.IsEnabled = CwButton.IsEnabled = IdButton.IsEnabled = LevelCheckButton.IsEnabled = true;
-            DigitalButton.IsEnabled = AnalogButton.IsEnabled = HybridButton.IsEnabled = true;
+            AnalogButton.IsEnabled = DrmButton.IsEnabled = FmButton.IsEnabled = HybridButton.IsEnabled = true;
             WfTextButton.IsEnabled = WfPicButton.IsEnabled = true;
             Progress.IsVisible = false;
         }

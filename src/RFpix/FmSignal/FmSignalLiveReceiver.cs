@@ -126,7 +126,7 @@ public sealed class FmSignalLiveReceiver
         {
             if (sampleRate != Rate)
             {
-                Problem = $"RFpix's FM signal needs 48000 Hz sound (this is {sampleRate} Hz).";
+                Problem = $"RF-FM+ needs 48000 Hz sound (this is {sampleRate} Hz).";
                 return;
             }
             Problem = null;

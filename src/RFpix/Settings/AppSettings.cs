@@ -6,6 +6,7 @@
 // If the file is missing or damaged, RFpix just starts with the defaults.
 
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using RFpix.Imaging;
 using RFpix.Radio;
 using RFpix.Send;
@@ -77,6 +78,45 @@ public sealed class AppSettings
     public bool SendHybrid { get; set; }
     public int HybridSpeed { get; set; } = 2;
     public bool HybridCw { get; set; } = true;
+
+    /// <summary>The kind of picture the Send and Receive tabs are set to (one choice, shown on both tabs): kept in
+    /// SendAnalog, SendHybrid and the send settings' FM speed (0 for DRM), as before the four choices.</summary>
+    [JsonIgnore]
+    public PictureMode Mode => SendHybrid ? PictureMode.Hybrid : SendAnalog ? PictureMode.Analog
+                             : (SendSettings?.FmSpeed ?? 0) > 0 ? PictureMode.Fm : PictureMode.Drm;
+
+    /// <summary>The RF-FM+ speed last used (1 to 6), for when RF-FM+ is picked again after DRM.</summary>
+    public int FmSpeedChosen { get; set; } = 3;
+
+    /// <summary>Sets the kind of picture (from either tab), saves, and tells both tabs (ModeChanged).</summary>
+    public void SetMode(PictureMode mode, bool save = true)
+    {
+        if (mode == Mode) return;
+        SendAnalog = mode == PictureMode.Analog;
+        SendHybrid = mode == PictureMode.Hybrid;
+        if (mode is PictureMode.Drm or PictureMode.Fm)
+        {
+            var p = SendSettings ?? SendProfile.NetRepeater;
+            if (mode == PictureMode.Fm)
+                p = p with
+                {
+                    FmSpeed = Math.Clamp(FmSpeedChosen, 1, RFpix.FmSignal.FmSignalMode.Offered.Count),
+                    RepairPercent = p.RepairPercent > 0 ? p.RepairPercent : SendProfile.FountainChoices[0],
+                };
+            else
+            {
+                if (p.FmSpeed > 0) FmSpeedChosen = p.FmSpeed;
+                p = p with { FmSpeed = 0 };
+            }
+            SendSettings = p with { Name = "" };   // a profile is for one kind: it no longer matches
+        }
+        if (save) Save();
+        ModeChanged?.Invoke();
+    }
+
+    /// <summary>Raised (on the screen's thread) when the kind of picture is changed on the Send or Receive tab,
+    /// so both show it.</summary>
+    public static event Action? ModeChanged;
 
     /// <summary>When RFpix starts, ask GitHub whether there's a newer version.</summary>
     public bool CheckForUpdates { get; set; } = true;
@@ -260,3 +300,9 @@ public sealed record WindowPlacement(double Width, double Height, int Left, int 
 
 /// <summary>A sound device's measured clock error: + means it runs fast, in parts per million.</summary>
 public sealed record ClockCalibration(string DeviceId, string DeviceName, double Ppm, DateTime Measured);
+
+/// <summary>The four kinds of picture, in the order the Send and Receive tabs show them (decided by Dan, Dec 4,
+/// 2026): analog SSTV; DRM (HamDRM, as EasyPal and QSSTV send); RF-FM+ (RFpix's own signal for FM radios, called
+/// RFpix FM before 0.8.0); RF-Hybrid (RFpix's HF picture mode).</summary>
+public enum PictureMode { Analog, Drm, Fm, Hybrid }
+

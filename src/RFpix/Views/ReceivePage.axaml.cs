@@ -137,14 +137,14 @@ public partial class ReceivePage : UserControl, IDisposable
         _fm.FileReceived += (file, quality) =>
         {
             var received = FmFile(file);
-            AppLog.Info("Receive", $"RFpix FM signal: \"{file.Name}\" complete from {file.PiecesReceived} pieces ({file.SourcePieces} needed)" +
+            AppLog.Info("Receive", $"RF-FM+: \"{file.Name}\" complete from {file.PiecesReceived} pieces ({file.SourcePieces} needed)" +
                                    (quality is double q ? $", quality {q:0} dB" : "") + ".");
             Dispatcher.UIThread.Post(() => { ShowReceivedFile(received, file.Callsign, quality); ShowIncomplete(); });
         };
-        WireLevelCheck();   // RFpix FM's level check (ReceivePage.LevelCheck.cs)
+        WireLevelCheck();   // RF-FM+'s level check (ReceivePage.LevelCheck.cs)
         _fm.RequestHeard += request =>
         {
-            AppLog.Info("Receive", $"RFpix FM signal: {(request.Callsign.Length > 0 ? request.Callsign : "a station")} asked for " +
+            AppLog.Info("Receive", $"RF-FM+: {(request.Callsign.Length > 0 ? request.Callsign : "a station")} asked for " +
                                    $"{request.Needed} more pieces of file {request.FileNumber}.");
             Dispatcher.UIThread.Post(() => FmRequestHeard?.Invoke(request));
         };
@@ -174,7 +174,7 @@ public partial class ReceivePage : UserControl, IDisposable
             Dispatcher.UIThread.Post(ShowIncomplete);
             foreach (var r in reports)
             {
-                AppLog.Info("Receive", $"RFpix FM transmission ended: \"{r.Name ?? "(name not heard)"}\"" +
+                AppLog.Info("Receive", $"RF-FM+ transmission ended: \"{r.Name ?? "(name not heard)"}\"" +
                                        (r.Callsign is { } c ? $" from {c}" : "") + $", {r.PiecesSeen.Count} pieces this time ({r.SourcePieces} needed), " +
                                        (r.File is null ? "not complete" : r.ReceivedEarlier ? "complete (the same file was received before, so it isn't saved again)" : "complete") +
                                        $"; {r.Details}.");
@@ -195,7 +195,7 @@ public partial class ReceivePage : UserControl, IDisposable
 
         _meterTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
         _meterTimer.Tick += (_, _) => { UpdateMeter(); ShowListening(); };
-        ShowListening();
+        SetUpListenChoice();   // the kind of picture, as on the Send tab (ReceivePage.Listen.cs)
 
         // The analyzer works on the audio thread; the waterfall must be updated
         // on the screen's thread, so each finished line is "posted" across.
@@ -442,14 +442,11 @@ public partial class ReceivePage : UserControl, IDisposable
 
         // Feed the same audio to the waterfall's spectrum analyzer...
         _analyzer.AddSamples(e.Samples, e.Count, e.SampleRate);
-        // ...and to the receivers for what the Send tab is set to (ReceivePage.Listen.cs): HamDRM and RFpix FM,
-        // analog SSTV, or RF-Hybrid.
+        // ...and to the receiver for the kind picked (ReceivePage.Listen.cs): DRM (HamDRM), RF-FM+, analog SSTV,
+        // or RF-Hybrid.
         var listen = ListenNow();
-        if (listen == ListenFor.Digital)
-        {
-            _receiver.AddSamples(e.Samples, e.Count, e.SampleRate);
-            _fm.AddSamples(e.Samples, e.Count, e.SampleRate);
-        }
+        if (listen == ListenFor.Drm) _receiver.AddSamples(e.Samples, e.Count, e.SampleRate);
+        if (listen == ListenFor.Fm) _fm.AddSamples(e.Samples, e.Count, e.SampleRate);
         if (listen == ListenFor.Hybrid) _hybrid.AddSamples(e.Samples, e.Count, e.SampleRate);
         // While a digital transmission arrives (HamDRM with its settings read, RFpix's FM signal or RF-Hybrid),
         // and for 10 seconds after, no new analog picture starts: its sound can briefly look like one.
@@ -506,7 +503,7 @@ public partial class ReceivePage : UserControl, IDisposable
     private static ReceivedFile FmFile(FmReceivedFile file) => new(file.Name, file.Data, file.FileNumber)
     {
         RepairCodePieces = file.SourcePieces,
-        SentAs = file.Mode is { } m ? $"{m.Description}, fountain" : "RFpix FM, fountain",
+        SentAs = file.Mode is { } m ? $"{m.Description}, fountain" : "RF-FM+, fountain",
     };
 
     // The radio was unplugged (or a recording couldn't be played): show why, on the screen's own thread.
@@ -624,7 +621,7 @@ public partial class ReceivePage : UserControl, IDisposable
             HeardProtection.Text = $"{top}/{bottom}";
             HeardReedSolomon.Text = "Fountain";
             HeardCallsign.Text = fm.Callsign ?? "…";
-            TransmissionText.Text = $"RFpix FM signal  ·  {fm.Good} of {fm.Blocks} blocks came through in the last frame";
+            TransmissionText.Text = $"RF-FM+  ·  {fm.Good} of {fm.Blocks} blocks came through in the last frame";
             return;
         }
         var heard = _receiver.Heard;
@@ -773,7 +770,7 @@ public partial class ReceivePage : UserControl, IDisposable
             return;
         }
         AppLog.Info("Receive", $"Received \"{file.Name}\"{from} ({file.Data.Length:N0} bytes): saved as \"{savedAs}\".");
-        if (!string.IsNullOrEmpty(callsign)) LastPicture = new(callsign, DateTime.UtcNow, Digital: true, file.SentAs is null ? "HamDRM" : "RFpix FM");
+        if (!string.IsNullOrEmpty(callsign)) LastPicture = new(callsign, DateTime.UtcNow, Digital: true, file.SentAs is null ? "HamDRM" : "RF-FM+");
         if (file.Problem is not null) ShowError($"{file.Name}: {file.Problem}");
         string caption = $"{file.Name}{from}  ·  {DateTime.Now:HH:mm}\nSaved as \"{savedAs}\"";
         int number = ++_pictureCount;
