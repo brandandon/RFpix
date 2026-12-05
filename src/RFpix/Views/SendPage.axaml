@@ -6,7 +6,7 @@
   the zoom and the send settings below it) and the picture as it will be sent (with the
   level and Send below it). Right: the target time, size and quality (to fine-tune
   what was fitted), format, and the time it will take.
-  The callsign is set in Settings (Misc tab).
+  The callsign is set in Settings (Operator tab).
   The built-in test transmissions are on the Beta Testing page.
 -->
 <UserControl xmlns="https://github.com/avaloniaui"

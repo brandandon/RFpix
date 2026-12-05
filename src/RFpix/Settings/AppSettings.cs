@@ -38,10 +38,10 @@ public sealed class AppSettings
     /// <summary>Transmit level in dB below QSSTV's level (Send page): 0 is QSSTV's, -20 is a tenth of it.</summary>
     public double TransmitLevelDb { get; set; } = -20;
 
-    /// <summary>The operator's callsign, sent with every transmission (Settings, Misc tab).</summary>
+    /// <summary>The operator's callsign, sent with every transmission (Settings, Operator tab).</summary>
     public string? Callsign { get; set; }
 
-    /// <summary>The operator's Maidenhead grid square, 4 or 6 characters (Settings, Misc tab; %qth in templates).</summary>
+    /// <summary>The operator's Maidenhead grid square, 4 or 6 characters (Settings, Operator tab; %qth in templates).</summary>
     public string? GridSquare { get; set; }
 
     // ---- the Send tab ----
@@ -58,7 +58,7 @@ public sealed class AppSettings
     /// <summary>Folder the "Open picture…" button opened last time.</summary>
     public string? LastPictureFolder { get; set; }
 
-    /// <summary>Waterfall text sent before and after each picture (Settings, Misc tab); empty for none.</summary>
+    /// <summary>Waterfall text sent before and after each picture (Settings, Operator tab); empty for none.</summary>
     public string WaterfallTextBefore { get; set; } = "";
     public string WaterfallTextAfter { get; set; } = "";
 
@@ -85,7 +85,7 @@ public sealed class AppSettings
     public PictureMode Mode => SendHybrid ? PictureMode.Hybrid : SendAnalog ? PictureMode.Analog
                              : (SendSettings?.FmSpeed ?? 0) > 0 ? PictureMode.Fm : PictureMode.Drm;
 
-    /// <summary>Settings > Misc: show the repeater time-out and lead-in for DRM and Analog SSTV too (Dan, Dec 5, 2026).
+    /// <summary>Settings > Operator: show the repeater time-out and lead-in for DRM and Analog SSTV too (Dan, Dec 5, 2026).
     /// RF-FM+ always shows them (it's made for FM repeaters); RF-Hybrid never (it's for HF). Unticked, DRM and analog
     /// pictures go out with no time-out and the usual 0.3 s lead-in (the shortest choice). Missing (null) in a settings
     /// file from before: worked out when it's read (<see cref="SettleShowRepeater"/>), so nothing changes for a station
@@ -114,7 +114,7 @@ public sealed class AppSettings
         ShowRepeaterChanged?.Invoke();
     }
 
-    /// <summary>Raised when the Settings > Misc repeater tick box changes.</summary>
+    /// <summary>Raised when the Settings > Operator repeater tick box changes.</summary>
     public static event Action? ShowRepeaterChanged;
 
     /// <summary>The RF-FM+ speed last used (1 to 6), for when RF-FM+ is picked again after DRM.</summary>
@@ -208,7 +208,7 @@ public sealed class AppSettings
     public WindowPlacement? PictureViewer { get; set; }
 
 
-    // ---- sound-card calibration (Settings, Misc tab) ----
+    // ---- sound-card calibration (Settings, Radio tab) ----
 
     /// <summary>The measured clock error of the radio's sound input and output, or null if not measured.</summary>
     public ClockCalibration? InputClock { get; set; }
@@ -244,6 +244,9 @@ public sealed class AppSettings
 
     private static readonly string FilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RFpix", "settings.json");
+
+    /// <summary>The folder the settings are kept in (for the Help page).</summary>
+    public static string Folder => Path.GetDirectoryName(FilePath) ?? "";
 
     /// <summary>The settings in use. Loaded once when RFpix starts.</summary>
     public static AppSettings Current { get; } = Load();

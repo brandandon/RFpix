@@ -71,7 +71,7 @@ public partial class SendPage
     /// <summary>Shows only the boxes for the kind picked (Dan, Dec 4, 2026). DRM: profiles and HamDRM's settings;
     /// RF-FM+: profiles, its speed and the level check; both: the transmit time, size, quality and format, and the
     /// waterfall text buttons. Analog SSTV: its mode; RF-Hybrid: its speed; both: how the picture is fitted. The
-    /// repeater time-out and lead-in: always with RF-FM+, with DRM and analog only when Settings > Misc says so
+    /// repeater time-out and lead-in: always with RF-FM+, with DRM and analog only when Settings > Operator says so
     /// (Dan, Dec 5, 2026), never with RF-Hybrid (it's for HF).</summary>
     private void ShowSendAs()
     {
@@ -129,7 +129,7 @@ public partial class SendPage
         bool fits = profile.FitsTimeout(onAir);
         EstimateBorder.Background = fits ? FitsBrush : OverBrush;
         EstimateText.Foreground = EstimateDetail.Foreground = Brushes.White;
-        EstimateDetail.Text = !RepeaterShown ? ""   // (no line: the repeater settings are hidden, Settings > Misc)
+        EstimateDetail.Text = !RepeaterShown ? ""   // (no line: the repeater settings are hidden, Settings > Operator)
             : profile.TimeoutSeconds <= 0 ? "No repeater time-out set"
             : fits ? $"Inside the repeater's {Clock(profile.TimeoutSeconds)} time-out"
             : $"Over the repeater's {Clock(profile.TimeoutSeconds)} time-out ({Clock((int)Math.Ceiling(onAir.TotalSeconds))} in all): pick a shorter mode.";

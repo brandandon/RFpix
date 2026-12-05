@@ -1,0 +1,63 @@
+<!--
+  HelpPage.axaml - the Help page (Dan, Dec 5, 2026): RFpix's version and a check for new versions, the log (Save log
+  for help, Open log folder; was on Settings > Misc), where RFpix keeps its files and where to send test results,
+  and the user manual's Troubleshooting section, from the manual RFpix carries (Help/ManualText.cs). The whole
+  manual is planned here for v1.0.
+-->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:RFpix.Controls"
+             x:Class="RFpix.Views.HelpPage">
+  <Grid RowDefinitions="Auto,*" RowSpacing="6">
+    <TextBlock Grid.Row="0" Classes="PageTitle" Text="Help" />
+    <!-- Flex: the page scrolls in the room there is, at its normal size, rather than shrinking to fit (FitToWindow) -->
+    <controls:Flex Grid.Row="1" Min="300">
+      <ScrollViewer FontSize="14">
+        <StackPanel Spacing="22" MaxWidth="980" HorizontalAlignment="Left" Margin="0,0,16,16">
+
+          <!-- RFpix's version, and new versions -->
+          <StackPanel Spacing="6">
+            <TextBlock Text="RFpix" FontWeight="SemiBold" />
+            <TextBlock x:Name="VersionLine" TextWrapping="Wrap" />
+            <WrapPanel>
+              <Button x:Name="CheckButton" Content="Check for new versions now" Click="OnCheckClick" Margin="0,0,8,6" />
+              <Button x:Name="DownloadButton" Content="Download" Classes="accent" Click="OnDownloadClick" IsVisible="False" Margin="0,0,8,6" />
+              <Button Content="The user manual (online)" Click="OnManualClick" Margin="0,0,8,6"
+                      ToolTip.Tip="Opens the whole user manual on GitHub, in your web browser." />
+            </WrapPanel>
+            <TextBlock x:Name="CheckStatus" TextWrapping="Wrap" />
+          </StackPanel>
+
+          <!-- The log (Diagnostics/AppLog.cs) -->
+          <StackPanel Spacing="8">
+            <TextBlock Text="Log, for help with problems" FontWeight="SemiBold" />
+            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                       Text="RFpix keeps a log of what it does: the radio connecting, the sound devices, pictures sent and received, uploads, and every problem. If something goes wrong, click Save log for help and email the file it puts on your desktop to whoever is helping you. The log holds no passwords." />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button x:Name="SaveLogButton" Content="Save log for help" Click="OnSaveLogClick" />
+              <Button Content="Open log folder" Click="OnOpenLogFolderClick" FontSize="12" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock x:Name="LogStatus" TextWrapping="Wrap" />
+          </StackPanel>
+
+          <!-- Where RFpix keeps things, and where test results go -->
+          <StackPanel Spacing="8">
+            <TextBlock Text="Your files" FontWeight="SemiBold" />
+            <Grid x:Name="FilesGrid" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" RowSpacing="6" />
+            <TextBlock x:Name="FilesStatus" TextWrapping="Wrap" />
+            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                       Text="Testing RFpix? Please email Test results.csv, and recordings of pictures that didn't come through, to kd9dd@qsl.net." />
+          </StackPanel>
+
+          <!-- The manual's Troubleshooting section -->
+          <StackPanel Spacing="8">
+            <TextBlock Text="Troubleshooting" FontWeight="SemiBold" FontSize="18" />
+            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                       Text="From the user manual (section 14). Messages in italics are the ones RFpix shows." />
+            <StackPanel x:Name="TroubleshootingPanel" Spacing="10" />
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </controls:Flex>
+  </Grid>
+</UserControl>

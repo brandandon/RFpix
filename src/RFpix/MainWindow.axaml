@@ -57,6 +57,7 @@
           <ListBoxItem Content="Gallery"  Tag="Gallery" />
           <ListBoxItem Content="Settings" Tag="Settings" />
           <ListBoxItem Content="Beta Testing" Tag="Alpha" />
+          <ListBoxItem Content="Help"     Tag="Help" />
         </ListBox>
       </DockPanel>
     </Border>

@@ -3,7 +3,7 @@
 // What happens here:
 //   1. The test transmissions are listed, each with how long it takes; picking one
 //      shows its picture.
-//   2. The level is remembered between runs; the callsign is set in Settings (Misc tab). The sound output is the one
+//   2. The level is remembered between runs; the callsign is set in Settings (Operator tab). The sound output is the one
 //      chosen in Settings (Radio tab), the keying on its Radio tab; a line beside Send says which.
 //   3. Send: make the HamDRM sound (in the background, about a second), connect to
 //      the radio if Settings hasn't already (and keying needs it), then key,
@@ -150,7 +150,7 @@ public partial class AlphaTestingPage : UserControl, IDisposable
     {
         if (Selected is not { } test || TopLevel.GetTopLevel(this) is not { } top) return;
         string call = SendSupport.Callsign;
-        if (call.Length == 0) { ShowStatus("Set your callsign in Settings (Misc tab) first: it's sent with the transmission.", problem: true); return; }
+        if (call.Length == 0) { ShowStatus("Set your callsign in Settings (Operator tab) first: it's sent with the transmission.", problem: true); return; }
 
         var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {

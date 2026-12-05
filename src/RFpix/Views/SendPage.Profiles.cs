@@ -40,7 +40,7 @@ public partial class SendPage
         _fm ? Math.Max(0, SpeedBox.SelectedIndex) + 1 : 0);
 
     /// <summary>Whether the repeater time-out and lead-in apply (and show): always with RF-FM+ (made for FM repeaters), with
-    /// DRM and analog SSTV only when Settings > Misc says so, never with RF-Hybrid (Dan, Dec 5, 2026).</summary>
+    /// DRM and analog SSTV only when Settings > Operator says so, never with RF-Hybrid (Dan, Dec 5, 2026).</summary>
     private bool RepeaterShown => _fm || !_hybrid && AppSettings.Current.ShowRepeater;
 
     /// <summary>The settings a picture goes out with: <see cref="CurrentSettings"/>, but with no time-out and the usual
@@ -117,7 +117,7 @@ public partial class SendPage
         return true;
     }
 
-    /// <summary>The waterfall text's time (before and after the picture), from Settings > Misc.</summary>
+    /// <summary>The waterfall text's time (before and after the picture), from Settings > Operator.</summary>
     private static TimeSpan TextTime =>
         WaterfallText.Extra(AppSettings.Current.WaterfallTextBefore, AppSettings.Current.WaterfallTextAfter);
 

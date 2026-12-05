@@ -34,12 +34,13 @@ RFpix listens for the mode picked, and only that one, so noise can't pass for an
 | When the signal is weak | Noise shows as speckles and streaks | Pieces go missing; RFpix can ask for just those pieces again | Its repair data makes up lost pieces; RFpix can ask for more | The picture comes out grainier, but whole |
 | Time on the air | Set by the mode: 9 seconds to almost 5 minutes | You choose (RFpix fits the picture to it) | You choose; about twice as fast as DRM for the same signal | Set by the speed: 20, 60 or 90 seconds |
 
-RFpix has four pages, chosen from the list on the left:
+RFpix has five pages, chosen from the list on the left:
 
 - **TX/RX:** the **Receive** tab (the waterfall, the signal, and the last picture received) and the **Send** tab (your picture, how it will go out, and the **Send** button).
 - **Gallery:** every picture you've received and sent.
 - **Settings:** your radio, sound devices, callsign, and website upload.
 - **Beta Testing:** fixed test transmissions, for checking how well pictures get through.
+- **Help:** RFpix's version and a check for new versions, the log to send when you need help, where your files are, and the Troubleshooting part of this manual.
 
 A few things RFpix does for you:
 
@@ -81,7 +82,7 @@ Put **RFpix-0.8.0-beta-windows-portable.exe** in any folder and double-click it 
 
 #### Updating
 
-When a newer version is out, a notice appears at the bottom left of RFpix's window when it starts, with a **Download** button. Open the downloaded installer: it closes RFpix if it's running and replaces the old version. Your settings and pictures stay as they are. (To stop RFpix checking, untick **Check for new versions of RFpix when it starts** in **Settings > Misc**.)
+When a newer version is out, a notice appears at the bottom left of RFpix's window when it starts, with a **Download** button. Open the downloaded installer: it closes RFpix if it's running and replaces the old version. Your settings and pictures stay as they are. (To stop RFpix checking, untick **Check for new versions of RFpix when it starts** in **Settings > Misc**. To check at any time, click **Check for new versions now** on the **Help** page.)
 
 If you run RFpix without installing, download the newer *…-windows-portable.exe* from the releases page instead, or switch to the installer.
 
@@ -167,7 +168,7 @@ The Received and Sent folders can be moved somewhere else (a bigger drive, say) 
 
 Work through these steps in order the first time you run RFpix. Everything is saved as you go, so you only do this once. You'll need the radio switched on and connected to the computer by its USB cable.
 
-- [ ] **1. Enter your callsign and grid square.** Open **Settings**, then the **Misc** tab. Type your callsign in **Your callsign** (up to 9 characters; it goes out with every picture). Type your grid square in **Your grid square (QTH)**, 4 or 6 characters such as AA00 or AA00aa.
+- [ ] **1. Enter your callsign and grid square.** Open **Settings**, then the **Operator** tab. Type your callsign in **Your callsign** (up to 9 characters; it goes out with every picture). Type your grid square in **Your grid square (QTH)**, 4 or 6 characters such as AA00 or AA00aa.
 - [ ] **2. Pick your radio.** On the **Radio** tab, choose your radio from the **Radio** list. RFpix fills in the usual settings for it; the note under the list says what to check.
   - **Yaesu FT-991A:** choose the *Enhanced COM Port*. The baud rate must match the radio's menu 031 CAT RATE. When it's keyed by CAT, the FT-991A takes its transmit sound from wherever the menus for the mode it's in say. For RFpix's sound to go out, set the pair for your mode to **REAR** and **USB**:
 
@@ -186,7 +187,7 @@ Work through these steps in order the first time you run RFpix. Everything is sa
   - **Yaesu FT-991A with Data VOX** (works best on the FT-991A, as it does with MMSSTV): in the radio, choose **USB** mode, set menu **142 VOX SELECT** to **DATA**, and turn **VOX** on in the **F** menu. In RFpix, stay connected to the radio (so it still shows and sets the frequency) and pick **VOX** under **Transmit keying (PTT)**. The radio then keys itself from RFpix's sound through the USB cable.
 - [ ] **4. Connect and test the keying.** Click **Connect**: the radio's frequency appears. Then click **Test PTT (2 seconds)**. The radio transmits for 2 seconds with no audio, so use a dummy load, or low power on a clear frequency.
 - [ ] **5. Pick the sound devices.** At the bottom of the **Radio** tab, under **Sound devices**, choose the radio's sound input and output. Radios usually show as *USB Audio CODEC*. Don't pick the computer's own speakers or microphone. Tip: rename the radio's devices in Windows' Sound settings (to *FT-991A*, say) to tell them apart.
-- [ ] **6. Calibrate the sound card.** Back on the **Misc** tab, first check Windows' clock is right (Windows **Settings > Time & language > Date & time > Sync now**). Then click **Measure (2 minutes)** under **Sound-card calibration**. The radio stays receiving; RFpix doesn't key it. This corrects for a sound card that runs a little fast or slow, which would otherwise slant analog pictures and upset digital ones.
+- [ ] **6. Calibrate the sound card.** On the **Radio** tab, under the sound devices, first check Windows' clock is right (Windows **Settings > Time & language > Date & time > Sync now**). Then click **Measure (2 minutes)** under **Sound-card calibration**. The radio stays receiving; RFpix doesn't key it. This corrects for a sound card that runs a little fast or slow, which would otherwise slant analog pictures and upset digital ones.
 - [ ] **7. Receive something.** Open **TX/RX**, then the **Receive** tab, and click **Start listening**. The level bar should move with the band noise. While a picture is coming in, adjust the **Receive level** slider for the best image reception: yellow means too quiet for pictures to decode, and orange means too loud. See [Setting the receive level](#setting-the-receive-level). Tune to a frequency where pictures are being sent and wait: pictures appear on the right and are saved automatically.
 - [ ] **8. Send your first picture.** Open the **Send** tab and click **Open picture…** (or drag a picture onto the tab). Pick the mode under **Send as**: **Analog SSTV**, **DRM**, **RF-FM+** or **RF-Hybrid**. Then set the analog mode, the **Transmit time** (DRM and RF-FM+) or the speed (RF-Hybrid), and click **Send**.
 - [ ] **9. Set the transmit level.** While sending, watch the radio's ALC meter and move the **Transmit level** slider until the ALC barely moves. The slider works during a transmission, and RFpix remembers where you leave it.
@@ -414,10 +415,10 @@ These say how the picture is sent; only the ones for the mode picked show. Every
 | **Interleave** | Long, Short | DRM only. Long spreads the data over more time, riding out fades better. |
 | **Protection** | High, Low | DRM only. High adds more error correction, at lower speed. |
 | **Repair data** | None, RS1 to RS4, Fountain 20%, 50%, 75% | Extra repair data across the whole picture, for weak paths. Reed-Solomon: RS1 rebuilds about an eighth missing, RS2 a quarter, RS3 over a third, RS4 half; it costs time. Fountain: RFpix's own repair code, which rebuilds missing pieces wherever the gaps fall and sends no repeats, so it's quicker. 20% is the quickest, 50% is for everyday use (as good as RS2 or better), 75% is for bad conditions. Only RFpix stations can receive Fountain pictures. |
-| **Repeater time-out** | None, 1:00 to 10:00 | The longest your repeater stays on the air for one transmission (often 3:00). RFpix won't send anything longer. None for simplex or HF. Always shown for RF-FM+; for DRM only with **Show the repeater time-out and lead-in for DRM and Analog SSTV** ticked on **Settings > Misc** (below). |
+| **Repeater time-out** | None, 1:00 to 10:00 | The longest your repeater stays on the air for one transmission (often 3:00). RFpix won't send anything longer. None for simplex or HF. Always shown for RF-FM+; for DRM only with **Show the repeater time-out and lead-in for DRM and Analog SSTV** ticked on **Settings > Operator** (below). |
 | **Lead-in** | 0.3 to 1.5 s | Quiet after keying, before the picture starts, while a repeater opens. Raise it if the start of your pictures gets lost. Shown as Repeater time-out is. |
 
-**Sending DRM through a repeater** (the net's 70 cm repeater, say): tick **Show the repeater time-out and lead-in for DRM and Analog SSTV** on **Settings > Misc**, so the two boxes show for DRM and analog too. Unticked, DRM and analog pictures go out with no time-out and the usual short lead-in (0.3 s). RF-FM+, made for FM repeaters, always has them; RF-Hybrid, for HF, never. (Since 0.8.1. Updating from an earlier version, it starts ticked if you were using a time-out or a longer lead-in, so nothing changes for you.)
+**Sending DRM through a repeater** (the net's 70 cm repeater, say): tick **Show the repeater time-out and lead-in for DRM and Analog SSTV** on **Settings > Operator**, so the two boxes show for DRM and analog too. Unticked, DRM and analog pictures go out with no time-out and the usual short lead-in (0.3 s). RF-FM+, made for FM repeaters, always has them; RF-Hybrid, for HF, never. (Since 0.8.1. Updating from an earlier version, it starts ticked if you were using a time-out or a longer lead-in, so nothing changes for you.)
 
 #### RF-FM+: RFpix's own signal for FM radios
 
@@ -457,7 +458,7 @@ On FM, how well a digital picture arrives depends mostly on the sending station'
 
 #### Profiles
 
-A profile is a saved set of send settings and transmit time, for DRM or for RF-FM+: the **Profile** list shows the ones for the mode picked. RFpix comes with **Net repeater (70 cm)**, for DRM: Mode B, 2.5 kHz, 16-QAM, Long, High, no Reed-Solomon, 2:00, a 3:00 time-out and a 0.3 s lead-in. Every test came through on the net's 70 cm repeater with it. Its time-out and lead-in apply only with the repeater box ticked on **Settings > Misc**.
+A profile is a saved set of send settings and transmit time, for DRM or for RF-FM+: the **Profile** list shows the ones for the mode picked. RFpix comes with **Net repeater (70 cm)**, for DRM: Mode B, 2.5 kHz, 16-QAM, Long, High, no Reed-Solomon, 2:00, a 3:00 time-out and a 0.3 s lead-in. Every test came through on the net's 70 cm repeater with it. Its time-out and lead-in apply only with the repeater box ticked on **Settings > Operator**.
 
 - To use a profile, choose it from the **Profile** list.
 - To keep your own settings, set them up, click **Save as profile…**, type a name (such as *HF evening net*) and click **Save**.
@@ -482,7 +483,7 @@ The buttons under the time box send short extras on their own:
 | **WF TXT** | A short text of your own (up to 40 characters) written on everyone's waterfall. |
 | **WF PIC** | A small picture (a logo, say) drawn on everyone's waterfall, in shades of grey. |
 
-To write text on the waterfall before and after *every* picture ("CQ SSTV NET" and "73 de N0CALL", say), type it in **Settings > Misc > Waterfall text**. It's added to DRM and RF-FM+ pictures only.
+To write text on the waterfall before and after *every* picture ("CQ SSTV NET" and "73 de N0CALL", say), type it in **Settings > Operator > Waterfall text**. It's added to DRM and RF-FM+ pictures only.
 
 To identify in CW after every DRM or RF-FM+ picture, tick **Send my callsign in CW after the picture** (under **Transmit time**). Half a second after the picture (and its waterfall text) ends, RFpix sends your callsign in Morse code, at the same tone and speed as the **CW** button; the time box counts it. It's only for pictures sent from the Send tab (not the tests, or missing pieces sent again), and it's separate from the analog and RF-Hybrid boxes of the same name (sections 6 and 7). It starts unticked.
 
@@ -498,7 +499,7 @@ On the **Send** tab, choose **Analog SSTV**, open a picture, pick a **Mode**, an
 
 *The same photo in Scottie 2: filled to the mode's 320 × 256 frame, 1:13 on the air, inside the repeater's 3:00 time-out.*
 
-In analog, only the analog parts of the tab show: the mode and how the picture is fitted (and the Repeater time-out and Lead-in, if they're turned on for DRM and analog on **Settings > Misc**). The rest (profiles, the DRM and RF-FM+ settings, transmit time, size, quality and format, and the ID, WF TXT and WF PIC buttons) come back, as you left them, when you switch to **DRM** or **RF-FM+**.
+In analog, only the analog parts of the tab show: the mode and how the picture is fitted (and the Repeater time-out and Lead-in, if they're turned on for DRM and analog on **Settings > Operator**). The rest (profiles, the DRM and RF-FM+ settings, transmit time, size, quality and format, and the ID, WF TXT and WF PIC buttons) come back, as you left them, when you switch to **DRM** or **RF-FM+**.
 
 #### The modes
 
@@ -598,8 +599,8 @@ Text in a template can hold codes, filled in when the picture is sent:
 
 | Code | Becomes |
 | --- | --- |
-| %me | Your callsign (Settings > Misc) |
-| %qth | Your grid square (Settings > Misc) |
+| %me | Your callsign (Settings > Operator) |
+| %qth | Your grid square (Settings > Operator) |
 | %to | The other station's callsign (the To box) |
 | %name | Their name (the Name box) |
 | %rst | The signal report (the RST box) |
@@ -767,7 +768,7 @@ Listen on the Receive tab, with the test's mode picked. When a test ends, RFpix 
 
 ### 13. Settings, tab by tab
 
-The **Settings** page has four tabs: **Radio**, **Misc**, **Logging** and **FTP server**. Everything on the Radio, Misc and Logging tabs is saved as you change it; the FTP server tab has its own **Save** button.
+The **Settings** page has five tabs: **Radio**, **Operator**, **Misc**, **Logging** and **FTP server**. Everything on the Radio, Operator, Misc and Logging tabs is saved as you change it; the FTP server tab has its own **Save** button. (Since 0.8.1: Operator was split from Misc, sound-card calibration moved to the Radio tab, and the log to the **Help** page. Your settings stay as they were.) A tab too tall for the window scrolls, at its normal size.
 
 #### Radio tab
 
@@ -785,8 +786,9 @@ The **Settings** page has four tabs: **Radio**, **Misc**, **Logging** and **FTP 
 | **Connect / Disconnect** | Opens the connection to the radio. Once connected, the radio's frequency and mode are shown and updated every second. The radio settings above can't be changed while connected. |
 | **Test PTT (2 seconds)** | Keys the transmitter for 2 seconds with no audio, then always releases it. Use a dummy load, or low power on a clear frequency. |
 | **Sound devices** | **Receive** is the radio's sound input (what RFpix listens to); **Send** is the radio's sound output (what RFpix plays into). **Refresh** looks for devices again. A change takes effect at once, even while listening. |
+| **Sound-card calibration** | Shows how fast or slow each sound device's clock runs, and when it was measured. **Measure (2 minutes)** measures both against the computer's clock while the radio stays receiving (RFpix doesn't key it); set Windows' clock right first. **Set back to none** forgets the measurements. A measurement belongs to one device: pick a different device and it needs measuring again. |
 
-#### Misc tab
+#### Operator tab
 
 | Box | What it's for |
 | --- | --- |
@@ -794,12 +796,15 @@ The **Settings** page has four tabs: **Radio**, **Misc**, **Logging** and **FTP 
 | **Your grid square (QTH)** | Your Maidenhead locator, 4 or 6 characters (such as AA00 or AA00aa). Templates show it with %qth. |
 | **Waterfall text** | Text written on everyone's waterfall **Before the picture** and **After the picture**, for digital pictures (not the tests). Leave a box empty for none. A short text is drawn big; a longer one wraps onto more lines, about 2 seconds each. |
 | **Repeaters** | **Show the repeater time-out and lead-in for DRM and Analog SSTV**: ticked, the Send tab shows the **Repeater time-out** and **Lead-in** for DRM and analog too, for sending them through a repeater. Unticked (to start with on a new installation), DRM and analog pictures go out with no time-out and the usual 0.3 s lead-in. RF-FM+ always shows them; RF-Hybrid never. |
+
+#### Misc tab
+
+| Box | What it's for |
+| --- | --- |
 | **Analog pictures without their VIS code** | **Keep analog pictures found without their VIS code in the Gallery, when at least … was received**: whether analog pictures found partway through are saved to the Gallery, and how much must have arrived: 25%, 50% (to start with), 75% or 100%. Untick it to keep none. A picture not kept still shows on the Receive tab. Pictures that came with their VIS code are always kept. Separate from the upload setting on the FTP server tab. |
 | **Automatic recordings** | For **Record each picture** on the Receive tab: **Keep them for** 1 to 7 days (7 to start with), **and use at most** so many MB (1000 to start with). Older ones are deleted, then the oldest until the rest fit. Recordings made with the Record button are never deleted. See [Recording each picture](#recording-each-picture). |
 | **Theme** | **Follow Windows**, **Light** or **Dark**. |
 | **New versions** | **Check for new versions of RFpix when it starts**: when ticked, RFpix asks GitHub for newer versions as it starts, and shows a notice with a **Download** button if there is one. |
-| **Sound-card calibration** | Shows how fast or slow each sound device's clock runs, and when it was measured. **Measure (2 minutes)** measures both against the computer's clock while the radio stays receiving (RFpix doesn't key it); set Windows' clock right first. **Set back to none** forgets the measurements. A measurement belongs to one device: pick a different device and it needs measuring again. |
-| **Log, for help with problems** | **Save log for help** puts RFpix's logs into one zip file on your desktop and opens its folder, ready to attach to an email to whoever is helping you. **Open log folder** opens the folder where they're kept. See [Getting help: the log](#getting-help-the-log). |
 
 #### Logging tab
 
@@ -835,11 +840,13 @@ Section 10 explains setting it up and how the upload works. In short:
 
 RFpix says what went wrong in plain words, in orange, near what you were doing. This section lists those messages and the most common problems, grouped by what you were trying to do.
 
+**The Help page** (in the list on the left, since 0.8.1) has this Troubleshooting section too, taken from the copy of this manual that comes with RFpix, so it's there without the internet. It also has RFpix's version with **Check for new versions now**, the log buttons (below), **Your files** (where RFpix keeps pictures, recordings, test results, logs and settings, each with an **Open** button), and **The user manual (online)**, which opens the whole manual in your web browser. A link in the Troubleshooting section opens that part of the manual online.
+
 #### Getting help: the log
 
 RFpix keeps a log of what it does, always: the settings that matter (the radio, its COM port and baud rate, the sound devices), the radio connecting and keying, with the radio's own replies while connecting and just before any radio error, the sound devices starting and stopping, pictures sent and received, website uploads, and every message RFpix shows in orange. If RFpix closes because of an error, the details are the log's last lines.
 
-When something goes wrong and you'd like help, open **Settings > Misc** and click **Save log for help**. RFpix puts its logs into one zip file on your desktop (named like *RFpix log 2026-10-30 2155.zip*) and opens the folder. Attach that file to an email to whoever is helping you.
+When something goes wrong and you'd like help, open the **Help** page and click **Save log for help**. RFpix puts its logs into one zip file on your desktop (named like *RFpix log 2026-10-30 2155.zip*) and opens the folder. Attach that file to an email to whoever is helping you.
 
 - The log never holds a password, or the FTP server's user name.
 - There's one log for each time RFpix runs, and the last 10 are kept, so the one from a run that went wrong is still there after you restart. Each stops growing at about 5 MB.
@@ -861,7 +868,7 @@ When something goes wrong and you'd like help, open **Settings > Misc** and clic
 | Pictures through an FM repeater lose pieces even with a strong signal | Two things to check. **The treble:** if the sending station's radio is in data mode, its sound goes out without FM's treble boost; RFpix 0.7.0 and later adds it (**In FM data mode, add the treble boost** on the Radio tab, on to start with), but other programs don't. **The repeater's tone:** many radios pass the repeater's sub-audible tone (CTCSS) out with the received sound. RFpix 0.7.0 and later finds that tone and removes it by itself, so nothing needs setting; older versions could lose many pieces to it. |
 | An analog picture stops partway, or a picture you expected isn't received at all | RFpix decodes only the mode picked under **Listening for** (the same choice as **Send as** on the Send tab): pick **Analog SSTV** for analog pictures, **DRM** for HamDRM, **RF-FM+** for RF-FM+ (RFpix FM), **RF-Hybrid** for RF-Hybrid. An analog picture whose signal faded keeps being drawn on its timing, and is kept as far as its signal could be heard. |
 | RF-Hybrid is found (*Receiving RF-Hybrid*), but no picture comes, or only a very grainy one | The signal is too weak, or part of it is missing. Its **Quality** box: about 0 dB gives a grainy picture, below that nothing. Check the sending station sends RF-Hybrid's whole band, 330 to 2670 Hz, on frequency (its three steady lines on the waterfall's marks): an FT-991A in DATA-USB may not (see Sending, below). Then more power or a better band opening helps. |
-| Analog pictures come out slanted | Check **Analog auto slant** is ticked on the Receive tab (under the picture, with **Analog SSTV** picked): it straightens pictures from a sending station whose sound card is a little off. If it's unticked, or yours slant anyway, your own sound card's clock may be off: run **Sound-card calibration** on the Misc tab (section 3, step 6). |
+| Analog pictures come out slanted | Check **Analog auto slant** is ticked on the Receive tab (under the picture, with **Analog SSTV** picked): it straightens pictures from a sending station whose sound card is a little off. If it's unticked, or yours slant anyway, your own sound card's clock may be off: run **Sound-card calibration** on the Radio tab, under the sound devices (section 3, step 6). |
 | *Couldn't add a test to the test log. Is the file open in Excel?* | Close Test results.csv in Excel; RFpix can't add to it while it's open. |
 | *No sound has come from the radio yet.* (after clicking Record) | Wait a moment after **Start listening**, then click **Record** again. |
 
@@ -869,17 +876,17 @@ When something goes wrong and you'd like help, open **Settings > Misc** and clic
 
 | What you see | What to do |
 | --- | --- |
-| *Set your callsign in Settings (Misc tab) first.* | Type your callsign on **Settings > Misc**. RFpix won't transmit without it. |
+| *Set your callsign in Settings (Operator tab) first.* | Type your callsign on **Settings > Operator**. RFpix won't transmit without it. |
 | *Pick the radio's sound output in Settings (Radio tab) first.* or *The sound output chosen isn't connected.* | Choose the radio's sound output at the bottom of **Settings > Radio**; switch on or plug in the radio and click **Refresh**. |
 | *RFpix is already transmitting.* | Only one transmission at a time: wait for it to finish, or click **Stop**. |
 | The time box is red and says it's over the repeater's time-out | Pick a shorter **Transmit time** (or a shorter analog mode), or check the **Repeater time-out** setting. |
-| No **Repeater time-out** or **Lead-in** on the Send tab | They show for RF-FM+. For DRM and analog, tick **Show the repeater time-out and lead-in for DRM and Analog SSTV** on **Settings > Misc**. RF-Hybrid, for HF, has none. |
+| No **Repeater time-out** or **Lead-in** on the Send tab | They show for RF-FM+. For DRM and analog, tick **Show the repeater time-out and lead-in for DRM and Analog SSTV** on **Settings > Operator**. RF-Hybrid, for HF, has none. |
 | Log QSO says the contact was sent, but it isn't in HRD Logbook | In HRD Logbook's **QSO Forwarding**, check **UDP Receive** is ticked with port **2237**, the same as **Settings > Logging**, and that the log chosen to receive into is the one you're looking at. The contact is in RFpix's own log file either way, to import later. |
 | The radio doesn't key | Click **Test PTT** on the Radio tab. With VOX, check VOX is on in the radio and its level is high enough for RFpix's sound to trip it. |
 | The radio keys, but your pictures go out weak, distorted or silent (FT-991A) | When keyed by CAT, the FT-991A sends the sound its menus choose for the mode it's in. Set the pair for your mode to **REAR** and **USB**: data modes **070** and **072**; FM **074** and **077**; USB and LSB **106** and **109** (see section 3, step 2). The port menus start out on DATA (the rear 6-pin jack), which sends no sound from RFpix. Tick **Switch the FT-991A to data mode while transmitting** on **Settings > Radio** (DATA-FM is known to work). If it still won't, use the radio's **Data VOX**: menu **142 VOX SELECT** set to **DATA**, **VOX** on in the **F** menu, and **VOX** under **Transmit keying (PTT)** (section 3, step 3). With other radios, check the radio takes its transmit sound from the USB cable (its data or USB input) rather than the microphone. |
 | On SSB, pictures come out green or don't decode, and the signal sits below the waterfall's marks (FM works) | The two stations are off frequency from each other: on SSB, every few hundred Hz between them moves the whole picture down (or up) the waterfall by the same amount. Check, on both radios: the **same dial frequency**; **USB**, never LSB (SSTV is always sent on USB, on every band); the **Clarifier** (CLAR/RIT) **off**. On the FT-991A, set menu **059** to **DIRECT FREQ** (although it's listed with the CW settings, it moves the data modes too), and leave **062 DATA MODE** on **PSK** and **065 OTHER SHIFT** on **0**, their factory settings (found by KD9DD, Nov 20, 2026). With 062 on OTHERS and 065 at 0, the radio's receive filter sits low and the waterfall stops at about 1500 Hz. To test, tune slowly while the other station sends until an analog picture sits between the marks (its lowest tone on 1200 Hz); how far you had to tune is the offset. |
 | On SSB, the other station gets only part of your signal from an FT-991A: the tones above about 1500 Hz missing, or the whole signal a few hundred Hz low (seen with RF-Hybrid on 10 m) | In **DATA-USB** the FT-991A uses its data-mode filter and shift, and with some menu settings it sends only the lower part of the band, or sends it off frequency: on Dec 3, 2026 KD9DD's RF-Hybrid pictures on 10 m arrived with nothing above about 1600 Hz, and on Nov 29 his DATA-USB transmissions on 70 cm arrived about 300 Hz low. The simple fix: send in plain **USB**. Untick **Switch the FT-991A to data mode while transmitting** (Settings > Radio), set menus **106** and **109** to **REAR** and **USB**, and since plain USB uses the voice settings, turn the speech processor (**PROC**) and the mic EQ off and set the SSB transmit bandwidth (**SSB TX BPF** menu) to its widest, such as 100-2900 Hz (RF-Hybrid goes up to 2670 Hz, HamDRM about 2800). On 6 m on Dec 4 this sent the whole band, on frequency (KD9DD to W9BED). To keep DATA-USB, check its menus first: **062 DATA MODE** on **PSK**, **065 OTHER SHIFT** on **0** and **059** on **DIRECT FREQ** (see the row above). |
-| The start of your pictures is lost on the repeater | Raise **Lead-in** so the repeater has time to open before the picture starts (for DRM or analog, first tick the repeater box on **Settings > Misc** so it shows). |
+| The start of your pictures is lost on the repeater | Raise **Lead-in** so the repeater has time to open before the picture starts (for DRM or analog, first tick the repeater box on **Settings > Operator** so it shows). |
 | Pictures don't decode at the other end, though their settings do | The transmit level is too high: lower the **Transmit level** until the radio's ALC barely moves. |
 | *The transmit time limit was reached, so RFpix released the transmitter.* | A safety limit stopped a transmission that ran too long. If it happens again, please report it. |
 
@@ -975,5 +982,5 @@ If something else goes wrong, click **Record** on the Receive tab before the nex
 | Copies for the website | C:\FTPIMAGE\Digital and C:\FTPIMAGE\Analog (or the folder you chose), with their Archives folders |
 | Settings (radio, sound devices, callsign, profiles...) | %AppData%\RFpix\settings.json. To open the folder, press Windows key + R, type %AppData%\RFpix and press Enter. (Mac: ~/Library/Application Support/RFpix; Linux: ~/.config/RFpix.) |
 | Your contacts (Log QSO), in ADIF | Documents\RFpix\RFpix contacts.adi. **Open folder** on **Settings > Logging** opens it. |
-| Log (one for each run, the last 10) | %AppData%\RFpix\Logs (Mac: ~/Library/Application Support/RFpix/Logs; Linux: ~/.config/RFpix/Logs). **Open log folder** on **Settings > Misc** opens it. |
+| Log (one for each run, the last 10) | %AppData%\RFpix\Logs (Mac: ~/Library/Application Support/RFpix/Logs; Linux: ~/.config/RFpix/Logs). **Open log folder** on the **Help** page opens it. |
 | The program (installed) | The folder chosen when installing; normally your own programs folder (%LocalAppData%\Programs\RFpix). Mac: Applications. Linux: /opt/rfpix (from the .deb), or wherever you keep the AppImage. |

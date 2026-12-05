@@ -76,6 +76,8 @@
     <!-- The test transmissions' pictures, read with GetManifestResourceStream. -->
     <EmbeddedResource Include="Assets\TestPictures\*.jpg" LogicalName="RFpix.TestPictures.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Assets\TestPictures\*.png" LogicalName="RFpix.TestPictures.%(Filename)%(Extension)" />
+    <!-- The user manual, for the Help page (Help/ManualText.cs) -->
+    <EmbeddedResource Include="..\..\docs\USER_MANUAL.md" LogicalName="RFpix.USER_MANUAL.md" Link="Help\USER_MANUAL.md" />
   </ItemGroup>
 
   <ItemGroup>

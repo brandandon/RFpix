@@ -3,14 +3,14 @@
 // Radio tab: the RadioPage control, which looks after itself, and under it the radio's sound
 // devices: its input (what the TX/RX page listens to) and output (what it sends through). Each
 // is remembered by its permanent Windows ID; a change takes effect at once (the TX/RX page is
-// told through AppSettings.SoundDevicesChanged).
-// Misc tab: the callsign (used by the Send tab and the Beta Testing page), the grid square
-// (%qth in templates), the waterfall text
-// sent before and after each picture, the theme, and sound-card calibration: for 2 minutes the
-// radio's sound input is listened to and silence played to its output, both counted against
+// told through AppSettings.SoundDevicesChanged). Under them, sound-card calibration: for 2 minutes
+// the radio's sound input is listened to and silence played to its output, both counted against
 // the computer's clock (SoundCardClock.cs); the results are saved, and used from then on.
-// Also on Misc: the log (Diagnostics/AppLog.cs). Save log for help puts all the logs in one zip
-// file on the desktop and shows it; Open log folder opens the folder they're kept in.
+// Operator tab: the callsign (used by the Send tab and the Beta Testing page), the grid square
+// (%qth in templates), the waterfall text sent before and after each picture, and whether DRM and
+// analog show the repeater time-out and lead-in.
+// Misc tab: analog pictures without their VIS code, automatic recordings, the theme, new versions.
+// (Operator was split from Misc, calibration moved to Radio, and the log to the Help page: Dan, Dec 5, 2026.)
 
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -90,6 +90,11 @@ public partial class SettingsPage : UserControl, IDisposable
         AudioPanel.ClearValue(Grid.RowProperty);
         AudioPanel.IsVisible = true;
         RadioTab.Below.Children.Add(AudioPanel);
+        // Sound-card calibration under them: it measures those devices (on Misc until Dec 5, 2026).
+        ((Panel)CalibrationPanel.Parent!).Children.Remove(CalibrationPanel);
+        CalibrationPanel.ClearValue(Grid.RowProperty);
+        CalibrationPanel.IsVisible = true;
+        RadioTab.Below.Children.Add(CalibrationPanel);
 
         // Show the saved theme: 0 = follow Windows, 1 = light, 2 = dark.
         ThemeBox.SelectedIndex = AppSettings.Current.Theme switch
@@ -360,60 +365,6 @@ public partial class SettingsPage : UserControl, IDisposable
     }
 
     private void ShowCalibrationStatus(string message, bool problem) => StatusLine.Show(CalibrationStatus, message, problem, "Calibration");
-
-    // ---- the log (Diagnostics/AppLog.cs) ----
-
-    // All the logs in one zip file on the desktop, shown in its folder, ready to attach to an email.
-    private async void OnSaveLogClick(object? sender, RoutedEventArgs e)
-    {
-        SaveLogButton.IsEnabled = false;
-        try
-        {
-            string folder = AppLog.HelpFolder();
-            string zip = await Task.Run(() => AppLog.SaveForHelp(folder));
-            ShowLogStatus($"Saved \"{Path.GetFileName(zip)}\" in {folder}. Attach it to an email to whoever is helping you.", problem: false);
-            ShowInFolder(zip);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
-        {
-            ShowLogStatus($"Couldn't save the log: {ex.Message}", problem: true);
-        }
-        finally
-        {
-            SaveLogButton.IsEnabled = true;
-        }
-    }
-
-    private async void OnOpenLogFolderClick(object? sender, RoutedEventArgs e)
-    {
-        try
-        {
-            Directory.CreateDirectory(AppLog.Folder);
-            var launcher = TopLevel.GetTopLevel(this)?.Launcher;
-            if (launcher is not null) await launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(AppLog.Folder));
-        }
-        catch (Exception ex)
-        {
-            ShowLogStatus($"Couldn't open {AppLog.Folder}: {ex.Message}", problem: true);
-        }
-    }
-
-    /// <summary>Opens the file's folder with the file picked out (Explorer, Finder, the Linux file manager).</summary>
-    private void ShowInFolder(string path)
-    {
-        try
-        {
-            if (OperatingSystem.IsWindows()) System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\"");
-            else if (OperatingSystem.IsMacOS()) RFpix.Platform.MacFiles.ShowInFinder(path);
-            else if (OperatingSystem.IsLinux()) RFpix.Platform.LinuxFiles.ShowInFileManager(path);
-        }
-        catch (Exception)
-        {
-            // The message says where it is.
-        }
-    }
-
-    private void ShowLogStatus(string message, bool problem) => StatusLine.Show(LogStatus, message, problem, "Settings");
 
     // ---- theme ----
 
