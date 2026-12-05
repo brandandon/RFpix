@@ -196,7 +196,7 @@ Work through these steps in order the first time you run RFpix. Everything is sa
 
 *Settings, Radio tab, set up for a Yaesu FT-991A: the Enhanced COM Port at 38400 baud, CAT keying, and the radio's USB sound devices at the bottom.*
 
-![Settings, Radio tab, with No radio control (VOX only) chosen and the sound devices still to pick](images/settings-radio-vox.png)
+![Settings, Radio tab, with No radio control (VOX only) chosen, the sound devices picked, and sound-card calibration below them](images/settings-radio-vox.png)
 
 *With **No radio control (VOX only)**, only VOX can be picked and Connect isn't needed: the radio keys itself when RFpix's sound starts. The sound devices still have to be chosen.*
 
@@ -669,7 +669,7 @@ Click a picture to see it larger on the right, with what's known about it: who i
 
 RFpix can keep your website showing the latest pictures you've received. It works in two steps, both on **Settings > FTP server**: RFpix saves a JPEG copy of each picture in a folder, and then uploads new pictures from that folder to your web server. It uploads them the same way as the SSTV Auto Uploader, so a website set up for that needs no change.
 
-![Settings, FTP server tab](images/settings-ftp.png)
+![Settings, FTP server tab (your server's address and user name go in the empty boxes)](images/settings-ftp.png)
 
 *Settings, FTP server tab, before anything is filled in.*
 
@@ -790,6 +790,8 @@ The **Settings** page has five tabs: **Radio**, **Operator**, **Misc**, **Loggin
 
 #### Operator tab
 
+![Settings, Operator tab: callsign, grid square, waterfall text and the repeater box](images/settings-operator.png)
+
 | Box | What it's for |
 | --- | --- |
 | **Your callsign** | Sent with every transmission (your pictures, the FSK ID and the tests); receivers show it. Up to 9 characters, kept in capitals. RFpix won't send without it. |
@@ -798,6 +800,8 @@ The **Settings** page has five tabs: **Radio**, **Operator**, **Misc**, **Loggin
 | **Repeaters** | **Show the repeater time-out and lead-in for DRM and Analog SSTV**: ticked, the Send tab shows the **Repeater time-out** and **Lead-in** for DRM and analog too, for sending them through a repeater. Unticked (to start with on a new installation), DRM and analog pictures go out with no time-out and the usual 0.3 s lead-in. RF-FM+ always shows them; RF-Hybrid never. |
 
 #### Misc tab
+
+![Settings, Misc tab](images/settings-misc.png)
 
 | Box | What it's for |
 | --- | --- |
@@ -809,6 +813,8 @@ The **Settings** page has five tabs: **Radio**, **Operator**, **Misc**, **Loggin
 #### Logging tab
 
 Section 11 explains logging contacts.
+
+![Settings, Logging tab](images/settings-logging.png)
 
 | Box | What it's for |
 | --- | --- |
@@ -839,6 +845,8 @@ Section 10 explains setting it up and how the upload works. In short:
 ### 14. Troubleshooting
 
 RFpix says what went wrong in plain words, in orange, near what you were doing. This section lists those messages and the most common problems, grouped by what you were trying to do.
+
+![The Help page: RFpix's version, Check for new versions now, and the log buttons](images/help-page.png)
 
 **The Help page** (in the list on the left, since 0.8.1) has this Troubleshooting section too, taken from the copy of this manual that comes with RFpix, so it's there without the internet. It also has RFpix's version with **Check for new versions now**, the log buttons (below), **Your files** (where RFpix keeps pictures, recordings, test results, logs and settings, each with an **Open** button), and **The user manual (online)**, which opens the whole manual in your web browser. A link in the Troubleshooting section opens that part of the manual online.
 
