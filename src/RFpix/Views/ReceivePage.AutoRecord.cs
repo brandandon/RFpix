@@ -40,6 +40,8 @@ public partial class ReceivePage
         {
             case ListenFor.Analog:
                 return _sstv.Receiving is { } mode ? (true, "SSTV " + mode.Name) : (_sstv.Busy, null);
+            case ListenFor.Hybrid:
+                return _hybrid.Heard is not null ? (true, "RF-Hybrid") : (false, null);
             default:
                 if (_fm.Heard is not null) return (true, "RFpix FM");
                 return _receiver.Heard is { Fac: not null } ? (true, "HamDRM") : (false, null);

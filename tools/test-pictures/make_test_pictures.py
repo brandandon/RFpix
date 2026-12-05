@@ -23,7 +23,7 @@ TESTS = [  # number, mode, bandwidth, QAM, interleave, protection, repair data (
     (15, "FM 3", "", "16-QAM 2/3", "", "", "Fountain 20%", (40, 90, 100)),
     (16, "FM 4", "", "64-QAM 2/3", "", "", "Fountain 20%", (100, 40, 90)),
     (17, "FM 5", "", "64-QAM 3/4", "", "", "Fountain 20%", (40, 100, 40)),
-    # RFpix 0.7.5: FM 6, the fastest (asked by Dan, Nov 27, 2026). Number 21: 18 to 20 are RF-Hybrid's in RFpix-Fast.
+    # RFpix 0.7.5: FM 6, the fastest (asked by Dan, Nov 27, 2026). Number 21: 18 to 20 are RF-Hybrid's.
     (21, "FM 6", "", "256-QAM 3/4", "", "", "Fountain 20%", (110, 70, 20)),
 ]
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
@@ -55,9 +55,56 @@ def draw(test, folder):
     centre(212, "RFpix FM test transmission  ·  rfpix" if fm else "HamDRM test transmission  ·  rfpix", small)
     im.save(f"{folder}/rfpix-test-{n}.jpg", quality=35, optimize=True)
 
+# RF-Hybrid (tests 18-20; built in RFpix-Fast in Nov 2026, public from RFpix 0.8.0): one test for each speed, drawn at the speed's own size and saved as PNG
+# (the hybrid sends the picture's pixels, not a file, and the receiver scores what arrives against this).
+# Smooth shading as well as bars, stripes and text: the hybrid's grain shows most on smooth areas.
+HYBRID = [  # number, width, height, seconds, background
+    (18, 320, 240, 20, (70, 40, 110)),
+    (19, 640, 496, 60, (20, 90, 110)),
+    (20, 800, 616, 90, (110, 60, 20)),
+]
+
+def draw_hybrid(test, folder):
+    n, w, h, secs, bg = test
+    im = Image.new("RGB", (w, h), bg)
+    d = ImageDraw.Draw(im)
+    k = w / 320   # everything scales with the width
+    big, mid, small = (ImageFont.truetype(FONT, int(28 * k)), ImageFont.truetype(FONT, int(14 * k)),
+                       ImageFont.truetype(FONT_REG, int(11 * k)))
+    def centre(y, text, font):
+        tw = d.textlength(text, font=font)
+        d.text(((w - tw) / 2, y * k), text, font=font, fill="white")
+    centre(8, f"RFpix TEST {n}", big)
+    centre(46, f"RF-Hybrid  ·  {w} × {h}  ·  {secs} s", mid)
+    colours = [(255, 255, 255), (255, 220, 0), (0, 220, 220), (0, 200, 0), (220, 0, 220), (230, 0, 0), (0, 0, 230), (0, 0, 0)]
+    bar = (w - 40 * k) / 8
+    for i, c in enumerate(colours):
+        d.rectangle([20 * k + i * bar, 74 * k, 20 * k + (i + 1) * bar - 1, 116 * k], fill=c)
+    # A smooth grey ramp and a smooth colour wash: grain shows here.
+    y0, y1 = int(124 * k), int(146 * k)
+    for x in range(int(20 * k), int(w - 20 * k)):
+        v = int(255 * (x - 20 * k) / (w - 40 * k))
+        d.line([x, y0, x, y1], fill=(v, v, v))
+    y0, y1 = int(150 * k), int(172 * k)
+    for x in range(int(20 * k), int(w - 20 * k)):
+        t = (x - 20 * k) / (w - 40 * k)
+        d.line([x, y0, x, y1], fill=(int(255 * (1 - t)), int(160 + 60 * t), int(255 * t)))
+    # Fine stripes, getting finer: how much detail came through.
+    x = 20 * k
+    for step in (8, 6, 4, 2):
+        for _ in range(int(14 * k / step * 2)):
+            d.rectangle([x, 180 * k, x + step / 2 - 1, 200 * k], fill="white")
+            x += step
+        x += 6 * k
+    centre(210, f"RF-Hybrid test transmission  ·  RFpix only", small)
+    im.save(f"{folder}/rfpix-test-{n}.png", optimize=True)
+
 # Only the numbers given after the folder, if any (a test's picture never changes once released:
 # receivers check what arrives against their own copy).
 wanted = {int(a) for a in sys.argv[2:]}
 for t in TESTS:
     if not wanted or t[0] in wanted:
         draw(t, sys.argv[1])
+for t in HYBRID:
+    if not wanted or t[0] in wanted:
+        draw_hybrid(t, sys.argv[1])

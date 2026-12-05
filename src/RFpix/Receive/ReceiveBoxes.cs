@@ -12,7 +12,7 @@ using RFpix.HamDrm;
 namespace RFpix.Receive;
 
 /// <summary>The kind of picture whose details the boxes show.</summary>
-public enum BoxesShow { Nothing, Digital, Analog }
+public enum BoxesShow { Nothing, Digital, Analog, Hybrid }
 
 public static class ReceiveBoxes
 {

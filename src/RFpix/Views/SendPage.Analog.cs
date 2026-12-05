@@ -26,11 +26,15 @@ public partial class SendPage
 
     private SstvModeInfo AnalogMode => SstvModes.All[Math.Clamp(AnalogModeBox.SelectedIndex, 0, SstvModes.All.Count - 1)];
 
-    private void OnSendAsChanged(bool analog)
+    /// <summary>Digital, Analog SSTV or RF-Hybrid picked. RF-Hybrid works like analog on this page (a fixed
+    /// frame for each speed, the picture fitted into it), so _analog is true for both, and _hybrid says which.</summary>
+    private void OnSendAsChanged(bool analog, bool hybrid = false)
     {
-        if (_updating || analog == _analog) return;
-        _analog = analog;
-        AppSettings.Current.SendAnalog = _analog;
+        if (_updating || (analog || hybrid) == _analog && hybrid == _hybrid) return;
+        _analog = analog || hybrid;
+        _hybrid = hybrid;
+        AppSettings.Current.SendAnalog = analog && !hybrid;
+        AppSettings.Current.SendHybrid = hybrid;
         AppSettings.Current.Save();
         ShowSendAs();
         Refit(auto: true);
@@ -47,9 +51,13 @@ public partial class SendPage
         ProfileWrap.IsVisible = !_analog;
         var settings = SettingsWrap.Children;
         for (int i = 0; i < settings.Count - 2; i++) settings[i].IsVisible = !_analog;
+        // RF-Hybrid is for HF: no repeater time-out or lead-in (Dan, Nov 23).
+        for (int i = Math.Max(0, settings.Count - 2); i < settings.Count; i++) settings[i].IsVisible = !_hybrid;
         if (!_analog) ShowSignalChoice();   // only the boxes for the chosen signal (HamDRM or RFpix FM)
         else FmHint.IsVisible = false;
-        FitPanel.IsVisible = AnalogPanel.IsVisible = _analog;
+        FitPanel.IsVisible = _analog;
+        AnalogPanel.IsVisible = _analog && !_hybrid;
+        HybridPanel.IsVisible = _hybrid;
         TargetRow.IsVisible = DigitalCwBox.IsVisible = SizePanel.IsVisible = QualityPanel.IsVisible = FormatPanel.IsVisible = !_analog;
         if (_analog) ZoomBox.IsChecked = false;
         ZoomBox.IsEnabled = !_analog && _original is not null;
@@ -68,6 +76,7 @@ public partial class SendPage
     /// <summary>Analog SSTV: the picture fitted to the mode's frame, and its time on the air.</summary>
     private void ShowAnalog()
     {
+        if (_hybrid) { ShowHybrid(); return; }
         _fitting?.Cancel();
         ++_fitNumber;   // a HamDRM fit still running is no longer wanted
         if (_original is not { } original)

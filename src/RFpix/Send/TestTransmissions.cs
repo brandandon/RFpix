@@ -21,11 +21,17 @@
 //
 // RFpix 0.7.1 (Nov 2026): tests 14 to 17 send RFpix's own FM signal (FmSignal/) at speeds FM 2 to FM 5,
 // with fountain 20%, for checking it on the air through FM radios. Only RFpix 0.7.1 or newer receives them.
+//
+// RF-Hybrid (built in RFpix-Fast, Nov 2026; public from RFpix 0.8.0): tests 18 to 20 send RF-Hybrid (Hybrid/) at its three speeds, each with its own picture
+// drawn at the speed's size (a PNG: the hybrid sends pixels, not a file). They're in TestTransmissions.Hybrid,
+// not All (the HamDRM and FM tests' list), and the receiver scores what arrives against its own copy.
 
 using System.Reflection;
 using RFpix.FmSignal;
 using RFpix.HamDrm;
 using RFpix.HamDrm.Coding;
+using RFpix.Hybrid;
+using RFpix.Imaging;
 
 namespace RFpix.Send;
 
@@ -35,9 +41,16 @@ namespace RFpix.Send;
 /// <param name="ReedSolomon">0 for none, or RS1 to RS4.</param>
 /// <param name="RepairPercent">RFpix's repair code (the fountain code): the extra, in percent; 0 for none.</param>
 /// <param name="FmSpeed">1 to 6 to send RFpix's FM signal at that speed (Settings unused); 0 for HamDRM.</param>
+/// <param name="HybridSpeed">An RF-Hybrid speed (HybridMode.Id) to send RF-Hybrid at that speed (Settings unused); 0 for none.</param>
 public sealed record TestTransmission(int Number, TransmitSettings Settings, string Purpose, int ReedSolomon = 0, int RepairPercent = 0,
-                                      int FmSpeed = 0)
+                                      int FmSpeed = 0, int HybridSpeed = 0)
 {
+    /// <summary>The RF-Hybrid speed of this test, or null for a HamDRM or FM test.</summary>
+    public HybridMode? Hybrid => HybridSpeed > 0 ? HybridMode.Speeds.First(m => m.Id == HybridSpeed) : null;
+
+    /// <summary>The name an RF-Hybrid test goes out under (the header holds up to 16 characters).</summary>
+    public string HybridName => $"rfpix-test-{Number}";
+
     /// <summary>RFpix's FM signal at this test's speed, or null for a HamDRM test.</summary>
     public FmSignalMode? FmMode => FmSpeed > 0 ? FmSignalMode.ById(FmSpeed - 1) : null;
 
@@ -48,17 +61,19 @@ public sealed record TestTransmission(int Number, TransmitSettings Settings, str
     /// <summary>The sound of this test going out from <paramref name="callsign"/>.</summary>
     public float[] Audio(string callsign)
     {
+        if (Hybrid is { } hybrid) return HybridPicture.Transmit(Pictures.Decode(Picture()), hybrid, callsign, HybridName);
         if (FmMode is not { } mode) return Transmitter(callsign).Audio();
         var (data, k) = FmSignalTransmitter.Wrap(Picture(), "jpg", mode, RepairPercent);
         return FmSignalTransmitter.Audio(data, k, mode, FmFileNumber, new FmFileInfo(callsign, FileName));
     }
 
     /// <summary>How long it is on the air.</summary>
-    public TimeSpan Duration => FmMode is { } mode
+    public TimeSpan Duration => Hybrid is { } hybrid ? TimeSpan.FromSeconds(HybridPicture.Length(hybrid) / (double)HybridPicture.Rate)
+        : FmMode is { } mode
         ? TimeSpan.FromSeconds(FmSignalTransmitter.Seconds(FmSignalTransmitter.Wrap(Picture(), "jpg", mode, RepairPercent).Data.Length / mode.PieceBytes, mode))
         : Transmitter("TEST").Duration;
     /// <summary>The picture's name: what the receiver saves it as.</summary>
-    public string FileName => $"rfpix-test-{Number}.jpg";
+    public string FileName => $"rfpix-test-{Number}.{(HybridSpeed > 0 ? "png" : "jpg")}";
 
     /// <summary>The name it goes out under: the picture's, .rs1-.rs4 when wrapped in Reed-Solomon, or
     /// .fc and the number of the picture's pieces with the fountain code.</summary>
@@ -95,7 +110,7 @@ public sealed record TestTransmission(int Number, TransmitSettings Settings, str
     /// <summary>The repair data, for the list and the log: "RS2", "Fountain 50%", or "" for none.</summary>
     public string RepairText => RepairPercent > 0 ? $"Fountain {RepairPercent}%" : ReedSolomon > 0 ? $"RS{ReedSolomon}" : "";
 
-    /// <summary>The picture's bytes (a JPEG built into RFpix).</summary>
+    /// <summary>The picture's bytes (a JPEG built into RFpix; a PNG for an RF-Hybrid test).</summary>
     public byte[] Picture()
     {
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("RFpix.TestPictures." + FileName)
@@ -106,7 +121,7 @@ public sealed record TestTransmission(int Number, TransmitSettings Settings, str
     }
 
     /// <summary>Short settings for the list, e.g. "Mode B · 2.5 kHz · 16-QAM · long · high".</summary>
-    public string SettingsText => FmMode is { } fm ? $"{fm.Description}  ·  {RepairText}  ·  RFpix only" :
+    public string SettingsText => Hybrid is { } h ? $"RF-Hybrid {h.Width} × {h.Height}  ·  RFpix only" : FmMode is { } fm ? $"{fm.Description}  ·  {RepairText}  ·  RFpix only" :
         $"Mode {Settings.Mode}  ·  {(Settings.Bandwidth == HamDrmBandwidth.Wide ? "2.5" : "2.2")} kHz  ·  {Settings.Qam}-QAM  ·  " +
         $"{Settings.Interleave.ToString().ToLowerInvariant()}  ·  {Settings.Protection.ToString().ToLowerInvariant()}" +
         (RepairText.Length > 0 ? $"  ·  {RepairText}" : "");
@@ -143,10 +158,21 @@ public static class TestTransmissions
         new TestTransmission(15, FmSettings, "RFpix FM 3: as tough as test 11, twice as fast", RepairPercent: 20, FmSpeed: 3),
         new TestTransmission(16, FmSettings, "RFpix FM 4: fast, needs a fair signal", RepairPercent: 20, FmSpeed: 4),
         new TestTransmission(17, FmSettings, "RFpix FM 5: fast, strong signal, level a little hot", RepairPercent: 20, FmSpeed: 5),
-        // Number 21 (Dan, Nov 27, 2026): 18 to 20 are RF-Hybrid's (RFpix-Fast), so the numbers match everywhere.
+        // Number 21 (Dan, Nov 27, 2026): 18 to 20 are RF-Hybrid's, so the numbers match everywhere.
         new TestTransmission(21, FmSettings, "RFpix FM 6: the fastest, very clean signal only (Quality near 30 dB)", RepairPercent: 20, FmSpeed: 6),
     };
 
-    // (For the FM tests, unused: the FM signal has its own settings.)
+    /// <summary>The RF-Hybrid tests: one for each speed.</summary>
+    public static IReadOnlyList<TestTransmission> Hybrid { get; } = new[]
+    {
+        new TestTransmission(18, FmSettings, "RF-Hybrid 320 × 240: the quickest, for a weak band", HybridSpeed: 1),
+        new TestTransmission(19, FmSettings, "RF-Hybrid 640 × 496: the everyday speed", HybridSpeed: 2),
+        new TestTransmission(20, FmSettings, "RF-Hybrid 800 × 616: sharper, for a fair band", HybridSpeed: 3),
+    };
+
+    /// <summary>Every test, for the Beta Testing page: All and the RF-Hybrid ones, in number order.</summary>
+    public static IReadOnlyList<TestTransmission> Everything { get; } = All.Concat(Hybrid).OrderBy(t => t.Number).ToList();
+
+    // (For the FM and RF-Hybrid tests, unused: those signals have their own settings.)
     private static TransmitSettings FmSettings => S(HamDrmMode.B, HamDrmBandwidth.Wide, 16, HamDrmInterleave.Long, HamDrmProtection.High);
 }

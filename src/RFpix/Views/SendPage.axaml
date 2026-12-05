@@ -25,6 +25,8 @@
                      ToolTip.Tip="The picture as a file, error-corrected, at the size and quality you choose: HamDRM, as EasyPal and QSSTV send, or RFpix's own FM signal (the Signal list below)." />
         <RadioButton x:Name="AnalogButton" GroupName="SendAs" Content="Analog SSTV"
                      ToolTip.Tip="Classic SSTV (Martin, Scottie, Robot, PD), as MMSSTV and QSSTV send: a fixed size and time for each mode." />
+        <RadioButton x:Name="HybridButton" GroupName="SendAs" Content="RF-Hybrid"
+                     ToolTip.Tip="RFpix's own HF picture mode, half digital and half analog: on a weak or fading signal the picture comes out grainier rather than not at all. A fixed size and time for each speed. Only RFpix stations with RF-Hybrid receive it." />
       </StackPanel>
 
       <!-- The picture -->
@@ -239,6 +241,14 @@
                         ToolTip.Tip="Half a second after the picture ends, your callsign in Morse code: the same 750 Hz tone at 15 words per minute as the CW button." />
               <TextBlock Classes="Hint" FontSize="13" TextWrapping="Wrap"
                          Text="Analog SSTV has a fixed size and time for each mode; the picture is made to fit. MMSSTV, QSSTV and most SSTV programs receive all of these. As MMSSTV does, the picture goes out with a short tone preamble first and your callsign as an FSK ID after it." />
+            </StackPanel>
+            <StackPanel x:Name="HybridPanel" Spacing="6" IsVisible="False">
+              <TextBlock Text="Speed" FontWeight="SemiBold" />
+              <ComboBox x:Name="HybridSpeedBox" HorizontalAlignment="Stretch" />
+              <CheckBox x:Name="HybridCwBox" Content="Send my callsign in CW after the picture"
+                        ToolTip.Tip="Half a second after the picture ends, your callsign in Morse code: the same 750 Hz tone at 15 words per minute as the CW button." />
+              <TextBlock Classes="Hint" FontSize="13" TextWrapping="Wrap"
+                         Text="RF-Hybrid is RFpix's HF picture mode: the picture's outline goes as tough digital data and its detail as analog, so a weak or fading signal gives a grainier picture rather than none. Each speed has a fixed size and time; the picture is made to fit. Your callsign and the picture's name go with it. Only RFpix stations with RF-Hybrid receive it." />
             </StackPanel>
             <Grid x:Name="TargetRow" ColumnDefinitions="*,Auto">
               <TextBlock Text="Transmit time" FontWeight="SemiBold" VerticalAlignment="Center" />

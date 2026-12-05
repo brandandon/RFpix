@@ -1,6 +1,6 @@
 // ReceivePage.Listen.cs - part of ReceivePage (ReceivePage.axaml.cs): what the Receive tab listens for follows
 // the Send tab (decided by Dan, Nov 23, 2026). On Digital it decodes HamDRM and RFpix FM only; on Analog SSTV,
-// analog pictures only. On a busy or noisy frequency (an FM repeater's noise
+// analog pictures only; on RF-Hybrid, RF-Hybrid only. On a busy or noisy frequency (an FM repeater's noise
 // between pictures, say) noise could pass for an analog picture's VIS code and take over the picture and the
 // boxes while digital pictures were being sent; listening only for the kind in use stops that.
 
@@ -10,14 +10,15 @@ namespace RFpix.Views;
 
 public partial class ReceivePage
 {
-    internal enum ListenFor { Digital, Analog }
+    internal enum ListenFor { Digital, Analog, Hybrid }
 
     internal static ListenFor Listening(AppSettings settings) =>
-        settings.SendAnalog ? ListenFor.Analog : ListenFor.Digital;
+        settings.SendHybrid ? ListenFor.Hybrid : settings.SendAnalog ? ListenFor.Analog : ListenFor.Digital;
 
     internal static string ListenText(ListenFor listen) => listen switch
     {
         ListenFor.Analog => "Listening for analog SSTV pictures, as picked on the Send tab",
+        ListenFor.Hybrid => "Listening for RF-Hybrid pictures, as picked on the Send tab",
         _ => "Listening for digital pictures (HamDRM and RFpix FM), as picked on the Send tab",
     };
 
@@ -37,6 +38,9 @@ public partial class ReceivePage
                 break;
             case ListenFor.Analog:
                 _sstv.End();
+                break;
+            case ListenFor.Hybrid:
+                _hybrid.EndOfAudio(); _hybrid.Reset();
                 break;
         }
         _listening = now;

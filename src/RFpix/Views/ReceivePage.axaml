@@ -64,7 +64,7 @@
         <TextBlock x:Name="FormatText" Classes="Hint" FontSize="12" />
         <!-- What it listens for: the kind picked on the Send tab (ReceivePage.Listen.cs) -->
         <TextBlock x:Name="ListenTextBlock" Classes="Hint" FontSize="12" TextWrapping="Wrap"
-                   ToolTip.Tip="The Receive tab decodes the kind of picture picked on the Send tab (Digital or Analog SSTV), so noise can't pass for another kind of picture and take over the screen. To receive the other kind, pick it on the Send tab." />
+                   ToolTip.Tip="The Receive tab decodes the kind of picture picked on the Send tab (Digital, Analog SSTV or RF-Hybrid), so noise can't pass for another kind of picture and take over the screen. To receive another kind, pick it on the Send tab." />
         <!-- While recording: how long and how big; afterwards: where it was saved -->
         <TextBlock x:Name="RecordText" FontSize="12" IsVisible="False" />
         <!-- A problem (otherwise hidden). Then the HamDRM signal's offset, clock, strength and quality,
@@ -103,6 +103,16 @@
                   ToolTip.Tip="The sender's callsign, from the FSK ID that MMSSTV and QSSTV send after a picture.">
             <StackPanel><TextBlock Classes="SettingLabel" Text="From" /><TextBlock x:Name="AnalogFrom" Classes="SettingValue" /></StackPanel>
           </Border>
+        </WrapPanel>
+        <!-- RF-Hybrid: its speed, how much has arrived, the latest decode's quality, and the sender (from its header) -->
+        <WrapPanel x:Name="HybridBoxes" Opacity="0" IsHitTestVisible="False" VerticalAlignment="Top">
+          <Border Classes="Setting" Width="120"><StackPanel><TextBlock Classes="SettingLabel" Text="RF-Hybrid" /><TextBlock x:Name="HybridSpeedText" Classes="SettingValue" /></StackPanel></Border>
+          <Border Classes="Setting" Width="76"><StackPanel><TextBlock Classes="SettingLabel" Text="Arrived" /><TextBlock x:Name="HybridArrivedText" Classes="SettingValue" /></StackPanel></Border>
+          <Border Classes="Setting" Width="84"
+                  ToolTip.Tip="The signal's quality on RF-Hybrid's tones, from the latest decode: about 0 dB gives a grainy picture, 20 dB a sharp one.">
+            <StackPanel><TextBlock Classes="SettingLabel" Text="Quality" /><TextBlock x:Name="HybridQualityText" Classes="SettingValue" /></StackPanel>
+          </Border>
+          <Border Classes="Setting" Width="110"><StackPanel><TextBlock Classes="SettingLabel" Text="From" /><TextBlock x:Name="HybridFromText" Classes="SettingValue" /></StackPanel></Border>
         </WrapPanel>
         </Panel>
         <!-- How well the settings are being read ("FAC 25/25 ok"), or "Reading the settings…" -->

@@ -153,6 +153,15 @@ public static class TestResults
             r.QualityDb is double q ? q.ToString("0.0", inv) : "", result.QualityNeeded.ToString("0", inv),
             r.PacketsGood.ToString(inv), r.PacketsBad.ToString(inv), result.SoundGaps.ToString(inv),
         };
+        AppendLine(fields, path);
+    }
+
+    /// <summary>Adds one line of fields (in the columns above) to the log, creating it with the column titles
+    /// the first time (also used for RF-Hybrid's tests, HybridTestResults).</summary>
+    public static void AppendLine(IReadOnlyList<string> fields, string? path = null)
+    {
+        path ??= LogPath;
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var lines = new StringBuilder();
         if (!File.Exists(path)) lines.AppendLine(string.Join(",", Columns.Select(Quote)));
         lines.AppendLine(string.Join(",", fields.Select(Quote)));

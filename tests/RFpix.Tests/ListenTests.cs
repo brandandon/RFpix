@@ -15,6 +15,7 @@ public class ListenTests
     {
         Assert.Equal(ReceivePage.ListenFor.Digital, ReceivePage.Listening(new AppSettings()));
         Assert.Equal(ReceivePage.ListenFor.Analog, ReceivePage.Listening(new AppSettings { SendAnalog = true }));
+        Assert.Equal(ReceivePage.ListenFor.Hybrid, ReceivePage.Listening(new AppSettings { SendHybrid = true }));
         Assert.Contains("HamDRM and RFpix FM", ReceivePage.ListenText(ReceivePage.ListenFor.Digital));
         Assert.Contains("analog SSTV", ReceivePage.ListenText(ReceivePage.ListenFor.Analog));
     }

@@ -41,7 +41,7 @@ public partial class AlphaTestingPage : UserControl, IDisposable
             LevelHint.Text = level.Replace("the radio's Windows volume",
                 OperatingSystem.IsMacOS() ? "the radio's volume in the Mac's Sound settings" : "the radio's volume in the sound settings");
         _loading = true;
-        TestList.ItemsSource = TestTransmissions.All.Select(t => new TestListItem(t,
+        TestList.ItemsSource = TestTransmissions.Everything.Select(t => new TestListItem(t,
             $"Test {t.Number}: {t.Purpose}", $"{t.SettingsText}  ·  {Duration(t)}")).ToList();
         LevelSlider.Value = Math.Clamp(Math.Round(AppSettings.Current.TransmitLevelDb), LevelSlider.Minimum, 0);
         LevelText.Text = LevelLabel;
@@ -121,10 +121,11 @@ public partial class AlphaTestingPage : UserControl, IDisposable
         try
         {
             // Noted as sent, so a request for its missing pieces (BSR) can be answered from here.
-            test.RecordSent(SentLog.Current);
+            // (RF-Hybrid has no missing pieces to ask for, and no FM treble boost: it's for HF.)
+            if (test.Hybrid is null) test.RecordSent(SentLog.Current);
             await SendSupport.SendSoundAsync(() => test.Audio(call), $"test {test.Number}", _output,
                 () => Volatile.Read(ref _gain), m => ShowStatus(m, problem: false),
-                new Progress<double>(f => Progress.Value = f), cancel, hamDrm: true);
+                new Progress<double>(f => Progress.Value = f), cancel, hamDrm: test.Hybrid is null);
             ShowStatus($"Sent test {test.Number} as {call}.", problem: false);
         }
         catch (OperationCanceledException)
