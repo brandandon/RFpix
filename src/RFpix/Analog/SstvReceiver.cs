@@ -651,11 +651,16 @@ public sealed class SstvReceiver
         // A picture arriving (or waiting through a fade) when another starts with its VIS code: kept going in the
         // background for a few lines, to see whether its syncs carry on (two stations sending at once) or it had
         // ended there.
-        if (!joinedLate && (_image ?? _faded) is { } arriving && !arriving.JoinedLate)
+        // Also a picture waiting through a fade when another is found from its syncs alone (not on the waiting
+        // one's beat: that would be Resume). Seen Dec 5, 2026: a louder station's Scottie 2, its VIS code lost under a
+        // Scottie 1 already arriving, hid the Scottie 1's syncs; RFpix waited, found the Scottie 2 from its syncs, and
+        // cut the Scottie 1 off at line 75, where MMSSTV kept it whole. Its doubling is counted from where it faded.
+        bool waitedOn = joinedLate && _image is null && _faded is not null;
+        if ((_image ?? _faded) is { } arriving && (waitedOn || !joinedLate && !arriving.JoinedLate))
         {
             EndOverlapped();   // (a third picture: the second one's over)
             _image = _faded = null;
-            arriving.ToBackground();
+            arriving.ToBackground(fromFade: waitedOn);
             _overlapped = arriving;
         }
         if (_image is not null || _faded is not null) End();   // a new picture cuts the last one short
@@ -670,21 +675,27 @@ public sealed class SstvReceiver
 
     // ---- two pictures at once ----
 
-    private Image? _overlapped;   // the picture arriving when another started with its VIS code, carried on meanwhile
+    private Image? _overlapped;   // the picture arriving when another started, carried on meanwhile
 
     /// <summary>How many lines after another picture started a picture in the background must show its own syncs
     /// (on <see cref="DoubledSyncs"/> of them) to count as still being sent; otherwise it had ended there.</summary>
     internal const int DoubledLines = 8, DoubledSyncs = 3;
+    /// <summary>If that first look fails, a longer one: <see cref="LongDoubledSyncs"/> of the first <see cref="LongDoubledLines"/>
+    /// lines. Seen Dec 5, 2026: under a louder station, the first 8 lines fell in a deep fade, and the first picture's
+    /// syncs only showed clearly from line 11 on. The longer look needs a larger share: noise alone, with its best match on
+    /// every line, passes 3 of 8 about one time in 8, but 9 of 24 hardly ever (about 1 in 3000).</summary>
+    internal const int LongDoubledLines = 24, LongDoubledSyncs = 9;
 
     private void AdvanceOverlapped(long end)
     {
         if (_overlapped is not { } o) return;
         o.Advance(end);
         if (o.Done || end > o.PlannedEnd + 2 * o.LineSamples) EndOverlapped();
-        else if (o.BackgroundLines == DoubledLines && !o.Decided)
+        else if (!o.Decided && (o.BackgroundLines == DoubledLines || o.BackgroundLines == LongDoubledLines))
         {
-            if (o.StillSentCheck()) o.StillSent();   // doubling: kept to its end
-            else EndOverlapped();                    // it had ended where the other started
+            bool first = o.BackgroundLines == DoubledLines;
+            if (o.StillSentCheck(first ? DoubledSyncs : LongDoubledSyncs)) o.StillSent();   // doubling: kept to its end
+            else if (!first) EndOverlapped();                                               // it had ended where the other started
         }
     }
 
@@ -692,7 +703,7 @@ public sealed class SstvReceiver
     {
         if (_overlapped is not { } o) return;
         _overlapped = null;
-        bool doubled = o.BackgroundSyncs >= DoubledSyncs;
+        bool doubled = o.Decided;
         var picture = o.Finish(doubled ? null : o.BackgroundFrom);
         if (picture is not null) Finished?.Invoke(picture with { Overlapped = true, DoubledAt = doubled ? o.BackgroundFrom : null });
     }
@@ -849,7 +860,7 @@ public sealed class SstvReceiver
                     // (Its sync tone right on its beat: the other picture's syncs fall anywhere, and the sync search,
                     // 8 ms either way, would often take one for this picture's.)
                     BackgroundLines++;
-                    if (BackgroundLines <= DoubledLines) LookForOwnSync(_lines - 1);
+                    if (BackgroundLines <= LongDoubledLines) LookForOwnSync(_lines - 1);
                     continue;
                 }
                 if (waiting)
@@ -880,13 +891,13 @@ public sealed class SstvReceiver
         /// <summary>The line where another picture started, or null while this one is the picture arriving.</summary>
         public int? BackgroundFrom { get; private set; }
         public int BackgroundLines { get; private set; }   // lines drawn since
-        public int BackgroundSyncs { get; private set; }   // of the first DoubledLines of them, how many had its sync
+        public int BackgroundSyncs { get; private set; }   // at the last check, how many of them had its sync (at the same place)
 
         /// <summary>Another picture has started: this one carries on in the background. If its syncs don't, it's kept
         /// only as far as it was heard (as a picture whose signal went).</summary>
-        public void ToBackground()
+        public void ToBackground(bool fromFade = false)
         {
-            BackgroundFrom = _lines;
+            BackgroundFrom = fromFade && _fadedAt is int faded ? faded : _lines;
             _fadedAt ??= _lines;
         }
 
@@ -923,16 +934,16 @@ public sealed class SstvReceiver
             if (best > 4 && !theirs) _ownSyncs.Add(bestAt);
         }
 
-        /// <summary>After <see cref="DoubledLines"/> lines: was this picture still being sent? Yes if at least
-        /// <see cref="DoubledSyncs"/> of its syncs were found, at the same place (within 2 ms); if that place is off its
+        /// <summary>After <see cref="DoubledLines"/> lines (or <see cref="LongDoubledLines"/>): was this picture still being sent?
+        /// Yes if at least <paramref name="needed"/> of its syncs were found, at the same place (within 2 ms); if that place is off its
         /// beat, its sender's timing jumped, and it's followed from where.</summary>
-        public bool StillSentCheck()
+        public bool StillSentCheck(int needed = DoubledSyncs)
         {
-            if (_ownSyncs.Count < DoubledSyncs) return false;
+            if (_ownSyncs.Count < needed) return false;
             var sorted = _ownSyncs.OrderBy(v => v).ToList();
             double middle = sorted[sorted.Count / 2];
             BackgroundSyncs = sorted.Count(v => Math.Abs(v - middle) <= Ms(2));
-            if (BackgroundSyncs < DoubledSyncs) return false;
+            if (BackgroundSyncs < needed) return false;
             if (Math.Abs(middle) > Ms(3)) Jump(_lines, middle);
             return true;
         }
