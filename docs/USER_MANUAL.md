@@ -48,7 +48,7 @@ A few things RFpix does for you:
 - **Saves everything.** Every picture received is saved on its own, and can be put on your website automatically.
 - **Adds your callsign.** Templates draw your callsign, a CQ card or a reply on the picture as it goes out.
 
-![The Receive tab, popped out into its own window, while a digital picture arrives](images/receive-tab.png)
+![The Receive tab while a DRM picture arrives](images/receive-tab.png)
 
 *The Receive tab, popped out into its own window, while a digital picture arrives: the waterfall on the left, the signal and settings boxes at the top, and the picture area on the right.*
 
@@ -207,7 +207,7 @@ When all nine boxes are ticked, RFpix is ready. Part 2 explains receiving and se
 
 Open **TX/RX**, then the **Receive** tab, and click **Start listening**. RFpix listens for the mode picked under **Listening for** (the same choice as **Send as** on the Send tab), and saves every picture it receives without being asked.
 
-![The Receive tab while a digital picture arrives, with the boxes filled in](images/receive-tab.png)
+![The Receive tab with DRM picked, while a DRM picture arrives, with the boxes filled in](images/receive-tab.png)
 
 *A digital picture arriving: Mode E, 2.5 kHz, 4-QAM; quality 19 dB where 6 is needed, so the Quality box is green. The waterfall shows the sender's waterfall text ("Pic 2 Follow") above the picture's signal, with its three pilot lines on the marks.*
 
@@ -343,6 +343,8 @@ When someone asks *you* for pieces of one of your pictures, a bar appears at the
 
 #### RF-Hybrid pictures arriving
 
+![The Receive tab with RF-Hybrid picked, a picture about a quarter of the way in, already whole](images/receive-rf-hybrid.png)
+
 With **RF-Hybrid** picked, the Receive tab says *Receiving RF-Hybrid* a few seconds into a transmission. Every part of an RF-Hybrid picture is spread over the whole transmission, so a **grainy whole picture appears once about a quarter has arrived**, and sharpens every few seconds until the end. The boxes show the speed, how much has **Arrived**, the **Quality** (about 0 dB gives a grainy picture, 20 dB a sharp one) and who it's **From**. At the end it's saved with the sender's callsign and the picture's name, in the received digital pictures.
 
 There's nothing to ask for again: a weak signal gives a grainier picture, not a picture with pieces missing. RF-Hybrid is found with the two radios up to about 400 Hz apart, but its quality is best when both are on the same frequency (its marks, above, show it).
@@ -421,6 +423,8 @@ These say how the picture is sent; only the ones for the mode picked show. Every
 
 RF-FM+ (called RFpix FM before 0.8.0) is RFpix's own signal, made for FM radios (simplex or through a repeater). Pick **RF-FM+** under **Send as**, then a **Speed**. For the same signal, it's about twice as fast as DRM's settings that come through it. Only stations running RFpix 0.7.1 or newer receive it (not EasyPal or QSSTV); since 0.8.0 they need **RF-FM+** picked (before, Digital received it alongside HamDRM). It's for FM: on SSB, use DRM or RF-Hybrid.
 
+![The Send tab with RF-FM+ picked, its Speed list open, and the Level check button](images/send-rf-fm.png)
+
 | Speed | Picture data | What it's for |
 | --- | --- | --- |
 | **FM 1** | 1.8 kbit/s | The toughest, for the weakest signals |
@@ -437,6 +441,8 @@ RF-FM+ (called RFpix FM before 0.8.0) is RFpix's own signal, made for FM radios 
 - **On the Receive tab,** while an RF-FM+ signal arrives, the digital boxes show its speed (**Mode** reads FM 1 to FM 6, **QAM** the QAM in the middle of the band, **Protection** the error correction), the sender's callsign, and the **Quality** (green when it's enough for that speed). The line under the picture says how many of the pieces needed have arrived.
 - **Missing pieces work as for Fountain pictures** (section 4, Missing pieces): the request goes out in RF-FM+ itself, one frame of about 3 seconds, and the sender's RFpix answers with new repair pieces at the picture's own speed.
 - **It's documented publicly,** as the FCC asks of a new digital mode: the full technical description is in [RFPIX_FM_SPEC.md](RFPIX_FM_SPEC.md) (written when it was called RFpix FM). Identify your station by voice or CW as usual: the callsign RFpix sends inside the signal is handy for the stations receiving, but it doesn't count as your identification.
+
+![The Receive tab with RF-FM+ picked, after an RF-FM+ picture came through: its speed, settings and Quality in the boxes](images/receive-rf-fm.png)
 
 #### The level check: finding the best transmit level for RF-FM+
 
@@ -544,6 +550,8 @@ Analog pictures go out without waterfall text. Overlay templates (section 8) wor
 RF-Hybrid is RFpix's own picture mode for HF (new in the public RFpix in 0.8.0; tested in RFpix-Fast from Nov 2026). It's half digital and half analog: the picture's outline (how strong each part of it is, its average colours, and who sent it) goes as tough, error-corrected digital data, and its detail as analog levels. So a weak or fading HF signal gives a **grainier picture rather than none**, the way analog SSTV does, but in a fraction of the time. Only RFpix 0.8.0 or newer receives it (not MMSSTV, EasyPal or QSSTV), listening with **RF-Hybrid** picked.
 
 On the **Send** tab, choose **RF-Hybrid** under **Send as**, pick a **Speed**, open a picture and click **Send**.
+
+![The Send tab with RF-Hybrid picked, its Speed list open](images/send-rf-hybrid.png)
 
 | Speed | Picture size | Time on the air | The same size as |
 | --- | --- | --- | --- |
