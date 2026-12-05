@@ -33,9 +33,10 @@ public static class LogSummary
                     PictureMode.Hybrid => "RF-Hybrid, " + (RFpix.Hybrid.HybridMode.Speeds.FirstOrDefault(m => m.Id == s.HybridSpeed)?.Name ?? $"speed {s.HybridSpeed}"),
                     PictureMode.Fm => $"{s.SendSettings!.SignalText}, lead-in {s.SendSettings.LeadInSeconds:0.0} s",
                     _ => $"DRM (HamDRM), {s.SendSettings?.Settings.Description ?? "the first settings"}" +
-                         (s.SendSettings is { } p ? $", {p.RepairText}, lead-in {p.LeadInSeconds:0.0} s" : ""),
+                         (s.SendSettings is { } p ? $", {p.RepairText}" + (s.ShowRepeater ? $", lead-in {p.LeadInSeconds:0.0} s" : "") : ""),
                 }) +
-                $", transmit level {s.TransmitLevelDb:0} dB",
+                $", transmit level {s.TransmitLevelDb:0} dB" +
+                $"  ·  repeater time-out and lead-in for DRM and analog: {(s.ShowRepeater ? "shown" : "hidden (none, 0.3 s lead-in)")}",
             $"Pictures folder: {picturesFolder}",
             $"Website copies: {(s.Upload.SaveCopies ? "on" : "off")}  ·  uploading: {(s.Upload.Upload ? $"on, by {s.Upload.Protocol}" : "off")}",
             "Analog pictures without their VIS code: " +

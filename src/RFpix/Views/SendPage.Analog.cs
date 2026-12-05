@@ -69,19 +69,18 @@ public partial class SendPage
     }
 
     /// <summary>Shows only the boxes for the kind picked (Dan, Dec 4, 2026). DRM: profiles and HamDRM's settings;
-    /// RF-FM+: profiles, its speed and the level check; both: the repeater time-out and lead-in, the transmit
-    /// time, size, quality and format, and the waterfall text buttons. Analog SSTV: its mode; RF-Hybrid: its speed
-    /// (no repeater time-out or lead-in: it's for HF); both: how the picture is fitted.</summary>
+    /// RF-FM+: profiles, its speed and the level check; both: the transmit time, size, quality and format, and the
+    /// waterfall text buttons. Analog SSTV: its mode; RF-Hybrid: its speed; both: how the picture is fitted. The
+    /// repeater time-out and lead-in: always with RF-FM+, with DRM and analog only when Settings > Misc says so
+    /// (Dan, Dec 5, 2026), never with RF-Hybrid (it's for HF).</summary>
     private void ShowSendAs()
     {
         IdButton.IsVisible = WfTextButton.IsVisible = WfPicButton.IsVisible = !_analog;
         LevelCheckButton.IsVisible = _fm;   // the level check is RF-FM+ (SendPage.LevelCheck.cs)
         if (!_fm) LevelCheckPanel.IsVisible = false;
         ProfileWrap.IsVisible = !_analog;
-        var settings = SettingsWrap.Children;
-        for (int i = 0; i < settings.Count - 2; i++) settings[i].IsVisible = !_analog;
-        // RF-Hybrid is for HF: no repeater time-out or lead-in (Dan, Nov 23).
-        for (int i = Math.Max(0, settings.Count - 2); i < settings.Count; i++) settings[i].IsVisible = !_hybrid;
+        foreach (var box in SettingsWrap.Children) box.IsVisible = !_analog;
+        TimeoutPanel.IsVisible = LeadInPanel.IsVisible = RepeaterShown;
         if (!_analog) ShowSignalChoice();   // only the boxes for DRM or RF-FM+
         else FmHint.IsVisible = false;
         FitPanel.IsVisible = _analog;
@@ -123,22 +122,24 @@ public partial class SendPage
         SentLabel.Text = $"As sent: {mode.Width} × {mode.Height}  ·  {mode.Name}";
         ApplyZoom();
 
-        var profile = CurrentSettings();
+        var profile = SendingSettings();
         var onAir = AnalogOnAir(mode);
         int seconds = (int)Math.Ceiling(AnalogTime(mode).TotalSeconds);
         EstimateText.Text = $"{Clock(seconds)} on the air";
         bool fits = profile.FitsTimeout(onAir);
         EstimateBorder.Background = fits ? FitsBrush : OverBrush;
         EstimateText.Foreground = EstimateDetail.Foreground = Brushes.White;
-        EstimateDetail.Text = profile.TimeoutSeconds <= 0 ? "No repeater time-out set"
+        EstimateDetail.Text = !RepeaterShown ? ""   // (no line: the repeater settings are hidden, Settings > Misc)
+            : profile.TimeoutSeconds <= 0 ? "No repeater time-out set"
             : fits ? $"Inside the repeater's {Clock(profile.TimeoutSeconds)} time-out"
             : $"Over the repeater's {Clock(profile.TimeoutSeconds)} time-out ({Clock((int)Math.Ceiling(onAir.TotalSeconds))} in all): pick a shorter mode.";
+        EstimateDetail.IsVisible = EstimateDetail.Text.Length > 0;
         SendButton.IsEnabled = true;
         SaveButton.IsEnabled = _sending is null;
     }
 
     /// <summary>How long an analog picture keeps the transmitter on: lead-in, VIS and picture, tail.</summary>
-    private TimeSpan AnalogOnAir(SstvModeInfo mode) => AnalogTime(mode) + CurrentSettings().Overhead(TimeSpan.Zero);
+    private TimeSpan AnalogOnAir(SstvModeInfo mode) => AnalogTime(mode) + SendingSettings().Overhead(TimeSpan.Zero);
 
     /// <summary>How long the analog sound lasts: preamble, VIS, picture, FSK ID, and CW if ticked.</summary>
     private TimeSpan AnalogTime(SstvModeInfo mode)

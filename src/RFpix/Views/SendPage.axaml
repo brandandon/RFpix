@@ -158,12 +158,12 @@
                     <ComboBox x:Name="ReedSolomonBox" Width="120" SelectionChanged="OnSendSettingChanged"
                               ToolTip.Tip="Repair data across the whole picture, for weak paths: RS1 rebuilds about an eighth missing, RS2 a quarter, RS3 over a third, RS4 half. Costs time. Fountain: RFpix's own repair code, rebuilds missing pieces wherever the gaps fall, even one long fade, and sends no repeats; only RFpix stations can read it. Fountain 20% is the quickest (quicker than no repair data), 50% for everyday use (as good as RS2 or better, still quick), 75% for bad conditions (beats RS2 on every fading path)." />
                   </StackPanel>
-                  <StackPanel Spacing="3" Margin="0,0,10,8">
+                  <StackPanel x:Name="TimeoutPanel" Spacing="3" Margin="0,0,10,8">
                     <TextBlock FontSize="13" Text="Repeater time-out" />
                     <ComboBox x:Name="TimeoutBox" Width="120" SelectionChanged="OnSendSettingChanged"
                               ToolTip.Tip="The longest your repeater stays on the air for one transmission (often 3:00). RFpix won't send anything longer. None for simplex or HF." />
                   </StackPanel>
-                  <StackPanel Spacing="3" Margin="0,0,10,8">
+                  <StackPanel x:Name="LeadInPanel" Spacing="3" Margin="0,0,10,8">
                     <TextBlock FontSize="13" Text="Lead-in" />
                     <ComboBox x:Name="LeadInBox" Width="90" SelectionChanged="OnSendSettingChanged"
                               ToolTip.Tip="Quiet after keying, before the picture starts, while a repeater opens. Raise it if the start of your pictures gets lost." />

@@ -167,7 +167,13 @@ internal static class SendSupport
     public static double SavedGain() => Gain(AppSettings.Current.TransmitLevelDb);
 
     /// <summary>The lead-in of the send settings in use (for a BSR request).</summary>
-    public static TimeSpan SavedLeadIn => TimeSpan.FromSeconds(AppSettings.Current.SendSettings?.LeadInSeconds ?? Transmission.LeadIn.TotalSeconds);
+    public static TimeSpan SavedLeadIn => TimeSpan.FromSeconds(
+        RepeaterApplies ? AppSettings.Current.SendSettings?.LeadInSeconds ?? Transmission.LeadIn.TotalSeconds : Transmission.LeadIn.TotalSeconds);
+
+    /// <summary>Whether the repeater time-out and lead-in apply to the kind picked: always RF-FM+, DRM and analog only when
+    /// Settings > Misc says so, never RF-Hybrid (as the Send tab, SendPage.RepeaterShown).</summary>
+    public static bool RepeaterApplies => AppSettings.Current.Mode == PictureMode.Fm
+                                          || AppSettings.Current.Mode != PictureMode.Hybrid && AppSettings.Current.ShowRepeater;
 
     /// <summary>The Sent folder (Documents\RFpix\Sent).</summary>
     public static string SentFolder => PictureFolders.Sent;

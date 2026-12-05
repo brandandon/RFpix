@@ -175,14 +175,16 @@
             <TextBlock x:Name="AskText" Classes="Hint" FontSize="12" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
-        <!-- Analog Auto slant (AppSettings.AutoSlant, SstvReceiver.AutoSlant), and the received folder -->
-        <Grid Grid.Row="3" ColumnDefinitions="Auto,*" ColumnSpacing="14">
-          <CheckBox x:Name="AutoSlantBox" Content="Analog auto slant" VerticalAlignment="Center"
+        <!-- Analog Auto slant (AppSettings.AutoSlant, SstvReceiver.AutoSlant; shown only with Analog SSTV picked), and the
+             received folder (the whole width when Auto slant is hidden: so a margin, not ColumnSpacing) -->
+        <Grid Grid.Row="3" ColumnDefinitions="Auto,*">
+          <CheckBox x:Name="AutoSlantBox" Content="Analog auto slant" VerticalAlignment="Center" Margin="0,0,14,0"
                     ToolTip.Tip="Ticked (to start with): RFpix measures each analog picture's line length from its sync pulses, so a picture stays straight even when the sending station's sound card runs a little fast or slow. Unticked: every line is the mode's standard length, as in MMSSTV with Auto slant off, so a sound card that's off slants the picture (Sound-card calibration on Settings > Misc corrects your own). Takes effect from the next picture." />
           <Button Grid.Column="1" Content="Open received folder" Click="OnOpenFolderClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
         </Grid>
-        <!-- How weak analog pixels are drawn, and the last few analog pictures (ReceivePage.WeakSignals.cs) -->
-        <Grid Grid.Row="4" ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+        <!-- How weak analog pixels are drawn, and the last few analog pictures (ReceivePage.WeakSignals.cs; shown only with
+             Analog SSTV picked) -->
+        <Grid x:Name="WeakRow" Grid.Row="4" ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4">
           <TextBlock Text="Weak signals" VerticalAlignment="Center" />
           <ComboBox x:Name="WeakBox" Grid.Column="1" HorizontalAlignment="Stretch" MinWidth="150" SelectionChanged="OnWeakChanged"
                     ToolTip.Tip="How analog pictures are drawn where the signal is weak. Shorter guessing: a weak pixel leans on the ones just around it, and weak colour fades to grey. Own share: the same, but every pixel keeps at least 40% of what was heard for it (more speckle, but no detail smoothed away). No smoothing: each pixel is just what was heard, as MMSSTV draws. New pictures follow this; changing it also redraws the analog picture shown and replaces its copy in the Gallery." />

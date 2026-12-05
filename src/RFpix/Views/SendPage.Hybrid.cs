@@ -49,6 +49,7 @@ public partial class SendPage
         EstimateBorder.Background = FitsBrush;
         EstimateText.Foreground = EstimateDetail.Foreground = Brushes.White;
         EstimateDetail.Text = "For HF: no repeater time-out or lead-in";
+        EstimateDetail.IsVisible = true;
         SendButton.IsEnabled = true;
         SaveButton.IsEnabled = _sending is null;
     }

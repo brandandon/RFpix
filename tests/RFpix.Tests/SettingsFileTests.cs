@@ -52,4 +52,33 @@ public sealed class SettingsFileTests : IDisposable
         Assert.Null(damaged);
         Assert.Contains("usual settings", problem);
     }
+
+    // ---- the repeater tick box on Settings > Misc (Dan, Dec 5, 2026) ----
+
+    [Theory]
+    // A file from before the tick box: ticked if the send settings use a time-out or a longer lead-in (they applied to DRM and
+    // analog then), so a station sending DRM through a repeater loses nothing.
+    [InlineData("{ \"Callsign\": \"N0CALL\" }", true)]   // no send settings yet: the built-in Net repeater (70 cm), 3:00 time-out
+    [InlineData("{ \"SendSettings\": { \"Name\": \"\", \"Mode\": 1, \"Bandwidth\": 1, \"Qam\": 16, \"TimeoutSeconds\": 180, \"LeadInSeconds\": 0.3 } }", true)]
+    [InlineData("{ \"SendSettings\": { \"Name\": \"\", \"Mode\": 1, \"Bandwidth\": 1, \"Qam\": 16, \"TimeoutSeconds\": 0, \"LeadInSeconds\": 1.0 } }", true)]
+    [InlineData("{ \"SendSettings\": { \"Name\": \"\", \"Mode\": 1, \"Bandwidth\": 1, \"Qam\": 16, \"TimeoutSeconds\": 0, \"LeadInSeconds\": 0.3 } }", false)]
+    // Already chosen: kept as it is.
+    [InlineData("{ \"ShowRepeaterSettings\": false, \"SendSettings\": { \"Name\": \"\", \"Mode\": 1, \"Bandwidth\": 1, \"Qam\": 16, \"TimeoutSeconds\": 180 } }", false)]
+    [InlineData("{ \"ShowRepeaterSettings\": true }", true)]
+    public void The_repeater_tick_box_starts_from_what_the_station_already_uses(string json, bool shown)
+    {
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(FilePath, json);
+        var settings = AppSettings.ReadFile(FilePath).Settings!;
+        settings.SettleShowRepeater();   // (as AppSettings.Load does)
+        Assert.Equal(shown, settings.ShowRepeater);
+        Assert.Contains($"\"ShowRepeaterSettings\": {(shown ? "true" : "false")}",
+                        System.Text.Json.JsonSerializer.Serialize(settings, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    [Fact]
+    public void A_new_installation_starts_with_the_repeater_settings_hidden_for_DRM_and_analog()
+    {
+        Assert.False(new AppSettings().ShowRepeater);
+    }
 }

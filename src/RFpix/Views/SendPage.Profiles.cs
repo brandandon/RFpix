@@ -39,6 +39,15 @@ public partial class SendPage
         FountainPercentAt(ReedSolomonBox.SelectedIndex),
         _fm ? Math.Max(0, SpeedBox.SelectedIndex) + 1 : 0);
 
+    /// <summary>Whether the repeater time-out and lead-in apply (and show): always with RF-FM+ (made for FM repeaters), with
+    /// DRM and analog SSTV only when Settings > Misc says so, never with RF-Hybrid (Dan, Dec 5, 2026).</summary>
+    private bool RepeaterShown => _fm || !_hybrid && AppSettings.Current.ShowRepeater;
+
+    /// <summary>The settings a picture goes out with: <see cref="CurrentSettings"/>, but with no time-out and the usual
+    /// lead-in when the repeater settings don't apply (their boxes keep their values, for when they're shown again).</summary>
+    private SendProfile SendingSettings() => RepeaterShown ? CurrentSettings()
+        : CurrentSettings() with { TimeoutSeconds = 0, LeadInSeconds = Transmission.LeadIn.TotalSeconds };
+
     // RF-FM+'s speeds.
     private const int DefaultFmSpeed = 3;
 
@@ -97,7 +106,7 @@ public partial class SendPage
     /// <summary>Keeps the transmit time within the repeater's time-out (the longer choices can't be picked).</summary>
     private bool KeepTargetInsideTimeout()
     {
-        int timeout = Timeouts[Math.Max(0, TimeoutBox.SelectedIndex)];
+        int timeout = RepeaterShown ? Timeouts[Math.Max(0, TimeoutBox.SelectedIndex)] : 0;
         int target = TargetTimes[Math.Max(0, TargetBox.SelectedIndex)];
         if (timeout <= 0 || target <= timeout) return false;
         int best = Array.FindLastIndex(TargetTimes, t => t <= timeout);
