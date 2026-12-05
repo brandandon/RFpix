@@ -4,8 +4,9 @@
 
 # RFpix
 
-Digital SSTV for ham radio: send and receive pictures over the air using **HamDRM**,
-the digital image mode used by EasyPal and QSSTV.
+Pictures over ham radio: send and receive them in four modes: **analog SSTV** (as MMSSTV and QSSTV),
+**DRM** (HamDRM, the digital image mode used by EasyPal and QSSTV), and RFpix's own **RF-FM+** (for FM radios)
+and **RF-Hybrid** (for HF: half digital, half analog, so a weak signal gives a grainier picture rather than none).
 
 RFpix is a free, open-source replacement for EasyPal, built first for our SSTV net.
 It aims to be easy to install, easy to use, and compatible with stations still
@@ -14,13 +15,15 @@ running EasyPal or QSSTV.
 > **Status:** beta, for on-air testing, on Windows, and (new, not yet tried with a radio) the Mac and Linux. Download the newest test release from
 > [Releases](https://github.com/brandandon/RFpix/releases/latest); how to test it is in
 > [docs/TESTING.md](docs/TESTING.md). The user manual is in
-> [docs/USER_MANUAL.md](docs/USER_MANUAL.md). RFpix FM, RFpix's own signal for FM radios, is documented
-> publicly in [docs/RFPIX_FM_SPEC.md](docs/RFPIX_FM_SPEC.md).
+> [docs/USER_MANUAL.md](docs/USER_MANUAL.md). RFpix's own modes are documented publicly:
+> RF-FM+ (called RFpix FM before 0.8.0) in [docs/RFPIX_FM_SPEC.md](docs/RFPIX_FM_SPEC.md), and RF-Hybrid in
+> [docs/RF_HYBRID_SPEC.md](docs/RF_HYBRID_SPEC.md).
 
 ## Progress
 
 | Date (2026) | Done |
 | --- | --- |
+| Dec 5 | RF-Hybrid, RFpix's HF picture mode (half digital, half analog), comes to the public RFpix from RFpix-Fast, with its public technical specification ([docs/RF_HYBRID_SPEC.md](docs/RF_HYBRID_SPEC.md)) and tests 18-20; four mode choices, Analog SSTV, DRM, RF-FM+ and RF-Hybrid, shown on both the Send and Receive tabs and kept in step, each page showing only its mode's options and Receive decoding only that mode (Digital is now DRM, and RFpix FM is RF-FM+); waterfall marks for each mode (v0.8.0 beta) |
 | Nov 29 | Two stations at once: when a picture starts while another is arriving, both pictures are received to their end, the first marked doubled (before, the first just stopped); an earlier picture picked with ‹ Earlier stays on the screen while new ones arrive (v0.7.6 beta) |
 | Nov 28 | Record each picture: a tick box on the Receive tab that records each picture by itself (kept 1 to 7 days, up to a size you set); Weak signals: choose how weak analog pixels are drawn (Shorter guessing, Own share or No smoothing) and redraw any of the last 5 analog pictures, with weak colour fading to grey instead of green; weak VIS codes read right (a Martin 1 was being read as Robot 36 or 72); the black-and-white modes B/W 8 and B/W 12; a picture whose sender's timing jumps during a fade stays one picture; test 21 (FM 6); the FM treble boost only in data mode; the same file received again counts as received; more detail in the log (v0.7.5 beta) |
 | Nov 23 | Analog pictures no longer streak on weak or fading signals (sharper and less speckled too); an analog picture whose sync pulses are lost keeps being drawn on its timing, as in MMSSTV, instead of stopping, and its start is checked against its first lines' syncs; the Receive tab decodes the kind of picture picked on the Send tab, so noise or the start of a digital transmission can't pass for an analog picture; FM 6 on the Send tab, for very clean signals; a Level check on the Send tab that finds the best transmit level for FM, with every listening RFpix showing which of six steps came through best (v0.7.4 beta) |

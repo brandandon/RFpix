@@ -7,7 +7,7 @@ This manual covers RFpix version 0.7.6 beta for Windows 10 and 11, the Mac (macO
 The manual has three parts:
 
 - **Part 1, Getting started:** what RFpix is, installing it, and setting it up.
-- **Part 2, Using it:** receiving, sending digital and analog pictures, templates, the Gallery, putting pictures on a website, and logging contacts.
+- **Part 2, Using it:** receiving, sending pictures in each of RFpix's four modes (Analog SSTV, DRM, RF-FM+ and RF-Hybrid), templates, the Gallery, putting pictures on a website, and logging contacts.
 - **Part 3, Reference:** every setting, tab by tab; what RFpix's messages mean; and a glossary.
 
 Words in **bold** are what you see on the screen: a page, tab, button or box.
@@ -16,16 +16,23 @@ Words in **bold** are what you see on the screen: a page, tab, button or box.
 
 ### 1. What RFpix is
 
-RFpix sends and receives pictures by radio in two ways: **digital** (HamDRM, the same as EasyPal and QSSTV's digital mode) and **analog SSTV** (the same as MMSSTV and QSSTV's analog modes). It listens for both at once, so you don't have to say which is coming. For FM radios (simplex or a repeater), RFpix also has a digital signal of its own, **RFpix FM**, about twice as fast as HamDRM; only RFpix stations receive it (section 5).
+RFpix sends and receives pictures by radio in four modes, picked with one choice shown on both the **Send** and **Receive** tabs (in this order):
 
-|  | Digital (HamDRM) | RFpix FM (digital) | Analog SSTV |
-| --- | --- | --- | --- |
-| For | HF (SSB) and FM | FM radios only: simplex or a repeater | HF (SSB) and FM |
-| Talks to | EasyPal, QSSTV (DRM), other RFpix stations | Other RFpix stations (0.7.1 or newer) only | MMSSTV, QSSTV, most SSTV programs and apps |
-| Sounds like | A steady hiss about 2.5 kHz wide | A steady hiss about 2.7 kHz wide | One warbling tone |
-| The picture | Any size; arrives as an exact copy of the file sent | Any size; arrives as an exact copy of the file sent | A fixed size for each mode; painted line by line |
-| When the signal is weak | Pieces go missing; RFpix can ask for just those pieces again | Its repair data makes up lost pieces; RFpix can ask for more | Noise shows as speckles and streaks |
-| Time on the air | You choose (RFpix fits the picture to it) | You choose; about twice as fast as HamDRM for the same signal | Set by the mode: 36 seconds to almost 5 minutes |
+- **Analog SSTV**, the same as MMSSTV and QSSTV's analog modes;
+- **DRM**, digital SSTV (HamDRM), the same as EasyPal and QSSTV's digital mode;
+- **RF-FM+**, RFpix's own digital signal for FM radios (simplex or a repeater), about twice as fast as DRM (called RFpix FM before 0.8.0);
+- **RF-Hybrid**, RFpix's own picture mode for HF, half digital and half analog: a weak or fading signal gives a grainier picture rather than none (new to RFpix in 0.8.0).
+
+RFpix listens for the mode picked, and only that one, so noise can't pass for another kind of picture.
+
+|  | Analog SSTV | DRM (HamDRM) | RF-FM+ | RF-Hybrid |
+| --- | --- | --- | --- | --- |
+| For | HF (SSB) and FM | HF (SSB) and FM | FM radios only: simplex or a repeater | HF (SSB) |
+| Talks to | MMSSTV, QSSTV, most SSTV programs and apps | EasyPal, QSSTV (DRM), other RFpix stations | Other RFpix stations (0.7.1 or newer) only | Other RFpix stations (0.8.0 or newer) only |
+| Sounds like | One warbling tone | A steady hiss about 2.5 kHz wide | A steady hiss about 2.7 kHz wide | A steady hiss about 2.4 kHz wide |
+| The picture | A fixed size for each mode; painted line by line | Any size; arrives as an exact copy of the file sent | Any size; arrives as an exact copy of the file sent | A fixed size for each speed; a grainy whole picture first, sharpening as it arrives |
+| When the signal is weak | Noise shows as speckles and streaks | Pieces go missing; RFpix can ask for just those pieces again | Its repair data makes up lost pieces; RFpix can ask for more | The picture comes out grainier, but whole |
+| Time on the air | Set by the mode: 9 seconds to almost 5 minutes | You choose (RFpix fits the picture to it) | You choose; about twice as fast as DRM for the same signal | Set by the speed: 20, 60 or 90 seconds |
 
 RFpix has four pages, chosen from the list on the left:
 
@@ -154,7 +161,7 @@ In Windows, open **Settings > Apps**, find **RFpix**, and choose **Uninstall**. 
 
 On a Mac the same folders are in **Documents/RFpix**, and the settings are in **~/Library/Application Support/RFpix/settings.json** (in Finder: **Go > Go to Folder**), with the log in the **Logs** folder beside it. On Linux they're in **Documents/RFpix** too, and the settings in **~/.config/RFpix/settings.json**, with the log in **~/.config/RFpix/Logs**.
 
-The Received and Sent folders can be moved somewhere else (a bigger drive, say) with **Change folder…** on the Gallery page (section 8).
+The Received and Sent folders can be moved somewhere else (a bigger drive, say) with **Change folder…** on the Gallery page (section 9).
 
 ### 3. First-time setup checklist
 
@@ -181,7 +188,7 @@ Work through these steps in order the first time you run RFpix. Everything is sa
 - [ ] **5. Pick the sound devices.** At the bottom of the **Radio** tab, under **Sound devices**, choose the radio's sound input and output. Radios usually show as *USB Audio CODEC*. Don't pick the computer's own speakers or microphone. Tip: rename the radio's devices in Windows' Sound settings (to *FT-991A*, say) to tell them apart.
 - [ ] **6. Calibrate the sound card.** Back on the **Misc** tab, first check Windows' clock is right (Windows **Settings > Time & language > Date & time > Sync now**). Then click **Measure (2 minutes)** under **Sound-card calibration**. The radio stays receiving; RFpix doesn't key it. This corrects for a sound card that runs a little fast or slow, which would otherwise slant analog pictures and upset digital ones.
 - [ ] **7. Receive something.** Open **TX/RX**, then the **Receive** tab, and click **Start listening**. The level bar should move with the band noise. While a picture is coming in, adjust the **Receive level** slider for the best image reception: yellow means too quiet for pictures to decode, and orange means too loud. See [Setting the receive level](#setting-the-receive-level). Tune to a frequency where pictures are being sent and wait: pictures appear on the right and are saved automatically.
-- [ ] **8. Send your first picture.** Open the **Send** tab and click **Open picture…** (or drag a picture onto the tab). Choose **Digital** or **Analog SSTV**, and set **Transmit time** or the analog mode (with Digital, the **Signal** list picks HamDRM or RFpix FM). Then click **Send**.
+- [ ] **8. Send your first picture.** Open the **Send** tab and click **Open picture…** (or drag a picture onto the tab). Pick the mode under **Send as**: **Analog SSTV**, **DRM**, **RF-FM+** or **RF-Hybrid**. Then set the analog mode, the **Transmit time** (DRM and RF-FM+) or the speed (RF-Hybrid), and click **Send**.
 - [ ] **9. Set the transmit level.** While sending, watch the radio's ALC meter and move the **Transmit level** slider until the ALC barely moves. The slider works during a transmission, and RFpix remembers where you leave it.
 
 ![Settings, Radio tab, set up for a Yaesu FT-991A, with the sound devices at the bottom](images/settings-radio.png)
@@ -198,7 +205,7 @@ When all nine boxes are ticked, RFpix is ready. Part 2 explains receiving and se
 
 ### 4. Receiving
 
-Open **TX/RX**, then the **Receive** tab, and click **Start listening**. RFpix listens for digital and analog pictures at the same time, and saves every picture it receives without being asked.
+Open **TX/RX**, then the **Receive** tab, and click **Start listening**. RFpix listens for the mode picked under **Listening for** (the same choice as **Send as** on the Send tab), and saves every picture it receives without being asked.
 
 ![The Receive tab while a digital picture arrives, with the boxes filled in](images/receive-tab.png)
 
@@ -214,9 +221,9 @@ Open **TX/RX**, then the **Receive** tab, and click **Start listening**. RFpix l
 | **Play recording…** | Plays a saved recording into RFpix instead of the radio, for testing or for recordings other stations send you. |
 | **Level** | How loud the radio's audio is, in dB. Yellow means too quiet for pictures to decode; orange means too loud. |
 | **Receive level** | Sets the radio's recording level: adjust it for the best image reception. See [Setting the receive level](#setting-the-receive-level). |
-| **Listening for** | The line under the level meter: what RFpix is decoding, which follows the Send tab (below). |
-| **Signal boxes** | Offset, Clock, Strength and Quality of a digital signal (below). |
-| **Settings boxes** | How a digital picture was sent: Mode, Bandwidth, QAM, Interleave, Protection, Reed-Solomon, and who it's From. |
+| **Listening for** | The mode RFpix decodes: **Analog SSTV**, **DRM**, **RF-FM+** or **RF-Hybrid**. The same choice as **Send as** on the Send tab: change it on either and both follow (below). |
+| **Signal boxes** | Offset, Clock, Strength and Quality of a DRM or RF-FM+ signal (below); for RF-Hybrid, its speed, how much has arrived, its Quality and who it's From. |
+| **Settings boxes** | How a DRM or RF-FM+ picture was sent: Mode, Bandwidth, QAM, Interleave, Protection, Reed-Solomon, and who it's From. |
 | **Waterfall** (left) | The sound the radio hears, as a picture that scrolls down. Each signal shows as a coloured trace. |
 | **Picture** (right) | The last picture received, with its name, who sent it, and where it was saved. **Double-click it** to show pictures in a window of their own (below). |
 | **Weak signals** | How analog pictures are drawn where the signal is weak: **Shorter guessing** (to start with), **Own share** or **No smoothing**. New pictures follow it, and changing it also redraws the analog picture shown. See [When an analog picture fades out](#when-an-analog-picture-fades-out). |
@@ -228,9 +235,9 @@ The boxes show the details of the picture arriving. When it ends, they keep show
 
 #### Recording each picture
 
-Tick **Record each picture** (under **Record** on the Receive tab) and RFpix records each picture by itself while it listens: each recording starts 10 seconds before the picture was found and stops 5 seconds after it ends (a fade that comes back within those 5 seconds stays in the same file). Only the kind of picture RFpix is listening for is recorded: analog SSTV, or HamDRM and RFpix FM when the Send tab is on Digital (RF-Hybrid too, in RFpix-Fast). Between pictures nothing is recorded.
+Tick **Record each picture** (under **Record** on the Receive tab) and RFpix records each picture by itself while it listens: each recording starts 10 seconds before the picture was found and stops 5 seconds after it ends (a fade that comes back within those 5 seconds stays in the same file). Only the mode RFpix is listening for is recorded (Analog SSTV, DRM, RF-FM+ or RF-Hybrid). Between pictures nothing is recorded.
 
-The recordings go to **Documents\RFpix\Recordings\Automatic**, named for when the picture started, what it was, and any callsign heard, such as *2026-11-28 1930 SSTV Martin 2.wav* or *2026-11-28 1945 RFpix FM N0CALL.wav*. Play one back with **Play recording…**: it decodes like the radio.
+The recordings go to **Documents\RFpix\Recordings\Automatic**, named for when the picture started, what it was, and any callsign heard, such as *2026-11-28 1930 SSTV Martin 2.wav* or *2026-12-05 1945 RF-FM+ N0CALL.wav* (*RFpix FM* in recordings made before 0.8.0). Play one back with **Play recording…**: it decodes like the radio.
 
 So they don't fill the disk, old ones are deleted. On **Settings > Misc**, under **Automatic recordings**, choose how many days to keep them (1 to 7) and the most space they may take, in MB (1000 MB at first). RFpix deletes those older than the days set, then the oldest until the rest fit. A recording takes about 6 MB a minute, so 1000 MB holds about 140 Martin 2 pictures. Recordings made with the **Record** button (in Documents\RFpix\Recordings) are never deleted.
 
@@ -248,7 +255,7 @@ The slider sets the radio's recording level on the computer itself (the same lev
 
 If the slider is already at the right-hand end and the bar is still yellow, turn up the radio's own USB audio output level, in its menu. If the slider is greyed out, the radio's sound input has no level control on this computer: use the radio's menu instead.
 
-#### The signal boxes (digital)
+#### The signal boxes (DRM and RF-FM+)
 
 | Box | Meaning |
 | --- | --- |
@@ -263,20 +270,24 @@ While an analog picture arrives, these are replaced by **Mode**, **Line \_\_\_ o
 
 The thin vertical lines on the waterfall show where a good signal should sit. Point at the waterfall to see the frequency, and what a mark is.
 
-There are two sets of marks, digital and analog. **They follow what's being received:** when RFpix starts they match the Send tab; when a picture of the other kind starts arriving, they switch to its marks, and they stay that way after it ends, until a picture of the other kind arrives. Changing the Send tab between Digital and Analog puts them back to match it.
+Each mode has its own marks (since 0.8.0; before, the digital marks showed for every digital signal, though only HamDRM has those tones). **They follow what's being received:** they match the mode picked, and if a picture of another mode arrives (a recording played in, say) they switch to its marks until the mode picked is changed.
 
-- **Digital:** three lines at 725, 1475 and 1850 Hz. Every HamDRM signal has a steady tone on each of them, so its three bright lines should sit on the marks.
-- **Analog:** **S** 1200 Hz (sync), **B** 1500 Hz (black), **V** 1900 Hz (the VIS start code) and **W** 2300 Hz (white). An analog picture is one tone sweeping between B and W, with a sync pulse at S at the start of every line.
+- **Analog SSTV:** **S** 1200 Hz (sync), **B** 1500 Hz (black), **V** 1900 Hz (the VIS start code) and **W** 2300 Hz (white). An analog picture is one tone sweeping between B and W, with a sync pulse at S at the start of every line.
+- **DRM:** three lines at 725, 1475 and 1850 Hz. Every HamDRM signal has a steady tone on each of them, so its three bright lines should sit on the marks.
+- **RF-FM+:** two dashed lines at the edges of its band, about 305 and 2977 Hz. The signal is an even block with no tone standing out, so the block should fill the space between them.
+- **RF-Hybrid:** three lines at 328, 1500 and 2672 Hz: the edges of its band and its middle, where it has a steady tone on every symbol. Its three thin lines should sit on the marks.
+
+On SSB, a signal sitting off its marks means the two stations are off frequency from each other (see Troubleshooting).
 
 #### What RFpix listens for
 
-RFpix decodes the kind of picture picked on the **Send tab**: with **Digital** picked, HamDRM and RFpix FM pictures; with **Analog SSTV**, analog pictures. The line under the level meter says which. To receive the other kind, pick it on the Send tab (a picture of the old kind that was arriving is finished and saved as far as it got).
+RFpix decodes one mode at a time: the one picked under **Listening for** on the Receive tab, which is the same choice as **Send as** on the Send tab (change it on either, and both follow; not while sending). With **DRM** picked it decodes HamDRM pictures; with **RF-FM+**, RF-FM+ pictures; with **Analog SSTV**, analog pictures; with **RF-Hybrid**, RF-Hybrid pictures. A picture of the old mode that was arriving when you change it is finished and saved as far as it got.
 
-Listening for one kind at a time keeps noise from passing for the other kind. On a busy or noisy frequency (an FM repeater between pictures, say) noise, or the first second of a digital transmission, could look like an analog picture's start code, and a "picture" of noise would take over the screen and the boxes. (Since 0.7.4 beta; before, RFpix decoded everything at once.)
+Listening for one mode at a time keeps noise from passing for another. On a busy or noisy frequency (an FM repeater between pictures, say) noise, or the first second of a digital transmission, could look like an analog picture's start code, and a "picture" of noise would take over the screen and the boxes. (Since 0.7.4 beta; before, RFpix decoded everything at once. Until 0.8.0, Digital decoded HamDRM and RFpix FM together.)
 
 #### Where pictures are saved
 
-Digital pictures go to **Documents\RFpix\Received\Digital** and analog pictures to **Documents\RFpix\Received\Analog**. Each file is named with the date, time and sender, for example *2026-10-22 2130 N0ABC tower.jpg*. (If you've moved your pictures with **Change folder…** on the Gallery page, they go to that folder's Received instead.) Every picture also appears in the **Gallery** (section 8), and can be copied to your website (section 9).
+DRM, RF-FM+ and RF-Hybrid pictures go to **Documents\RFpix\Received\Digital**, and analog pictures to **Documents\RFpix\Received\Analog**. Each file is named with the date, time and sender, for example *2026-10-22 2130 N0ABC tower.jpg*. (If you've moved your pictures with **Change folder…** on the Gallery page, they go to that folder's Received instead.) Every picture also appears in the **Gallery** (section 9), and can be copied to your website (section 10).
 
 #### Analog pictures that started before you were listening
 
@@ -311,7 +322,7 @@ Both go in the Gallery, and the first is among the last 5 pictures that **‹ Ea
 
 RFpix also checks each picture's start against its first few lines' sync pulses: in noise the start code can put it a little late, which used to make it lose the picture after 20 lines.
 
-When Receive is left running, many of these are only scraps: the end of a picture, or noise that looked like one. So a picture found without its VIS code is **saved to the Gallery only when at least half of it arrived**. One that isn't kept still shows on the Receive tab until the next picture, with a note under it such as *Not saved to the Gallery: only 30% received*. To keep more or fewer, change **Analog pictures without their VIS code** on **Settings > Misc** (25%, 50%, 75% or 100%, or untick it to keep none). Pictures that started with their VIS code are always saved, even if they were cut short. Whether these pictures go to your website is a separate setting, on the FTP server tab (section 9).
+When Receive is left running, many of these are only scraps: the end of a picture, or noise that looked like one. So a picture found without its VIS code is **saved to the Gallery only when at least half of it arrived**. One that isn't kept still shows on the Receive tab until the next picture, with a note under it such as *Not saved to the Gallery: only 30% received*. To keep more or fewer, change **Analog pictures without their VIS code** on **Settings > Misc** (25%, 50%, 75% or 100%, or untick it to keep none). Pictures that started with their VIS code are always saved, even if they were cut short. Whether these pictures go to your website is a separate setting, on the FTP server tab (section 10).
 
 #### Missing pieces (BSR)
 
@@ -327,8 +338,14 @@ When someone asks *you* for pieces of one of your pictures, a bar appears at the
 
 - The Missing pieces list says how many **more** pieces the picture needs ("needs 8 more pieces"), and the request asks for just that many. Any pieces will do.
 - The sender answers with **new repair pieces**. Each one fills a gap in anyone's copy, whichever pieces they missed.
-- **RFpix FM pictures** are marked "RFpix FM" in the list. Their request goes out in the FM signal itself (about 3 seconds, at its toughest speed), and the answer comes back in the FM signal at the picture's speed.
+- **RF-FM+ pictures** are marked "RF-FM+" in the list. Their request goes out in RF-FM+ itself (about 3 seconds, at its toughest speed), and the answer comes back in RF-FM+ at the picture's speed.
 - If several stations ask while the bar is showing, their requests combine into **one** answer, big enough for the station that needs the most. For example, three stations each missing about 20 different pieces are all completed by about 10 new pieces, instead of sending all 58 missed pieces again.
+
+#### RF-Hybrid pictures arriving
+
+With **RF-Hybrid** picked, the Receive tab says *Receiving RF-Hybrid* a few seconds into a transmission. Every part of an RF-Hybrid picture is spread over the whole transmission, so a **grainy whole picture appears once about a quarter has arrived**, and sharpens every few seconds until the end. The boxes show the speed, how much has **Arrived**, the **Quality** (about 0 dB gives a grainy picture, 20 dB a sharp one) and who it's **From**. At the end it's saved with the sender's callsign and the picture's name, in the received digital pictures.
+
+There's nothing to ask for again: a weak signal gives a grainier picture, not a picture with pieces missing. RF-Hybrid is found with the two radios up to about 400 Hz apart, but its quality is best when both are on the same frequency (its marks, above, show it).
 
 #### The picture in its own window
 
@@ -338,17 +355,17 @@ When someone asks *you* for pieces of one of your pictures, a bar appears at the
 - **The picture fills the window and keeps its shape:** make the window bigger and the picture grows with it.
 - There's only one viewer: double-clicking again brings it to the front.
 - It opens where you last left it, at the size you left it.
-- To zoom in, save a copy or send a picture back, use the **Gallery** (section 8), where double-clicking a picture opens it in your computer's own picture viewer.
+- To zoom in, save a copy or send a picture back, use the **Gallery** (section 9), where double-clicking a picture opens it in your computer's own picture viewer.
 
 #### The Receive tab in its own window
 
 Click **Pop out Receive** at the top right of the TX/RX page to move the Receive tab into a window of its own, so you can watch receiving while you send, or put it on a second monitor. Listening carries on. Close that window (or click **Bring Receive back**) to put it back.
 
-### 5. Sending digital pictures (HamDRM or RFpix FM)
+### 5. Sending DRM and RF-FM+ pictures
 
-On the **Send** tab, choose **Digital**, open a picture, pick how long it should take, and click **Send**. RFpix works out the size and quality that fit that time, and shows the picture exactly as it will go out.
+On the **Send** tab, choose **DRM** or **RF-FM+** under **Send as**, open a picture, pick how long it should take, and click **Send**. RFpix works out the size and quality that fit that time, and shows the picture exactly as it will go out.
 
-![The Send tab in Digital, with a picture open and the green time box](images/send-digital.png)
+![The Send tab in DRM, with a picture open and the green time box](images/send-digital.png)
 
 *A 2515 × 1778 photo fitted to 2:00 with the Net repeater profile: sent as 862 × 609 in AVIF, 28.6 kB, 1:59 on the air.*
 
@@ -384,24 +401,23 @@ RFpix's choice is usually right. To change it, move the **Size** slider (or clic
 
 #### The send settings
 
-These say how the picture is sent. Every station receives any of them automatically.
+These say how the picture is sent; only the ones for the mode picked show. Every station listening for that mode receives any of them automatically.
 
 | Setting | Choices | What it does |
 | --- | --- | --- |
-| **Signal** | HamDRM, RFpix FM | HamDRM is what EasyPal, QSSTV and RFpix all receive. RFpix FM is RFpix's own signal for FM radios (below); only RFpix 0.7.1 or newer receives it. |
-| **Speed** | FM 1 to FM 6 | RFpix FM only, in place of Mode, Bandwidth, QAM, Interleave and Protection (below). |
-| **Mode** | A, B, E | A carries the most data; B and E hold up better on fading paths, more slowly. |
-| **Bandwidth** | 2.2 kHz, 2.5 kHz | 2.5 kHz is faster; 2.2 kHz fits narrower radio filters. |
-| **QAM** | 4, 16, 64 | 64 is fastest but needs a strong, clean signal; 4 is slowest and toughest. |
-| **Interleave** | Long, Short | Long spreads the data over more time, riding out fades better. |
-| **Protection** | High, Low | High adds more error correction, at lower speed. |
+| **Speed** | FM 1 to FM 6 | RF-FM+ only, in place of Mode, Bandwidth, QAM, Interleave and Protection (below). |
+| **Mode** | A, B, E | DRM only. A carries the most data; B and E hold up better on fading paths, more slowly. |
+| **Bandwidth** | 2.2 kHz, 2.5 kHz | DRM only. 2.5 kHz is faster; 2.2 kHz fits narrower radio filters. |
+| **QAM** | 4, 16, 64 | DRM only. 64 is fastest but needs a strong, clean signal; 4 is slowest and toughest. |
+| **Interleave** | Long, Short | DRM only. Long spreads the data over more time, riding out fades better. |
+| **Protection** | High, Low | DRM only. High adds more error correction, at lower speed. |
 | **Repair data** | None, RS1 to RS4, Fountain 20%, 50%, 75% | Extra repair data across the whole picture, for weak paths. Reed-Solomon: RS1 rebuilds about an eighth missing, RS2 a quarter, RS3 over a third, RS4 half; it costs time. Fountain: RFpix's own repair code, which rebuilds missing pieces wherever the gaps fall and sends no repeats, so it's quicker. 20% is the quickest, 50% is for everyday use (as good as RS2 or better), 75% is for bad conditions. Only RFpix stations can receive Fountain pictures. |
 | **Repeater time-out** | None, 1:00 to 10:00 | The longest your repeater stays on the air for one transmission (often 3:00). RFpix won't send anything longer. None for simplex or HF. |
 | **Lead-in** | 0.3 to 1.5 s | Quiet after keying, before the picture starts, while a repeater opens. Raise it if the start of your pictures gets lost. |
 
-#### RFpix FM: RFpix's own signal for FM radios
+#### RF-FM+: RFpix's own signal for FM radios
 
-RFpix can send pictures with its own signal, made for FM radios (simplex or through a repeater), instead of HamDRM. Pick **RFpix FM** in the **Signal** list, then a **Speed**. For the same signal, it's about twice as fast as HamDRM's settings that come through it. Only stations running RFpix 0.7.1 or newer receive it (not EasyPal or QSSTV); they receive it automatically, alongside HamDRM, with **Digital** picked on their Send tab. It's for FM: on SSB, use HamDRM.
+RF-FM+ (called RFpix FM before 0.8.0) is RFpix's own signal, made for FM radios (simplex or through a repeater). Pick **RF-FM+** under **Send as**, then a **Speed**. For the same signal, it's about twice as fast as DRM's settings that come through it. Only stations running RFpix 0.7.1 or newer receive it (not EasyPal or QSSTV); since 0.8.0 they need **RF-FM+** picked (before, Digital received it alongside HamDRM). It's for FM: on SSB, use DRM or RF-Hybrid.
 
 | Speed | Picture data | What it's for |
 | --- | --- | --- |
@@ -416,16 +432,16 @@ RFpix can send pictures with its own signal, made for FM radios (simplex or thro
 - **Tested on the air** through the net's repeater (Nov 20, 2026): FM 2 and FM 3 came through reliably, and FM 4 too once the receiver was improved (checked on the recordings). FM 5 came through radio to radio on the first try. On Nov 23, FM 4 and FM 5 came through well, with the Quality box reading 24-29 dB.
 - **The transmit level matters more than with HamDRM.** The faster speeds come through weaker signals with the level a little hotter than you'd use for HamDRM. FM 5 needs it. The **Level check** (below) finds the best level.
 - **It goes out in frames of about 3 seconds.** A station that tunes in late, or loses the repeater for a few seconds, picks up at the next frame. The sender's callsign and the picture's name go out every few frames, so a late station still gets them.
-- **On the Receive tab,** while an RFpix FM signal arrives, the digital boxes show its speed (**Mode** reads FM 1 to FM 6, **QAM** the QAM in the middle of the band, **Protection** the error correction), the sender's callsign, and the **Quality** (green when it's enough for that speed). The line under the picture says how many of the pieces needed have arrived.
-- **Missing pieces work as for Fountain pictures** (section 4, Missing pieces): the request goes out in RFpix's FM signal itself, one frame of about 3 seconds, and the sender's RFpix answers with new repair pieces at the picture's own speed.
-- **It's documented publicly,** as the FCC asks of a new digital mode: the full technical description is in [RFPIX_FM_SPEC.md](RFPIX_FM_SPEC.md). Identify your station by voice or CW as usual: the callsign RFpix sends inside the signal is handy for the stations receiving, but it doesn't count as your identification.
+- **On the Receive tab,** while an RF-FM+ signal arrives, the digital boxes show its speed (**Mode** reads FM 1 to FM 6, **QAM** the QAM in the middle of the band, **Protection** the error correction), the sender's callsign, and the **Quality** (green when it's enough for that speed). The line under the picture says how many of the pieces needed have arrived.
+- **Missing pieces work as for Fountain pictures** (section 4, Missing pieces): the request goes out in RF-FM+ itself, one frame of about 3 seconds, and the sender's RFpix answers with new repair pieces at the picture's own speed.
+- **It's documented publicly,** as the FCC asks of a new digital mode: the full technical description is in [RFPIX_FM_SPEC.md](RFPIX_FM_SPEC.md) (written when it was called RFpix FM). Identify your station by voice or CW as usual: the callsign RFpix sends inside the signal is handy for the stations receiving, but it doesn't count as your identification.
 
-#### The level check: finding the best transmit level for FM
+#### The level check: finding the best transmit level for RF-FM+
 
 On FM, how well a digital picture arrives depends mostly on the sending station's **Transmit level** (how far it swings the radio's frequency). Too low, and FM's noise wins; too high, and your radio's limiter (and the repeater's) clips the signal. The receive level makes little difference, as long as the receiving sound card isn't overloaded. The level check finds the best transmit level in about 20 seconds (new in 0.7.4 beta).
 
-1. **On the Send tab** (Digital), click **Level check**. RFpix sends about 18 seconds of its FM signal in six steps, 3 dB apart: from 9 dB below your Transmit level to 6 dB above it (or up to 0 dB, if that's less). No picture is needed.
-2. **Every listening station** running RFpix 0.7.4 or newer, with Digital picked on its Send tab, sees each step arrive, then the result on its Receive tab, for example: *Level check: best at step 5 (+3 dB), quality 28 dB, enough for FM 6. Read out "step 5".* It also lists the quality at every step, and says if the sender could go louder or should turn down. The result goes in each station's log too.
+1. **On the Send tab**, with **RF-FM+** picked, click **Level check**. RFpix sends about 18 seconds of RF-FM+ in six steps, 3 dB apart: from 9 dB below your Transmit level to 6 dB above it (or up to 0 dB, if that's less). No picture is needed.
+2. **Every listening station** running RFpix 0.7.4 or newer, listening for RF-FM+ (with Digital picked, before 0.8.0), sees each step arrive, then the result on its Receive tab, for example: *Level check: best at step 5 (+3 dB), quality 28 dB, enough for FM 6. Read out "step 5".* It also lists the quality at every step, and says if the sender could go louder or should turn down. The result goes in each station's log too.
 3. **Each station reads out its best step** over the air.
 4. **On your Send tab**, the steps are listed with the levels they went out at. Pick the step and click **Use this level**: the Transmit level is set to it. If your own RFpix heard the check back (on a second radio, or the repeater's output), its own best step is shown and picked to start with.
 
@@ -433,7 +449,7 @@ On FM, how well a digital picture arrives depends mostly on the sending station'
 
 #### Profiles
 
-A profile is a saved set of send settings and transmit time. RFpix comes with **Net repeater (70 cm)**: Mode B, 2.5 kHz, 16-QAM, Long, High, no Reed-Solomon, 2:00, a 3:00 time-out and a 0.3 s lead-in. Every test came through on the net's 70 cm repeater with it.
+A profile is a saved set of send settings and transmit time, for DRM or for RF-FM+: the **Profile** list shows the ones for the mode picked. RFpix comes with **Net repeater (70 cm)**, for DRM: Mode B, 2.5 kHz, 16-QAM, Long, High, no Reed-Solomon, 2:00, a 3:00 time-out and a 0.3 s lead-in. Every test came through on the net's 70 cm repeater with it.
 
 - To use a profile, choose it from the **Profile** list.
 - To keep your own settings, set them up, click **Save as profile…**, type a name (such as *HF evening net*) and click **Save**.
@@ -458,13 +474,13 @@ The buttons under the time box send short extras on their own:
 | **WF TXT** | A short text of your own (up to 40 characters) written on everyone's waterfall. |
 | **WF PIC** | A small picture (a logo, say) drawn on everyone's waterfall, in shades of grey. |
 
-To write text on the waterfall before and after *every* picture ("CQ SSTV NET" and "73 de N0CALL", say), type it in **Settings > Misc > Waterfall text**. It's added to digital pictures only.
+To write text on the waterfall before and after *every* picture ("CQ SSTV NET" and "73 de N0CALL", say), type it in **Settings > Misc > Waterfall text**. It's added to DRM and RF-FM+ pictures only.
 
-To identify in CW after every digital picture, tick **Send my callsign in CW after the picture** (under **Transmit time**). Half a second after the picture (and its waterfall text) ends, RFpix sends your callsign in Morse code, at the same tone and speed as the **CW** button; the time box counts it. It's only for pictures sent from the Send tab (not the tests, or missing pieces sent again), and it's separate from the analog box of the same name (section 6). It starts unticked.
+To identify in CW after every DRM or RF-FM+ picture, tick **Send my callsign in CW after the picture** (under **Transmit time**). Half a second after the picture (and its waterfall text) ends, RFpix sends your callsign in Morse code, at the same tone and speed as the **CW** button; the time box counts it. It's only for pictures sent from the Send tab (not the tests, or missing pieces sent again), and it's separate from the analog and RF-Hybrid boxes of the same name (sections 6 and 7). It starts unticked.
 
 #### Overlay templates
 
-The **Template…** button above the pictures draws your callsign, a CQ card or a reply on the picture as it goes out. The **To**, **Name** and **RST** boxes beside it fill in the template's codes. See section 7.
+The **Template…** button above the pictures draws your callsign, a CQ card or a reply on the picture as it goes out. The **To**, **Name** and **RST** boxes beside it fill in the template's codes. See section 8.
 
 ### 6. Sending analog SSTV pictures
 
@@ -474,7 +490,7 @@ On the **Send** tab, choose **Analog SSTV**, open a picture, pick a **Mode**, an
 
 *The same photo in Scottie 2: filled to the mode's 320 × 256 frame, 1:13 on the air, inside the repeater's 3:00 time-out.*
 
-In analog, the digital-only parts of the tab are hidden (the send settings, Signal and Speed included, apart from Repeater time-out and Lead-in, profiles, transmit time, size, quality and format, and the ID, WF TXT and WF PIC buttons). They come back, as you left them, when you switch to **Digital**.
+In analog, only the analog parts of the tab show: the mode, how the picture is fitted, and the Repeater time-out and Lead-in. The rest (profiles, the DRM and RF-FM+ settings, transmit time, size, quality and format, and the ID, WF TXT and WF PIC buttons) come back, as you left them, when you switch to **DRM** or **RF-FM+**.
 
 #### The modes
 
@@ -519,9 +535,30 @@ RFpix sends an analog picture the way MMSSTV does:
 
 Tick **Send my callsign in CW after the picture** (under the mode list) to add your callsign in Morse code half a second later, at the same tone and speed as the CW button.
 
-Analog pictures go out without waterfall text. Overlay templates (section 7) work in analog too: they're drawn at the mode's size, so they stay sharp.
+Analog pictures go out without waterfall text. Overlay templates (section 8) work in analog too: they're drawn at the mode's size, so they stay sharp.
 
-### 7. Overlay templates
+### 7. Sending RF-Hybrid pictures
+
+RF-Hybrid is RFpix's own picture mode for HF (new in the public RFpix in 0.8.0; tested in RFpix-Fast from Nov 2026). It's half digital and half analog: the picture's outline (how strong each part of it is, its average colours, and who sent it) goes as tough, error-corrected digital data, and its detail as analog levels. So a weak or fading HF signal gives a **grainier picture rather than none**, the way analog SSTV does, but in a fraction of the time. Only RFpix 0.8.0 or newer receives it (not MMSSTV, EasyPal or QSSTV), listening with **RF-Hybrid** picked.
+
+On the **Send** tab, choose **RF-Hybrid** under **Send as**, pick a **Speed**, open a picture and click **Send**.
+
+| Speed | Picture size | Time on the air | The same size as |
+| --- | --- | --- | --- |
+| 320 × 240, 20 s | 320 × 240 | 0:20 | Robot 36 (0:37) |
+| 640 × 496, 60 s | 640 × 496 | 1:00 | PD 120 (2:08) |
+| 800 × 616, 90 s | 800 × 616 | 1:30 | PD 290 (4:50) |
+
+- **The picture is fitted to the speed's frame**, with **Fit the picture** (Fill the frame, or Whole picture), as for analog. Overlay templates (section 8) work too.
+- **Your callsign and the picture's name go with it**, in the digital part: the receiving station sees who sent it.
+- **Send my callsign in CW after the picture** is ticked to start with: half a second after the picture, your callsign in Morse code (750 Hz, 15 words per minute). That identifies your station in a way everyone can read.
+- **It's for HF,** so there's no repeater time-out or lead-in. Use your normal digital transmit level (as for DRM): the radio's ALC barely moving.
+- **On the FT-991A, send it in plain USB:** untick **Switch the FT-991A to data mode while transmitting** (Settings > Radio). On 10 m in Dec 2026 its DATA-USB sent only the lower half of RF-Hybrid's band; plain USB sent all of it (see Troubleshooting).
+- **Both stations on the same frequency** gives the best picture. RFpix finds RF-Hybrid with the radios up to about 400 Hz apart, but its three steady tones should sit on the waterfall's marks.
+- **Tested on the air:** 6 m, Dec 4, 2026, KD9DD and W9BED: every picture came through complete, at quality 7 to 10 dB.
+- **It's documented publicly,** as the FCC asks of a new digital mode: the full technical description is in [RF_HYBRID_SPEC.md](RF_HYBRID_SPEC.md), with a reference transmitter in Python.
+
+### 8. Overlay templates
 
 A template draws text, boxes, a logo or a border on your picture as it goes out: your callsign, a CQ card, or a reply with a signal report. Your original picture file is never changed. A template is measured as a share of the picture, so one template looks the same on a large digital picture and a small analog one.
 
@@ -580,7 +617,7 @@ In the editor:
 
 Templates are kept as files in **Documents\RFpix\Templates**, logos included, so you can copy them to another computer or share them with the net. **Open templates folder** in the template window opens it.
 
-### 8. The Gallery
+### 9. The Gallery
 
 The **Gallery** page shows every picture you've received and sent, newest first, grouped by day.
 
@@ -617,7 +654,7 @@ Click a picture to see it larger on the right, with what's known about it: who i
 - **Show in folder** opens its folder with the file selected.
 - **Delete** moves it to the Recycle Bin (the Trash on the Mac and Linux), after a second click to be sure.
 
-### 9. Putting pictures on your website
+### 10. Putting pictures on your website
 
 RFpix can keep your website showing the latest pictures you've received. It works in two steps, both on **Settings > FTP server**: RFpix saves a JPEG copy of each picture in a folder, and then uploads new pictures from that folder to your web server. It uploads them the same way as the SSTV Auto Uploader, so a website set up for that needs no change.
 
@@ -653,7 +690,7 @@ If the server can't be reached, RFpix tries again 30 seconds later. The **Upload
 - **Don't run two uploaders:** if you used the SSTV Auto Uploader before, close it, or point it at a different folder. Two programs renaming the same pictures would get in each other's way.
 - **Your website's page** just shows image1.jpg to image12.jpg (or however many you chose) from each server folder.
 
-### 10. Logging contacts
+### 11. Logging contacts
 
 When you've worked a station, click **Log QSO** at the top of the TX/RX page (beside **Pop out Receive**), the way you would in WSJT-X. A **Log QSO** window opens, already filled in:
 
@@ -680,9 +717,9 @@ In HRD Logbook, open **QSO Forwarding**. Under **UDP Receive**, tick the boxes, 
 
 Other logging programs that accept contacts from WSJT-X the same way (ADIF over UDP) work too: set **Settings > Logging** to the address and port they listen on.
 
-### 11. The Beta Testing page
+### 12. The Beta Testing page
 
-The **Beta Testing** page sends fourteen fixed test transmissions. Each sends its own picture with fixed settings, and the picture says what they are, so whoever receives it knows exactly what was sent and can report which tests came through. They're the quickest way to find which settings work on a path or a repeater.
+The **Beta Testing** page sends seventeen fixed test transmissions. Each sends its own picture with fixed settings, and the picture says what they are, so whoever receives it knows exactly what was sent and can report which tests came through. They're the quickest way to find which settings work on a path or a repeater.
 
 #### Sending a test
 
@@ -701,21 +738,24 @@ The **Beta Testing** page sends fourteen fixed test transmissions. Each sends it
 | 11 | Mode B, 2.5 kHz, 16-QAM, long, high, Fountain 20% | Test 2 with the fountain code: the quickest |
 | 12 | Mode B, 2.5 kHz, 16-QAM, long, high, Fountain 50% | The everyday fountain code: compare it with test 10 |
 | 13 | Mode B, 2.5 kHz, 16-QAM, long, high, Fountain 75% | The fountain code for bad conditions |
-| 14 | RFpix FM 2, Fountain 20% | RFpix FM: tough |
-| 15 | RFpix FM 3, Fountain 20% | RFpix FM: the usual speed, as tough as test 11 at twice the speed |
-| 16 | RFpix FM 4, Fountain 20% | RFpix FM: fast, needs a fair signal |
-| 17 | RFpix FM 5, Fountain 20% | RFpix FM: fast, strong signal, level a little hot |
-| 21 | RFpix FM 6, Fountain 20% | RFpix FM: the fastest, very clean signal only (Quality near 30 dB) |
+| 14 | RF-FM+ FM 2, Fountain 20% | RF-FM+: tough |
+| 15 | RF-FM+ FM 3, Fountain 20% | RF-FM+: the usual speed, as tough as test 11 at twice the speed |
+| 16 | RF-FM+ FM 4, Fountain 20% | RF-FM+: fast, needs a fair signal |
+| 17 | RF-FM+ FM 5, Fountain 20% | RF-FM+: fast, strong signal, level a little hot |
+| 18 | RF-Hybrid 320 × 240, 20 s | RF-Hybrid: the quickest |
+| 19 | RF-Hybrid 640 × 496, 60 s | RF-Hybrid: the everyday speed |
+| 20 | RF-Hybrid 800 × 616, 90 s | RF-Hybrid: the sharpest |
+| 21 | RF-FM+ FM 6, Fountain 20% | RF-FM+: the fastest, very clean signal only (Quality near 30 dB) |
 
-Tests 11 to 13 can only be received by RFpix, and tests 14 to 17 only by RFpix 0.7.1 or newer (they're for FM radios: simplex or a repeater). Tests 3, 7, 8 and 9 have been retired, and their numbers aren't used again.
+Tests 11 to 13 can only be received by RFpix, tests 14 to 17 and 21 only by RFpix 0.7.1 or newer (they're for FM radios: simplex or a repeater), and tests 18 to 20 only by RFpix 0.8.0 or newer (for HF). The receiving station must be listening for the test's mode: **DRM** for tests 1 to 13, **RF-FM+** for 14 to 17 and 21, **RF-Hybrid** for 18 to 20. Tests 3, 7, 8 and 9 have been retired, and their numbers aren't used again.
 
 #### Receiving a test
 
-Nothing to set up: just listen on the Receive tab. When a test ends, RFpix shows how it came through, for example **"Test 2 from N0CALL: perfect · quality 24 dB (needs about 11) · at 19:13"**, or how many of its pieces arrived. Every test received is added to **Documents\RFpix\Test results.csv**, which opens in Excel (**Open test results** on the Receive tab). Email that file to **kd9dd@qsl.net** so the tests' results can be compared.
+Listen on the Receive tab, with the test's mode picked. When a test ends, RFpix shows how it came through, for example **"Test 2 from N0CALL: perfect · quality 24 dB (needs about 11) · at 19:13"**, or how many of its pieces arrived. An RF-Hybrid test is scored against RFpix's own copy of its picture, for example **"Test 18 from N0CALL: picture, 20.1 dB PSNR (about P2), first shown at 36% · quality 7 dB"** (the P report is an estimate from the PSNR, made for photos: the tests' sharp bars and text score a little lower for the same look). Every test received is added to **Documents\RFpix\Test results.csv**, which opens in Excel (**Open test results** on the Receive tab). Email that file to **kd9dd@qsl.net** so the tests' results can be compared.
 
 ## Part 3: Reference
 
-### 12. Settings, tab by tab
+### 13. Settings, tab by tab
 
 The **Settings** page has four tabs: **Radio**, **Misc**, **Logging** and **FTP server**. Everything on the Radio, Misc and Logging tabs is saved as you change it; the FTP server tab has its own **Save** button.
 
@@ -752,7 +792,7 @@ The **Settings** page has four tabs: **Radio**, **Misc**, **Logging** and **FTP 
 
 #### Logging tab
 
-Section 10 explains logging contacts.
+Section 11 explains logging contacts.
 
 | Box | What it's for |
 | --- | --- |
@@ -762,7 +802,7 @@ Section 10 explains logging contacts.
 
 #### FTP server tab
 
-Section 9 explains setting it up and how the upload works. In short:
+Section 10 explains setting it up and how the upload works. In short:
 
 | Box | What it's for |
 | --- | --- |
@@ -780,7 +820,7 @@ Section 9 explains setting it up and how the upload works. In short:
 | **Save**, **Test the connection** | Save keeps the settings and starts (or stops) uploading. Test logs in and lists both server folders. |
 | **Upload log** | What happened to each picture, and any problem. |
 
-### 13. Troubleshooting
+### 14. Troubleshooting
 
 RFpix says what went wrong in plain words, in orange, near what you were doing. This section lists those messages and the most common problems, grouped by what you were trying to do.
 
@@ -808,7 +848,8 @@ When something goes wrong and you'd like help, open **Settings > Misc** and clic
 | A signal shows on the waterfall but nothing decodes | Check the radio is on USB (on HF) with a filter at least 2.5 kHz wide, and that the signal's three bright lines sit on the marks. If the **Quality** box is red, the signal is too weak for those settings; wait for the end and use **Ask for them (BSR)**. |
 | Your FM transmissions don't open the repeater when RFpix switches the radio to data mode, but do in plain FM | In data mode (DATA-FM, FM-D) the radio may not send the repeater's access tone (CTCSS): some radios keep the tone setting for each mode. Put the radio in data mode by hand and set the tone there, or untick **Switch to data mode while transmitting** (Settings > Radio) and send in plain FM, with the radio taking its sound from USB (on the FT-991A, menus 074 and 077 set to REAR and USB). Seen on N9UE's FT-991A, Nov 27, 2026. |
 | Pictures through an FM repeater lose pieces even with a strong signal | Two things to check. **The treble:** if the sending station's radio is in data mode, its sound goes out without FM's treble boost; RFpix 0.7.0 and later adds it (**In FM data mode, add the treble boost** on the Radio tab, on to start with), but other programs don't. **The repeater's tone:** many radios pass the repeater's sub-audible tone (CTCSS) out with the received sound. RFpix 0.7.0 and later finds that tone and removes it by itself, so nothing needs setting; older versions could lose many pieces to it. |
-| An analog picture stops partway, or a picture you expected isn't received at all | RFpix decodes only the kind picked on the Send tab (the line under the level meter says which): pick **Analog SSTV** there for analog pictures, **Digital** for HamDRM and RFpix FM. An analog picture whose signal faded keeps being drawn on its timing, and is kept as far as its signal could be heard. |
+| An analog picture stops partway, or a picture you expected isn't received at all | RFpix decodes only the mode picked under **Listening for** (the same choice as **Send as** on the Send tab): pick **Analog SSTV** for analog pictures, **DRM** for HamDRM, **RF-FM+** for RF-FM+ (RFpix FM), **RF-Hybrid** for RF-Hybrid. An analog picture whose signal faded keeps being drawn on its timing, and is kept as far as its signal could be heard. |
+| RF-Hybrid is found (*Receiving RF-Hybrid*), but no picture comes, or only a very grainy one | The signal is too weak, or part of it is missing. Its **Quality** box: about 0 dB gives a grainy picture, below that nothing. Check the sending station sends RF-Hybrid's whole band, 330 to 2670 Hz, on frequency (its three steady lines on the waterfall's marks): an FT-991A in DATA-USB may not (see Sending, below). Then more power or a better band opening helps. |
 | Analog pictures come out slanted | Check **Analog auto slant** is ticked on the Receive tab (under the picture): it straightens pictures from a sending station whose sound card is a little off. If it's unticked, or yours slant anyway, your own sound card's clock may be off: run **Sound-card calibration** on the Misc tab (section 3, step 6). |
 | *Couldn't add a test to the test log. Is the file open in Excel?* | Close Test results.csv in Excel; RFpix can't add to it while it's open. |
 | *No sound has come from the radio yet.* (after clicking Record) | Wait a moment after **Start listening**, then click **Record** again. |
@@ -864,7 +905,7 @@ When something goes wrong and you'd like help, open **Settings > Misc** and clic
 
 If something else goes wrong, click **Record** on the Receive tab before the next try: the recording (in Documents\RFpix\Recordings) shows exactly what your radio heard, and helps find the cause.
 
-### 14. Glossary and file locations
+### 15. Glossary and file locations
 
 #### Glossary
 
@@ -886,16 +927,19 @@ If something else goes wrong, click **Record** on the Receive tab before the nex
 | **FTP, FTPS, SFTP** | Ways of sending files to a web server: plain, with encryption, or over SSH. |
 | **Grid square (QTH)** | Your Maidenhead locator, such as AA00aa: a short code for where you are. |
 | **Hamlib** | The free radio-control library RFpix uses to talk to hundreds of radios. |
-| **HamDRM** | Digital SSTV: the picture sent as a file, error-corrected, over a 2.5 kHz signal. EasyPal and QSSTV use it. |
+| **DRM, HamDRM** | Digital SSTV: the picture sent as a file, error-corrected, over a 2.5 kHz signal. EasyPal and QSSTV use it. RFpix's **DRM** mode (called Digital before 0.8.0). |
 | **Interleave** | How the data is spread over time: Long rides out fades better than Short. |
 | **JPEG 2000** | The picture format EasyPal sends; sharper than JPEG at the same size. |
 | **Lead-in** | A short quiet after keying, before the picture, while a repeater opens. |
 | **Mode (digital)** | A, B or E: how the digital signal is built. B is the usual choice; E suits fast-changing paths. |
-| **Pilots** | Steady tones inside a HamDRM signal (at 725, 1475 and 1850 Hz) that receivers lock on to. |
-| **Profile** | A saved set of send settings and transmit time. |
+| **Pilots** | Known tones inside a digital signal that receivers lock on to: in HamDRM, steady tones at 725, 1475 and 1850 Hz; in RF-Hybrid, steady tones at 328, 1500 and 2672 Hz and others in turn. |
+| **Profile** | A saved set of send settings and transmit time, for DRM or RF-FM+. |
+| **PSNR** | Peak signal-to-noise ratio: how close a received picture is to the one sent, in dB; higher is better. RFpix shows it for RF-Hybrid tests, with an estimated P report. |
 | **Protection** | High or Low: how much error correction is added. |
 | **PTT** | Push to talk: keying the transmitter. |
 | **QAM** | 4, 16 or 64: how much data each part of the signal carries. Higher is faster but needs a cleaner signal. |
+| **RF-FM+** | RFpix's own digital signal for FM radios, about twice as fast as HamDRM (called RFpix FM before 0.8.0). Only RFpix receives it. |
+| **RF-Hybrid** | RFpix's own picture mode for HF, half digital and half analog: a weak signal gives a grainier picture rather than none. Only RFpix receives it. |
 | **Reed-Solomon (RS)** | Extra repair data across a whole picture, so missing pieces can be rebuilt without asking (RS1 to RS4). |
 | **rigctld, flrig** | Programs that control the radio and let others share it. |
 | **Sync pulse** | The short 1200 Hz tone at the start of each analog line, which keeps the picture straight. |

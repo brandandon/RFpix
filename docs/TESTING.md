@@ -1,7 +1,7 @@
 # Testing RFpix on the air
 
-Thanks for helping test RFpix (now in beta), a HamDRM (digital SSTV) program for Windows, the Mac and Linux by KD9DD.
-RFpix has fourteen built-in **test transmissions**: fixed pictures sent with fixed settings,
+Thanks for helping test RFpix (now in beta), an SSTV program (analog SSTV, DRM, and RFpix's own RF-FM+ and RF-Hybrid) for Windows, the Mac and Linux by KD9DD.
+RFpix has seventeen built-in **test transmissions**: fixed pictures sent with fixed settings,
 and each picture says what its settings are. When you receive one, RFpix checks it against
 its own copy of the original and writes down how it came through.
 
@@ -20,6 +20,36 @@ signed. Click **More info**, then **Run anyway**.
 
 Your settings live in %AppData%\RFpix, and your received pictures, recordings and test results
 in Documents\RFpix. Uninstalling asks whether to remove the settings, and never removes your files.
+
+## Four modes, RF-Hybrid, and the new names (new in v0.8.0 beta)
+
+- **Four mode choices: Analog SSTV · DRM · RF-FM+ · RF-Hybrid**, on both the Send tab (*Send as*) and the
+  Receive tab (*Listening for*), kept in step: change it on either and both follow. **Digital is now DRM**
+  (HamDRM), and **RFpix FM is now RF-FM+**, its own choice (it was in Digital's Signal list). The signals on the
+  air haven't changed: older RFpix still receives them, under the old names.
+- **Receive decodes only the mode picked:** with DRM, only HamDRM; with RF-FM+, only RF-FM+ (before, Digital
+  decoded both). **For a test, the receiving station picks the test's mode:** DRM for tests 1-13, RF-FM+ for
+  14-17 and 21, RF-Hybrid for 18-20.
+- **Each page shows only its mode's options:** please check each mode on the Send tab (the Level check with
+  RF-FM+ only; the profiles for DRM or RF-FM+) and that your settings came across from 0.7.6.
+- **Waterfall marks for each mode:** DRM's three lines (725, 1475, 1850 Hz); RF-FM+'s band edges (dashed, about
+  305 and 2977 Hz); RF-Hybrid's three steady tones (328, 1500, 2672 Hz); analog's S, B, V, W.
+- **RF-Hybrid**, RFpix's picture mode for HF, is new to the public RFpix (tested in RFpix-Fast since Nov 2026):
+
+  RF-Hybrid sends the picture's outline as tough digital data and its detail as analog, so a weak or fading HF
+  signal gives a grainier picture rather than none. **Both stations** need RFpix 0.8.0 or newer with **RF-Hybrid**
+  picked. **Sending:** pick a speed (320 × 240 in 20 s, 640 × 496 in 60 s, or 800 × 616 in 90 s), open a picture
+  and click **Send**; the picture is fitted to the speed's frame (Fill or Whole, as for analog), your callsign and
+  the picture's name go with it, and **Send my callsign in CW after the picture** is ticked to start with. It's
+  for HF: no repeater time-out or lead-in; use your normal digital transmit level on SSB. **On the FT-991A, send
+  in plain USB** (untick its data-mode box on Settings > Radio): its DATA-USB cut RF-Hybrid's band in half on
+  10 m. **Receiving:** *Receiving RF-Hybrid* a few seconds in; a grainy whole picture appears once about a
+  quarter has arrived, and sharpens until the end. **Tests 18, 19 and 20** send it at each speed with a fixed
+  picture; the receiving station scores it (PSNR, about P…) and logs it like the other tests.
+
+  **Please note for each RF-Hybrid picture:** the speed, the band and time, the S-meter and any fading or flutter,
+  the Quality box, how far in the picture first appeared, and how it looked at the end (a P report is fine).
+  Recordings (Record each picture) of weak or fading ones are especially useful.
 
 ## Two stations at once, and an earlier picture stays on the screen (new in v0.7.6 beta)
 
