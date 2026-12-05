@@ -846,6 +846,8 @@ Section 10 explains setting it up and how the upload works. In short:
 
 RFpix says what went wrong in plain words, in orange, near what you were doing. This section lists those messages and the most common problems, grouped by what you were trying to do.
 
+![The Help page: RFpix's version, Check for new versions now, and the log buttons](images/help-page.png)
+
 **The Help page** (in the list on the left, since 0.8.1) has this Troubleshooting section too, taken from the copy of this manual that comes with RFpix, so it's there without the internet. It also has RFpix's version with **Check for new versions now**, the log buttons (below), **Your files** (where RFpix keeps pictures, recordings, test results, logs and settings, each with an **Open** button), and **The user manual (online)**, which opens the whole manual in your web browser. A link in the Troubleshooting section opens that part of the manual online.
 
 #### Getting help: the log
