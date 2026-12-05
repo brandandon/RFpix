@@ -89,6 +89,29 @@ public class FmSpecTests
     }
 
     [Fact]
+    public void The_published_level_check_frame_matches()
+    {
+        // The spec's sections 8.5 and 11.4: step 5 (shown as "step 6") at +3 dB.
+        var step = new FmLevelStep(5, 3);
+        Assert.Equal(4019, FmLevelCheck.Header(step));
+        Assert.Equal(step, FmLevelCheck.FromHeader(4019));
+        var sent = FmLevelCheck.Sent(4019);
+        var data = FmSignalLayout.DataCarriers;
+        for (int t = 0; t < data.Length; t++)
+        {
+            int bit = t < 96 ? (4019 >> (11 - t % 12)) & 1 : 0;
+            Assert.Equal(bit == 0 ? 1.0 : -1.0, sent[2][data[t]].Real, 9);
+        }
+        Assert.Equal(new[] { 14, 15, 16 }, data[..3]);
+        var expected = new[] { new Complex(3, 1), new Complex(-3, 3), new Complex(-3, -5) };
+        for (int t = 0; t < 3; t++)
+        {
+            Assert.Equal(expected[t].Real / Math.Sqrt(42), sent[3][data[t]].Real, 9);
+            Assert.Equal(expected[t].Imaginary / Math.Sqrt(42), sent[3][data[t]].Imaginary, 9);
+        }
+    }
+
+    [Fact]
     public void The_published_speeds_match()
     {
         // The spec's section 6: id, mid bits, edge bits, data bits a block, bits a symbol, blocks a frame, piece bytes.
