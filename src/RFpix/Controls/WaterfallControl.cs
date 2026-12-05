@@ -153,7 +153,7 @@ public sealed class WaterfallControl : Control
         }
         else
         {
-            var (marks, pen) = _marks switch
+            var (marks, markPen) = _marks switch
             {
                 PictureMode.Fm => (FmMarks, FmPen),
                 PictureMode.Hybrid => (HybridMarks, HybridPen),
@@ -162,7 +162,7 @@ public sealed class WaterfallControl : Control
             foreach (double hz in marks)
             {
                 double x = Math.Round(hz / DisplayMaxFrequency * Bounds.Width) + 0.5;   // on a whole pixel: crisp
-                context.DrawLine(pen, new Point(x, picture.Top), new Point(x, picture.Bottom));
+                context.DrawLine(markPen, new Point(x, picture.Top), new Point(x, picture.Bottom));
             }
         }
 
