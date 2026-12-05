@@ -72,7 +72,7 @@ public partial class ReceivePage : UserControl, IDisposable
     private BoxesShow _boxes;
     private (string Folder, GalleryEntry Entry, DateTime Saved)? _lastAnalog;   // for the FSK ID that follows
     private string _analogCaption = "";
-    private readonly WaterfallMarks _marks = new(AppSettings.Current.SendAnalog);   // analog or HamDRM marks
+    private readonly WaterfallMarks _marks = new(AppSettings.Current.Mode);   // each kind of picture's own marks
     private (string Note, DateTime At)? _unkeptAnalog;   // a picture shown but not kept in the Gallery, for its FSK ID
     private readonly IAudioOutput _output = AudioSystem.CreateOutput();   // for BSR requests
     private CancellationTokenSource? _asking;          // a BSR request going out
@@ -542,8 +542,10 @@ public partial class ReceivePage : UserControl, IDisposable
         Show(AnalogBoxes, analog);
         Show(HybridBoxes, _boxes == BoxesShow.Hybrid);
         // The marks follow the kind last received (a HamDRM transmission counts once its FAC, the
-        // settings it sends, has been read, so noise doesn't switch them), or Send when it changes.
-        Waterfall.Analog = _marks.Update(AppSettings.Current.SendAnalog, analogNow, heardNow is { Fac: not null } || fm is not null);
+        // settings it sends, has been read, so noise doesn't switch them), or the choice when it changes.
+        PictureMode? arriving = analogNow ? PictureMode.Analog : hybridNow is not null ? PictureMode.Hybrid
+                              : fm is not null ? PictureMode.Fm : heardNow is { Fac: not null } ? PictureMode.Drm : null;
+        Waterfall.Marks = _marks.Update(AppSettings.Current.Mode, arriving);
         if (_boxes == BoxesShow.Hybrid)
         {
             ShowHybridBoxes(hybridNow);   // ReceivePage.Hybrid.cs

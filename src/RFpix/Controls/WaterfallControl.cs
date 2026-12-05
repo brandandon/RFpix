@@ -7,7 +7,9 @@
 // key frequencies: 725, 1475 and 1850 Hz, where every HamDRM signal (any mode) has a
 // steady tone, its "frequency pilots". Those show as three bright lines in the signal;
 // when they sit on the marks, the signal is where RFpix expects it.
-// For analog SSTV (Analog = true) the marks move to SSTV's own tones, as MMSSTV shows them:
+// Each kind of picture has its own marks (Marks, Dan, Dec 4, 2026; see Receive/WaterfallMarks.cs): RF-FM+ the edges
+// of its band, RF-Hybrid its three steady pilot tones (edges and middle).
+// For analog SSTV the marks move to SSTV's own tones, as MMSSTV shows them:
 // 1200 Hz (sync), 1500 Hz (black), 1900 Hz (the VIS leader) and 2300 Hz (white), each with a
 // letter at the top. An SSTV picture is one tone sweeping between black and white, with the
 // sync pulse at the start of every line.
@@ -15,6 +17,8 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using Avalonia;
+using RFpix.Receive;
+using RFpix.Settings;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -41,29 +45,41 @@ public sealed class WaterfallControl : Control
     public static readonly (double Hz, string Letter, string Name)[] AnalogMarks =
         { (1200, "S", "sync"), (1500, "B", "black"), (1900, "V", "VIS leader"), (2300, "W", "white") };
 
+    /// <summary>RF-FM+'s band edges, and RF-Hybrid's three steady pilot tones (WaterfallMarks).</summary>
+    public static double[] FmMarks => WaterfallMarks.FmEdges;
+    public static double[] HybridMarks => WaterfallMarks.HybridPilots;
+
     private static readonly IPen KeyPen = new Pen(new SolidColorBrush(Color.FromArgb(150, 255, 211, 77)), 1);
+    private static readonly IPen FmPen = new Pen(new SolidColorBrush(Color.FromArgb(170, 255, 120, 220)), 1, new DashStyle(new double[] { 4, 3 }, 0));
+    private static readonly IPen HybridPen = new Pen(new SolidColorBrush(Color.FromArgb(160, 90, 200, 255)), 1);
     private static readonly IBrush AnalogBrush = new SolidColorBrush(Color.FromArgb(190, 120, 255, 140));
     private static readonly IPen AnalogPen = new Pen(new SolidColorBrush(Color.FromArgb(150, 120, 255, 140)), 1, new DashStyle(new double[] { 3, 2 }, 0));
 
-    private bool _analog;
+    private PictureMode _marks = PictureMode.Drm;
 
-    /// <summary>Marks for analog SSTV (true) or HamDRM (false).</summary>
-    public bool Analog
+    /// <summary>Which kind of picture's marks show.</summary>
+    public PictureMode Marks
     {
-        get => _analog;
+        get => _marks;
         set
         {
-            if (_analog == value) return;
-            _analog = value;
+            if (_marks == value) return;
+            _marks = value;
             InvalidateVisual();
         }
     }
 
-    /// <summary>What a frequency near one of the marks is ("sync", "pilot"), or null.</summary>
+    /// <summary>What a frequency near one of the marks is ("sync", "HamDRM pilot"...), or null.</summary>
     public string? MarkName(double hz, double within)
     {
-        if (_analog) return AnalogMarks.Where(m => Math.Abs(m.Hz - hz) <= within).Select(m => m.Name).FirstOrDefault();
-        return KeyFrequencies.Any(f => Math.Abs(f - hz) <= within) ? "HamDRM pilot" : null;
+        bool near(double[] marks) => marks.Any(f => Math.Abs(f - hz) <= within);
+        return _marks switch
+        {
+            PictureMode.Analog => AnalogMarks.Where(m => Math.Abs(m.Hz - hz) <= within).Select(m => m.Name).FirstOrDefault(),
+            PictureMode.Fm => near(FmMarks) ? "RF-FM+ band edge" : null,
+            PictureMode.Hybrid => near(HybridMarks) ? "RF-Hybrid pilot" : null,
+            _ => near(KeyFrequencies) ? "HamDRM pilot" : null,
+        };
     }
 
     /// <summary>The frequency at the right-hand edge, in Hz (set from the incoming lines).</summary>
@@ -125,7 +141,7 @@ public sealed class WaterfallControl : Control
         }
 
         // The key frequency marks, top to bottom of the picture.
-        if (_analog)
+        if (_marks == PictureMode.Analog)
         {
             foreach (var (hz, letter, _) in AnalogMarks)
             {
@@ -137,10 +153,16 @@ public sealed class WaterfallControl : Control
         }
         else
         {
-            foreach (double hz in KeyFrequencies)
+            var (marks, pen) = _marks switch
+            {
+                PictureMode.Fm => (FmMarks, FmPen),
+                PictureMode.Hybrid => (HybridMarks, HybridPen),
+                _ => (KeyFrequencies, KeyPen),
+            };
+            foreach (double hz in marks)
             {
                 double x = Math.Round(hz / DisplayMaxFrequency * Bounds.Width) + 0.5;   // on a whole pixel: crisp
-                context.DrawLine(KeyPen, new Point(x, picture.Top), new Point(x, picture.Bottom));
+                context.DrawLine(pen, new Point(x, picture.Top), new Point(x, picture.Bottom));
             }
         }
 
