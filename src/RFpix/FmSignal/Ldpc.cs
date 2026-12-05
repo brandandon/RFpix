@@ -129,7 +129,11 @@ public sealed class Ldpc
 
     /// <summary>Decodes a block from soft guesses: for each bit, positive means probably 0 and negative
     /// probably 1, larger for surer. Returns the data bits, or null if it couldn't make every check work.</summary>
-    public byte[]? Decode(ReadOnlySpan<double> soft, int maxRounds = 60)
+    public byte[]? Decode(ReadOnlySpan<double> soft, int maxRounds = 60) => Decode(soft, Span<double>.Empty, maxRounds);
+
+    /// <summary>As Decode, also giving each bit's final belief in <paramref name="beliefs"/> (when it's the block's
+    /// length), whether or not the block came through: positive probably 0, negative probably 1, larger for surer.</summary>
+    public byte[]? Decode(ReadOnlySpan<double> soft, Span<double> beliefs, int maxRounds = 60)
     {
         if (soft.Length != Length) throw new ArgumentException($"Expected {Length} values.", nameof(soft));
         int edges = _edgeBit.Length;
@@ -164,8 +168,13 @@ public sealed class Ldpc
                 }
             }
             for (int i = 0; i < Length; i++) hard[i] = total[i] < 0 ? (byte)1 : (byte)0;
-            if (Passes(hard)) return hard[..DataBits];
+            if (Passes(hard))
+            {
+                if (beliefs.Length == Length) total.CopyTo(beliefs);
+                return hard[..DataBits];
+            }
         }
+        if (beliefs.Length == Length) total.CopyTo(beliefs);
         return null;
     }
 }

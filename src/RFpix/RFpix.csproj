@@ -75,6 +75,7 @@
     <AvaloniaResource Include="Assets\**" Exclude="Assets\TestPictures\**" />
     <!-- The test transmissions' pictures, read with GetManifestResourceStream. -->
     <EmbeddedResource Include="Assets\TestPictures\*.jpg" LogicalName="RFpix.TestPictures.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\TestPictures\*.png" LogicalName="RFpix.TestPictures.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

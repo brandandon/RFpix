@@ -114,6 +114,7 @@ public partial class ReceivePage : UserControl, IDisposable
             // too: show any picture still waiting.
             _receiver.EndOfAudio();
             _fm.EndOfAudio();
+            _hybrid.EndOfAudio();
             _sstv.End();
             Dispatcher.UIThread.Post(() =>
             {
@@ -141,8 +142,6 @@ public partial class ReceivePage : UserControl, IDisposable
             Dispatcher.UIThread.Post(() => { ShowReceivedFile(received, file.Callsign, quality); ShowIncomplete(); });
         };
         WireLevelCheck();   // RFpix FM's level check (ReceivePage.LevelCheck.cs)
-        SetUpAutoRecord();   // "Record each picture" (ReceivePage.AutoRecord.cs)
-        SetUpWeakSignals();   // "Weak signals" and the recent analog pictures (ReceivePage.WeakSignals.cs)
         _fm.RequestHeard += request =>
         {
             AppLog.Info("Receive", $"RFpix FM signal: {(request.Callsign.Length > 0 ? request.Callsign : "a station")} asked for " +
@@ -157,6 +156,9 @@ public partial class ReceivePage : UserControl, IDisposable
         _sstv.Faded += lines => Dispatcher.UIThread.Post(() => ShowAnalogFaded(lines));
         _sstv.Resumed += line => Dispatcher.UIThread.Post(() => ShowAnalogResumed(line));
         _sstv.IdReceived += call => Dispatcher.UIThread.Post(() => ShowAnalogId(call));
+        WireHybrid();   // RF-Hybrid (ReceivePage.Hybrid.cs)
+        SetUpAutoRecord();   // "Record each picture" (ReceivePage.AutoRecord.cs)
+        SetUpWeakSignals();   // "Weak signals" and the recent analog pictures (ReceivePage.WeakSignals.cs)
 
         // When a transmission ends: if it was one of RFpix's test transmissions, say how it
         // came through and add it to the test log.
@@ -388,6 +390,7 @@ public partial class ReceivePage : UserControl, IDisposable
         {
             _receiver.Reset();
             _fm.Reset();
+            _hybrid.Reset();
             _sstv.End();
             Dispatcher.UIThread.Post(ShowIncomplete);
         });
@@ -440,17 +443,18 @@ public partial class ReceivePage : UserControl, IDisposable
         // Feed the same audio to the waterfall's spectrum analyzer...
         _analyzer.AddSamples(e.Samples, e.Count, e.SampleRate);
         // ...and to the receivers for what the Send tab is set to (ReceivePage.Listen.cs): HamDRM and RFpix FM,
-        // or analog SSTV.
+        // analog SSTV, or RF-Hybrid.
         var listen = ListenNow();
         if (listen == ListenFor.Digital)
         {
             _receiver.AddSamples(e.Samples, e.Count, e.SampleRate);
             _fm.AddSamples(e.Samples, e.Count, e.SampleRate);
         }
-        // While a digital transmission arrives (HamDRM with its settings read, or RFpix's FM signal), and for
-        // 10 seconds after, no new analog picture starts: its sound can briefly look like one.
+        if (listen == ListenFor.Hybrid) _hybrid.AddSamples(e.Samples, e.Count, e.SampleRate);
+        // While a digital transmission arrives (HamDRM with its settings read, RFpix's FM signal or RF-Hybrid),
+        // and for 10 seconds after, no new analog picture starts: its sound can briefly look like one.
         _samplesHeard += e.Count;
-        if (_receiver.Heard is { Fac: not null } || _fm.Heard is not null) _lastDigitalAt = _samplesHeard;
+        if (_receiver.Heard is { Fac: not null } || _fm.Heard is not null || _hybrid.Heard is not null) _lastDigitalAt = _samplesHeard;
         _sstv.HoldNewPictures = _samplesHeard - _lastDigitalAt < DigitalHoldSeconds * (long)e.SampleRate;
         _sstv.AutoSlant = AppSettings.Current.AutoSlant;
         _sstv.Drawing = AppSettings.Current.AnalogDrawing;
@@ -532,15 +536,22 @@ public partial class ReceivePage : UserControl, IDisposable
         // next one starts: an analog picture's boxes, or the digital ones. (The digital signal
         // readings, Offset to Quality, are live: they empty when the signal goes.)
         bool analogNow = _sstv.Receiving is not null;   // arriving, or waiting for its signal to come back
-        var heardNow = analogNow ? null : _receiver.Heard;
-        var fm = analogNow ? null : _fm.Heard;
-        _boxes = fm is not null ? BoxesShow.Digital : ReceiveBoxes.Next(_boxes, analogNow, heardNow);
+        var hybridNow = analogNow ? null : _hybrid.Heard;
+        var heardNow = analogNow || hybridNow is not null ? null : _receiver.Heard;
+        var fm = analogNow || hybridNow is not null ? null : _fm.Heard;
+        _boxes = hybridNow is not null ? BoxesShow.Hybrid : fm is not null ? BoxesShow.Digital : ReceiveBoxes.Next(_boxes, analogNow, heardNow);
         bool analog = _boxes == BoxesShow.Analog;
         Show(DigitalBoxes, _boxes == BoxesShow.Digital);
         Show(AnalogBoxes, analog);
+        Show(HybridBoxes, _boxes == BoxesShow.Hybrid);
         // The marks follow the kind last received (a HamDRM transmission counts once its FAC, the
         // settings it sends, has been read, so noise doesn't switch them), or Send when it changes.
         Waterfall.Analog = _marks.Update(AppSettings.Current.SendAnalog, analogNow, heardNow is { Fac: not null } || fm is not null);
+        if (_boxes == BoxesShow.Hybrid)
+        {
+            ShowHybridBoxes(hybridNow);   // ReceivePage.Hybrid.cs
+            return;
+        }
         if (analog)
         {
             AnalogMode.Text = _analogMode?.Name ?? Empty;

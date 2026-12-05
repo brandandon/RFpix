@@ -71,6 +71,12 @@ public sealed class AppSettings
     /// <summary>Digital (HamDRM or RFpix FM), Send tab pictures only: send your callsign in CW after the
     /// picture (and its waterfall text), half a second later. Its own setting, unticked to start with.</summary>
     public bool DigitalCw { get; set; }
+    /// <summary>The Send tab: RF-Hybrid, RFpix's HF picture mode (instead of Digital or Analog SSTV), its speed
+    /// (HybridMode.Id), and whether to send the callsign in CW after the picture: its own setting, ticked to
+    /// start with (a new mode on HF). The picture is fitted as for analog (AnalogWhole).</summary>
+    public bool SendHybrid { get; set; }
+    public int HybridSpeed { get; set; } = 2;
+    public bool HybridCw { get; set; } = true;
 
     /// <summary>When RFpix starts, ask GitHub whether there's a newer version.</summary>
     public bool CheckForUpdates { get; set; } = true;

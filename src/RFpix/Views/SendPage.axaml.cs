@@ -34,6 +34,7 @@ using RFpix.Analog;
 using RFpix.Audio;
 using RFpix.Gallery;
 using RFpix.HamDrm;
+using RFpix.Hybrid;
 using RFpix.Imaging;
 using RFpix.Radio;
 using RFpix.Send;
@@ -80,7 +81,8 @@ public partial class SendPage : UserControl, IDisposable
     private CancellationTokenSource? _sending;   // set while sending; cancelling it = Stop
     private bool _updating;                      // true while code (not the operator) sets the controls
     private double _gain;                        // the level slider as a multiplier, read as it plays
-    private bool _analog;                        // sending analog SSTV, not HamDRM
+    private bool _analog;                        // sending analog SSTV or RF-Hybrid (a fixed frame), not HamDRM
+    private bool _hybrid;                        // sending RF-Hybrid (SendPage.Hybrid.cs)
     private DecodedPicture? _analogPicture;      // the picture fitted to the analog mode's frame
     private OverlayTemplate? _template;          // drawn on the picture as it goes out (null: none)
     private List<GalleryEntry> _receivedChoices = new();   // for a template's received-picture box, newest first
@@ -124,8 +126,12 @@ public partial class SendPage : UserControl, IDisposable
         (settings.AnalogWhole ? WholeButton : FillButton).IsChecked = true;
         AnalogCwBox.IsChecked = settings.AnalogCw;
         DigitalCwBox.IsChecked = settings.DigitalCw;
-        _analog = settings.SendAnalog;
-        (_analog ? AnalogButton : DigitalButton).IsChecked = true;
+        HybridSpeedBox.ItemsSource = HybridMode.Speeds.Select(m => $"{m.Name.Split(',')[0]}  ({Clock((int)Math.Ceiling(HybridPicture.Length(m) / (double)HybridPicture.Rate))})").ToList();
+        HybridSpeedBox.SelectedIndex = Math.Max(0, HybridMode.Speeds.ToList().FindIndex(m => m.Id == settings.HybridSpeed));
+        HybridCwBox.IsChecked = settings.HybridCw;
+        _hybrid = settings.SendHybrid;
+        _analog = settings.SendAnalog || _hybrid;
+        (_hybrid ? HybridButton : _analog ? AnalogButton : DigitalButton).IsChecked = true;
         ShowSendAs();
         _updating = false;
         // Each radio button reports being switched on and off; only the one switched on counts
@@ -142,6 +148,9 @@ public partial class SendPage : UserControl, IDisposable
         _fieldsTimer.Tick += (_, _) => { _fieldsTimer.Stop(); OnFieldsChanged(); };
         DigitalButton.IsCheckedChanged += (_, _) => { if (DigitalButton.IsChecked == true) OnSendAsChanged(analog: false); };
         AnalogButton.IsCheckedChanged += (_, _) => { if (AnalogButton.IsChecked == true) OnSendAsChanged(analog: true); };
+        HybridButton.IsCheckedChanged += (_, _) => { if (HybridButton.IsChecked == true) OnSendAsChanged(analog: false, hybrid: true); };
+        HybridSpeedBox.SelectionChanged += (_, _) => OnHybridChanged();
+        HybridCwBox.IsCheckedChanged += (_, _) => OnHybridChanged();
         AnalogModeBox.SelectionChanged += (_, _) => OnAnalogChanged();
         // Fill and Whole: each acts only when it's the one switched on (as for Digital and Analog).
         FillButton.IsCheckedChanged += (_, _) => { if (FillButton.IsChecked == true) OnAnalogChanged(); };
@@ -596,6 +605,11 @@ public partial class SendPage : UserControl, IDisposable
             ShowStatus("Stopping…", problem: false);
             return;
         }
+        if (_hybrid)
+        {
+            SendHybrid();
+            return;
+        }
         if (_analog)
         {
             SendAnalog();
@@ -704,7 +718,7 @@ public partial class SendPage : UserControl, IDisposable
         SendButton.Content = "Stop";
         SendButton.IsEnabled = true;
         SaveButton.IsEnabled = OpenButton.IsEnabled = CwButton.IsEnabled = IdButton.IsEnabled = LevelCheckButton.IsEnabled = false;
-        DigitalButton.IsEnabled = AnalogButton.IsEnabled = false;   // not while sending
+        DigitalButton.IsEnabled = AnalogButton.IsEnabled = HybridButton.IsEnabled = false;   // not while sending
         WfTextButton.IsEnabled = WfPicButton.IsEnabled = false;
         Progress.Value = 0;
         Progress.IsVisible = true;
@@ -731,7 +745,7 @@ public partial class SendPage : UserControl, IDisposable
             SendButton.IsEnabled = _analog ? _analogPicture is not null : _fitted is not null && _fitting is null;
             SaveButton.IsEnabled = SendButton.IsEnabled;
             OpenButton.IsEnabled = CwButton.IsEnabled = IdButton.IsEnabled = LevelCheckButton.IsEnabled = true;
-            DigitalButton.IsEnabled = AnalogButton.IsEnabled = true;
+            DigitalButton.IsEnabled = AnalogButton.IsEnabled = HybridButton.IsEnabled = true;
             WfTextButton.IsEnabled = WfPicButton.IsEnabled = true;
             Progress.IsVisible = false;
         }
@@ -745,6 +759,7 @@ public partial class SendPage : UserControl, IDisposable
         var analogPicture = _analogPicture;
         var analogMode = AnalogMode;
         bool analog = _analog;
+        var hybridSound = _hybrid && analogPicture is not null ? HybridSound(analogPicture, HybridSpeed) : null;
         string call = SendSupport.Callsign;
         bool cw = DigitalCw;
         if (call.Length == 0) { ShowStatus("Set your callsign in Settings (Misc tab) first: it's sent with the transmission.", problem: true); return; }
@@ -761,8 +776,8 @@ public partial class SendPage : UserControl, IDisposable
         try
         {
             ShowStatus("Making the sound file…", problem: false);
-            await SendSupport.SaveSoundAsync(analog ? AnalogSound(analogPicture!, analogMode)
-                                                    : () => DigitalSound(fitted!, call, cw),
+            await SendSupport.SaveSoundAsync(hybridSound ?? (analog ? AnalogSound(analogPicture!, analogMode)
+                                                    : () => DigitalSound(fitted!, call, cw)),
                                              path, SendSupport.Gain(LevelSlider.Value));
             ShowStatus($"Saved {Path.GetFileName(path)}.", problem: false);
         }

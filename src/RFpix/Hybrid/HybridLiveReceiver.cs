@@ -1,0 +1,264 @@
+// HybridLiveReceiver.cs - listens for RF-Hybrid pictures in the radio's sound as it comes in, beside the
+// HamDRM, RFpix FM and analog receivers.
+//
+// It does what HybridPicture.Receive does for a whole recording, as the sound arrives:
+//   - the sound goes into a store of the last 100 seconds or so (longer than the longest speed);
+//   - every 2 seconds, while nothing is arriving, a quick look over the last 8 seconds for the hybrid's
+//     symbols (the guard at the start of each symbol repeats its end: the match comes round every symbol);
+//     when it's there, HybridPicture.Find says which speed it is and where it started;
+//   - while it arrives, the picture is decoded from what has come so far, every few seconds once about a
+//     quarter is in: every part of the picture is spread over the whole transmission, so a grainy whole
+//     picture shows early and sharpens as more arrives;
+//   - when the transmission's time is up, the last decode gives the finished picture.
+// Decoding takes a few seconds, so it runs away from the sound's thread, one decode at a time.
+// It needs 48 kHz sound, as RFpix's sound devices give.
+
+namespace RFpix.Hybrid;
+
+/// <summary>An RF-Hybrid transmission being received.</summary>
+/// <param name="Mode">Its speed.</param>
+/// <param name="Share">How much of it has arrived (0 to 1).</param>
+/// <param name="Latest">The latest decode, if there has been one that came through.</param>
+public sealed record HybridHeard(HybridMode Mode, double Share, HybridReception? Latest);
+
+public sealed class HybridLiveReceiver
+{
+    public const int Rate = HybridPicture.Rate;
+    private const int LookEvery = 2 * Rate, LookBack = 8 * Rate;
+    private const int Margin = Rate / 2;                       // sound kept either side of a transmission
+
+    private readonly object _lock = new();
+    private float[] _sound = new float[100 * Rate];
+    private long _soundStart;                                 // the sample number of _sound[0]
+    private int _soundCount;
+    private long End => _soundStart + _soundCount;
+    private long _nextLook = LookBack;
+    private long _lastEnd = long.MinValue / 2;              // where the last transmission ended
+
+    // The transmission being received.
+    private HybridMode? _mode;
+    private long _start, _length;
+    private double _nextDecodeShare;
+    private bool _decoding, _finishing;
+    private HybridReception? _latest;
+    private Task _work = Task.CompletedTask;
+
+    /// <summary>A transmission was found: its speed (on a worker thread or the audio thread).</summary>
+    public event Action<HybridMode>? Started;
+
+    /// <summary>A decode from what has arrived so far came through: the picture so far and how much has
+    /// arrived (0 to 1).</summary>
+    public event Action<HybridReception, double>? Progress;
+
+    /// <summary>The transmission is over: the final decode (its Picture is null if the digital part never
+    /// came through).</summary>
+    public event Action<HybridMode, HybridReception?>? Finished;
+
+    /// <summary>Decode on the calling thread (tests), not on a worker.</summary>
+    public bool Inline { get; init; }
+
+    /// <summary>The transmission arriving, if any.</summary>
+    public HybridHeard? Heard
+    {
+        get
+        {
+            lock (_lock)
+                return _mode is null ? null : new HybridHeard(_mode, Math.Clamp((End - _start) / (double)_length, 0, 1), _latest);
+        }
+    }
+
+    /// <summary>Why the signal can't be received, if it can't.</summary>
+    public string? Problem { get; private set; }
+
+    public void AddSamples(float[] samples, int count, int sampleRate)
+    {
+        lock (_lock)
+        {
+            if (sampleRate != Rate)
+            {
+                Problem = $"RF-Hybrid needs 48000 Hz sound (this is {sampleRate} Hz).";
+                return;
+            }
+            Problem = null;
+            MakeRoom(count);
+            Array.Copy(samples, 0, _sound, _soundCount, count);
+            _soundCount += count;
+        }
+        Step(atEnd: false);
+    }
+
+    /// <summary>The sound has ended (a recording finished): finish whatever is arriving.</summary>
+    public void EndOfAudio()
+    {
+        Step(atEnd: true);
+        while (true)
+        {
+            var work = _work;
+            work.Wait();
+            lock (_lock) if (!_decoding && _work == work) break;
+        }
+    }
+
+    /// <summary>Forget everything (switching between the radio and a recording).</summary>
+    public void Reset()
+    {
+        _work.Wait();
+        lock (_lock)
+        {
+            _soundStart = 0; _soundCount = 0; _nextLook = LookBack; _lastEnd = long.MinValue / 2;
+            _mode = null; _latest = null; _decoding = _finishing = false;
+        }
+    }
+
+    private void MakeRoom(int count)
+    {
+        if (_soundCount + count <= _sound.Length) return;
+        // Keep the transmission being received (from its start), or else the last look's worth.
+        long keepFrom = _mode is not null ? _start - Margin : End - LookBack;
+        int drop = (int)Math.Clamp(keepFrom - _soundStart, 0, _soundCount);
+        if (_soundCount - drop + count > _sound.Length) drop = _soundCount + count - _sound.Length;
+        Array.Copy(_sound, drop, _sound, 0, _soundCount - drop);
+        _soundStart += drop;
+        _soundCount -= drop;
+    }
+
+    private float[] Copy(long from, long to)
+    {
+        from = Math.Max(from, _soundStart);
+        to = Math.Min(to, End);
+        var a = new float[Math.Max(0, to - from)];
+        Array.Copy(_sound, from - _soundStart, a, 0, a.Length);
+        return a;
+    }
+
+    private void Step(bool atEnd)
+    {
+        Action? job = null;
+        lock (_lock)
+        {
+            if (_decoding) return;                     // one decode at a time; the next step looks again
+            if (_mode is null)
+            {
+                if (End < _nextLook && !atEnd) return;
+                _nextLook = End + LookEvery;
+                var look = Copy(Math.Max(End - LookBack, _lastEnd), End);   // never the last transmission again
+                long lookStart = End - look.Length;
+                if (look.Length < Rate || !LooksLikeHybrid(look)) return;
+                _decoding = true;
+                job = () => Look(look, lookStart, atEnd);
+            }
+            else
+            {
+                double share = (End - _start) / (double)_length;
+                bool over = End >= _start + _length + Margin || atEnd;
+                if (!over && share < _nextDecodeShare) return;
+                _decoding = true;
+                _finishing = over;
+                _nextDecodeShare = share + DecodeEvery;
+                var mode = _mode;
+                long from = _start - Margin;
+                var audio = Copy(from, Math.Min(End, _start + _length + Margin));
+                job = () => Decode(mode, audio, over);
+            }
+        }
+        Run(job);
+    }
+
+    private void Run(Action job)
+    {
+        if (Inline) job();
+        else _work = Task.Run(job);
+    }
+
+    /// <summary>How much more must arrive before the picture is decoded again (a share of the transmission).</summary>
+    public double DecodeEvery { get; init; } = 0.12;
+
+    /// <summary>The share of the transmission that must have arrived before the first try at a picture.</summary>
+    public double FirstDecodeAt { get; init; } = 0.25;
+
+    private void Look(float[] look, long lookStart, bool atEnd)
+    {
+        HybridMode? started = null;
+        try
+        {
+            if (HybridPicture.Find(look) is { } found)
+            {
+                lock (_lock)
+                {
+                    _mode = found.Mode;
+                    _start = lookStart + (long)Math.Round(found.Start);
+                    _length = HybridPicture.Length(found.Mode);
+                    _nextDecodeShare = FirstDecodeAt;
+                    _latest = null;
+                    started = found.Mode;
+                }
+            }
+        }
+        finally { lock (_lock) _decoding = false; }
+        if (started is not null)
+        {
+            Started?.Invoke(started);
+            Step(atEnd);
+        }
+    }
+
+    private void Decode(HybridMode mode, float[] audio, bool final)
+    {
+        HybridReception? r = null;
+        try { r = HybridPicture.Receive(audio, mode); }
+        catch (Exception) { r = null; }
+        double share;
+        lock (_lock)
+        {
+            share = Math.Clamp((End - _start) / (double)_length, 0, 1);
+            if (r?.Picture is not null) _latest = r;
+            if (final)
+            {
+                r = r?.Picture is not null ? r : _latest;
+                _mode = null;
+                _latest = null;
+                _lastEnd = _start + _length;
+                _nextLook = End + LookEvery;
+            }
+            _decoding = false;
+        }
+        if (final) Finished?.Invoke(mode, r);
+        else if (r?.Picture is not null) Progress?.Invoke(r, share);
+    }
+
+    /// <summary>A quick look: does the guard's match come round every hybrid symbol, clearly above the rest?
+    /// Matched as complex sound (the sound with its quarter-turn partner), so the match shows however the radios are
+    /// tuned (matched as plain sound, it turns with the tuning, and a part-tone off, it faded to nothing or turned
+    /// negative and was missed: seen Nov 29, 2026, an IC-9700 heard on an FT-991A); and with what's the same at every
+    /// timing taken off (a steady tone, such as a birdie, matches itself anywhere).</summary>
+    private static bool LooksLikeHybrid(float[] audio)
+    {
+        var shape = HybridShape.Normal;
+        int n = shape.FftSize, g = shape.Guard, period = n + g;
+        if (audio.Length < 4 * period + n) return false;
+        var (xr, xi) = HybridPicture.Analytic(audio);
+        var fr = new double[period];
+        var fi = new double[period];
+        double sr = 0, si = 0;
+        int count = audio.Length - n;
+        for (int i = 0; i < count; i++)
+        {
+            sr += xr[i] * xr[i + n] + xi[i] * xi[i + n];
+            si += xi[i] * xr[i + n] - xr[i] * xi[i + n];
+            if (i >= g)
+            {
+                int o = i - g;
+                sr -= xr[o] * xr[o + n] + xi[o] * xi[o + n];
+                si -= xi[o] * xr[o + n] - xr[o] * xi[o + n];
+            }
+            if (i >= g - 1) { int t = (i - g + 1) % period; fr[t] += sr; fi[t] += si; }
+        }
+        double mr = fr.Average(), mi = fi.Average();
+        var mag = new double[period];
+        for (int t = 0; t < period; t++) mag[t] = Math.Sqrt((fr[t] - mr) * (fr[t] - mr) + (fi[t] - mi) * (fi[t] - mi));
+        return mag.Max() > LookThreshold * mag.Average();
+    }
+
+    /// <summary>How far the folded match's peak must stand above its average for a closer look.</summary>
+    public static double LookThreshold { get; set; } = 3;
+}
