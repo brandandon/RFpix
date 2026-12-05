@@ -53,7 +53,7 @@ public sealed class SettingsFileTests : IDisposable
         Assert.Contains("usual settings", problem);
     }
 
-    // ---- the repeater tick box on Settings > Misc (Dan, Dec 5, 2026) ----
+    // ---- the repeater tick box on Settings > Operator (Dan, Dec 5, 2026) ----
 
     [Theory]
     // A file from before the tick box: ticked if the send settings use a time-out or a longer lead-in (they applied to DRM and
