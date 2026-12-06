@@ -278,6 +278,7 @@ Section 17 explains setting it up and how the upload works. In short:
 | **Archive subfolder** | Where uploaded files are moved to, inside the Digital and Analog folders (Archives). |
 | **Wait until a file stops changing (s)** | How long a new file must stay the same before it's uploaded (3 seconds). |
 | **Save**, **Test the connection** | Save keeps the settings and starts (or stops) uploading. Test logs in and lists both server folders. |
+| **Forget the remembered server** | FTPS and SFTP: RFpix remembers the server the first time it connects, and won't send your password to one that has changed (section 17). Click this only if your web host really did change it. |
 | **Upload log** | What happened to each picture, and any problem. |
 
 ## Part 2: Receiving
@@ -821,6 +822,8 @@ RFpix can keep your website showing the latest pictures you've received. It work
 7. Click **Save**. Nothing changes until you do.
 8. Click **Test the connection**: RFpix logs in and says what it finds in both server folders.
 
+**The server is remembered the first time** (FTPS and SFTP, since 0.8.2). Both are encrypted, so your password and pictures can't be read on the way. The first time RFpix connects, it also remembers the server's identity: its certificate (FTPS) or host key (SFTP). After that, if a different one ever shows up, RFpix stops **before sending your password** and says so, in case something is posing as your server. Hosts do renew certificates: a new one that the computer trusts for the server's name is accepted and remembered by itself. If your host changes it any other way (a move to a new server, say), click **Forget the remembered server** on the FTP server tab, then test again. Plain FTP has nothing to check, and no encryption: use FTPS or SFTP if your host offers them.
+
 #### How it works
 
 Each time a new picture arrives in the Digital or Analog folder:
@@ -978,6 +981,7 @@ When something goes wrong and you'd like help, open the **Help** page and click 
 | --- | --- |
 | Nothing is uploaded | Check both **Save a JPEG copy of each picture received** and **Upload new pictures** are ticked, and that you clicked **Save**. The **Upload log** says what RFpix is doing. |
 | *Couldn't upload ...: ... Trying again in 30 seconds.* | The server couldn't be reached or refused the login. Click **Test the connection** to check the address, user name and password. RFpix keeps trying by itself. |
+| *... isn't the server RFpix remembered: its host key (or certificate) has changed ...* | FTPS and SFTP: the server isn't the one RFpix connected to the first time, so it stopped before sending your password (section 17). If your web host changed it (a new certificate, or a new server), click **Forget the remembered server** on **Settings > FTP server** and test again. If you don't know why, ask your host first. |
 | *The server has ... bytes of the ...; the pictures on the site are left as they were.* | The upload was cut short. RFpix tries again; nothing on the site was spoiled. |
 | Pictures on the site are mixed up or missing | Make sure only one uploader is working on the folder (close the SSTV Auto Uploader). |
 
@@ -1051,6 +1055,7 @@ If something else goes wrong, click **Record** on the Receive tab before the nex
 | What the Gallery knows about each picture | .RFpix gallery.json, a hidden file in each pictures folder |
 | Copies for the website | C:\FTPIMAGE\Digital and C:\FTPIMAGE\Analog (or the folder you chose), with their Archives folders |
 | Settings (radio, sound devices, callsign, profiles...) | %AppData%\RFpix\settings.json. To open the folder, press Windows key + R, type %AppData%\RFpix and press Enter. (Mac: ~/Library/Application Support/RFpix; Linux: ~/.config/RFpix.) |
+| The website's server, remembered (FTPS and SFTP) | known servers.json, beside settings.json |
 | Your contacts (Log QSO), in ADIF | Documents\RFpix\RFpix contacts.adi. **Open folder** on **Settings > Logging** opens it. |
 | Log (one for each run, the last 10) | %AppData%\RFpix\Logs (Mac: ~/Library/Application Support/RFpix/Logs; Linux: ~/.config/RFpix/Logs). **Open log folder** on the **Help** page opens it. |
 | The program (installed) | The folder chosen when installing; normally your own programs folder (%LocalAppData%\Programs\RFpix). Mac: Applications. Linux: /opt/rfpix (from the .deb), or wherever you keep the AppImage. |

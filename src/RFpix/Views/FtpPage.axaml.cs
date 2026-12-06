@@ -122,6 +122,29 @@ public partial class FtpPage : UserControl, IDisposable
                    : "Saved. Copies and uploading are off.", problem: false);
     }
 
+    /// <summary>Forgets the server's remembered identity (FTPS and SFTP), for one that really changed: the next
+    /// connection remembers it again (KnownServers, since 0.8.2).</summary>
+    private void OnForgetServerClick(object? sender, RoutedEventArgs e)
+    {
+        var (s, _) = Read();
+        if (s is null || string.IsNullOrWhiteSpace(s.Host))
+        {
+            ShowStatus("Fill in the server first.", problem: true);
+            return;
+        }
+        if (s.Protocol == "FTP")
+        {
+            ShowStatus("Plain FTP has nothing to remember: only FTPS and SFTP check the server.", problem: false);
+            return;
+        }
+        bool had = KnownServers.Default.Forget(KnownServers.Key(s.Protocol, s.Host, s.Port));
+        string message = had
+            ? $"Forgot {s.Host} ({s.Protocol}, port {s.Port}). The next test or upload remembers it again."
+            : $"Nothing was remembered for {s.Host} ({s.Protocol}, port {s.Port}) yet.";
+        ShowStatus(message, problem: false);
+        UploadService.Add(message);
+    }
+
     private async void OnTestClick(object? sender, RoutedEventArgs e)
     {
         var (s, problem) = Read();

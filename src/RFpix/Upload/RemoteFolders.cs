@@ -2,6 +2,8 @@
 // encryption, "explicit TLS") and SFTP (file transfer over SSH). FTP and FTPS use the
 // FluentFTP library, SFTP uses SSH.NET (both MIT licence).
 
+using System.Net.Security;
+using System.Security.Cryptography;
 using FluentFTP;
 using Renci.SshNet;
 
@@ -9,31 +11,68 @@ namespace RFpix.Upload;
 
 public static class RemoteFolders
 {
-    /// <summary>Logs in with the settings (and changes to the server folder, if one is set).</summary>
-    public static IRemoteFolder Connect(UploadSettings s)
+    /// <summary>Logs in with the settings (and changes to the server folder, if one is set). For FTPS and SFTP the
+    /// server's identity is checked against the one remembered first (KnownServers), before the password goes.</summary>
+    public static IRemoteFolder Connect(UploadSettings s) => Connect(s, KnownServers.Default);
+
+    public static IRemoteFolder Connect(UploadSettings s, KnownServers known)
     {
         string password = Secrets.Reveal(s.ProtectedPassword);
-        IRemoteFolder remote = s.Protocol == "SFTP" ? new Sftp(s, password) : new Ftp(s, password);
+        IRemoteFolder remote = s.Protocol == "SFTP" ? new Sftp(s, password, known) : new Ftp(s, password, known);
         return remote;
+    }
+
+    /// <summary>Notes in the log what the identity check found (only when it's news).</summary>
+    private static void LogCheck(ServerCheck check, string protocol, string host, string fingerprint)
+    {
+        string what = protocol == "SFTP" ? "host key" : "certificate";
+        switch (check)
+        {
+            case ServerCheck.First:
+                RFpix.Diagnostics.AppLog.Info("Upload", $"First {protocol} connection to {host}: its {what} remembered ({fingerprint}).");
+                break;
+            case ServerCheck.Renewed:
+                RFpix.Diagnostics.AppLog.Info("Upload", $"{host} has a new {what}, trusted by this computer for its name: remembered instead ({fingerprint}).");
+                break;
+            case ServerCheck.Changed:
+                RFpix.Diagnostics.AppLog.Error("Upload", $"{host}'s {what} isn't the one remembered ({fingerprint}); stopped before logging in.");
+                break;
+        }
     }
 
     private sealed class Ftp : IRemoteFolder
     {
         private readonly FtpClient _client;
 
-        public Ftp(UploadSettings s, string password)
+        public Ftp(UploadSettings s, string password, KnownServers known)
         {
             _client = new FtpClient(s.Host, s.Username, password, s.Port);
             _client.Config.ConnectTimeout = 30000;
             _client.Config.DataConnectionType = FtpDataConnectionType.AutoPassive;
+            bool changed = false;
             if (s.Protocol == "FTPS")
             {
                 _client.Config.EncryptionMode = FtpEncryptionMode.Explicit;
-                // As Python's FTP_TLS (which the SSTV Auto Uploader uses): the connection is
-                // encrypted, but the server's certificate isn't checked (many hosts use their own).
-                _client.Config.ValidateAnyCertificate = true;
+                // Many hosts use certificates of their own, or for their own name, so a strict check would fail
+                // for many (why RFpix checked nothing before 0.8.2). Now: remembered the first time (KnownServers).
+                // The check comes as the encryption starts, before the user name and password are sent.
+                _client.Config.ValidateAnyCertificate = false;
+                string key = KnownServers.Key(s.Protocol, s.Host, s.Port);
+                _client.ValidateCertificate += (_, e) =>
+                {
+                    string fingerprint = "SHA256:" + e.Certificate.GetCertHashString(HashAlgorithmName.SHA256);
+                    var check = known.Check(key, fingerprint, trusted: e.PolicyErrors == SslPolicyErrors.None);
+                    LogCheck(check, s.Protocol, s.Host, fingerprint);
+                    changed |= check == ServerCheck.Changed;
+                    e.Accept = check != ServerCheck.Changed;
+                };
             }
-            _client.Connect();
+            try { _client.Connect(); }
+            catch (Exception) when (changed)
+            {
+                _client.Dispose();
+                throw new ServerChangedException(s.Protocol, s.Host);
+            }
             if (!string.IsNullOrWhiteSpace(s.RemoteFolder)) _client.SetWorkingDirectory(s.RemoteFolder.Trim());
         }
 
@@ -59,11 +98,28 @@ public static class RemoteFolders
     {
         private readonly SftpClient _client;
 
-        public Sftp(UploadSettings s, string password)
+        public Sftp(UploadSettings s, string password, KnownServers known)
         {
             _client = new SftpClient(s.Host, s.Port, s.Username, password);
             _client.ConnectionInfo.Timeout = TimeSpan.FromSeconds(30);
-            _client.Connect();
+            // The host key is checked during the key exchange, before the password is sent; it must stay the one
+            // remembered the first time (KnownServers).
+            string key = KnownServers.Key(s.Protocol, s.Host, s.Port);
+            bool changed = false;
+            _client.HostKeyReceived += (_, e) =>
+            {
+                string fingerprint = "SHA256:" + e.FingerPrintSHA256;
+                var check = known.Check(key, fingerprint);
+                LogCheck(check, s.Protocol, s.Host, fingerprint);
+                changed |= check == ServerCheck.Changed;
+                e.CanTrust = check != ServerCheck.Changed;
+            };
+            try { _client.Connect(); }
+            catch (Exception) when (changed)
+            {
+                _client.Dispose();
+                throw new ServerChangedException(s.Protocol, s.Host);
+            }
             if (!string.IsNullOrWhiteSpace(s.RemoteFolder)) _client.ChangeDirectory(s.RemoteFolder.Trim());
         }
 
