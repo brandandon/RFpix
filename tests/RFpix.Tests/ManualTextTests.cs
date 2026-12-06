@@ -18,7 +18,7 @@ public class ManualTextTests
         Assert.Contains("Receiving", headings);
         Assert.Contains("Sending", headings);
         Assert.Contains("The radio connection", headings);
-        Assert.DoesNotContain(headings, h => h.StartsWith("15."));   // it stops at the next section (Glossary)
+        Assert.DoesNotContain(headings, h => h.StartsWith("21."));   // it stops at the next section (Glossary)
         var tables = blocks.OfType<ManualTable>().ToList();
         Assert.True(tables.Count >= 3);
         foreach (var table in tables)

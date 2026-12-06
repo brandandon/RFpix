@@ -53,7 +53,7 @@
           <StackPanel Spacing="8">
             <TextBlock Text="Troubleshooting" FontWeight="SemiBold" FontSize="18" />
             <TextBlock Classes="Hint" TextWrapping="Wrap"
-                       Text="From the user manual (section 14). Messages in italics are the ones RFpix shows." />
+                       Text="From the user manual (section 20). Messages in italics are the ones RFpix shows." />
             <StackPanel x:Name="TroubleshootingPanel" Spacing="10" />
           </StackPanel>
         </StackPanel>
