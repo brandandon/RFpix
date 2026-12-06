@@ -40,7 +40,7 @@ public sealed record HybridTestResult(TestTransmission? Test, HybridMode Mode, H
     {
         get
         {
-            string which = Test is { } t ? $"Test {t.Number}" : $"RF-Hybrid {Mode.Name.Split(',')[0]}";
+            string which = Test is { } t ? $"Test {t.Number}" : $"RF-Hybrid {Mode.Name}";
             string from = Reception?.Callsign is { Length: > 0 } c ? $" from {c}" : "";
             string quality = Reception is { } r && Arrived ? $"  ·  quality {r.SnrDb:0} dB" : "";
             return $"{which}{from}: {Outcome}{quality}";
@@ -96,7 +96,7 @@ public static class HybridTestResults
         {
             result.Ended.ToString("yyyy-MM-dd", inv), result.Ended.ToString("HH:mm:ss", inv),
             result.Test?.Number.ToString(inv) ?? "?", result.Test?.SettingsText ?? "",
-            $"RF-Hybrid {result.Mode.Width} × {result.Mode.Height}", r?.Callsign ?? "", result.Outcome,
+            $"RF-Hybrid {result.Mode.Name} ({result.Mode.Width} × {result.Mode.Height})", r?.Callsign ?? "", result.Outcome,
             "", "", r is not null && result.Arrived ? r.SnrDb.ToString("0.0", inv) : "", "", "", "", "",
         }, path);
     }

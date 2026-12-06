@@ -52,12 +52,27 @@ public sealed record HybridMode(string Name, int Width, int Height, double Secon
 
     public override string ToString() => Name;
 
+    /// <summary>The time on the air, as m:ss (from the signal's real length).</summary>
+    public string Clock
+    {
+        get
+        {
+            int seconds = (int)Math.Ceiling(HybridPicture.Length(this) / (double)HybridPicture.Rate);
+            return $"{seconds / 60}:{seconds % 60:00}";
+        }
+    }
+
+    /// <summary>The speed's name with its size and time, for the Send tab's list: "DD60  ·  640 × 496  ·  1:00".</summary>
+    public string Details => $"{Name}  ·  {Width} × {Height}  ·  {Clock}";
+
     // Each the size of an analog mode, to compare picture for picture: Robot 36 (0:37), PD 120 (2:08), PD 290 (4:50).
     // Wavelets since Nov 21: as good or better than the first prototype's DCT everywhere on the bench.
-    public static HybridMode Quick { get; } = new("320 x 240, 20 s", 320, 240, 20, Wavelets: true, Repeats: 6, Id: 1);
-    public static HybridMode Everyday { get; } = new("640 x 496, 60 s", 640, 496, 60, Wavelets: true, Id: 2);
-    public static HybridMode Sharp { get; } = new("800 x 616, 90 s", 800, 616, 90, Wavelets: true, Id: 3);
-    public static HybridMode EverydayFlutter { get; } = new("Hybrid 640 x 496, 60 s, flutter", 640, 496, 60, Wavelets: true, Shape: HybridShape.Flutter);
+    // Named by Dan, Dec 6, 2026: DD (from his callsign) and the seconds on the air. The names are RFpix's own: the
+    // signal says only the speed's number (Id), so older RFpix still receives them, showing its old names.
+    // (A flutter shape, 11 ms symbols, was tried on the bench, Nov 23, and dropped Dec 6: too small a gain.)
+    public static HybridMode Quick { get; } = new("DD20", 320, 240, 20, Wavelets: true, Repeats: 6, Id: 1);
+    public static HybridMode Everyday { get; } = new("DD60", 640, 496, 60, Wavelets: true, Id: 2);
+    public static HybridMode Sharp { get; } = new("DD90", 800, 616, 90, Wavelets: true, Id: 3);
     public static HybridMode EverydayDct { get; } = new("Hybrid 640 x 496, 60 s, DCT (first prototype)", 640, 496, 60);
     public static HybridMode EverydayDetail { get; } = new("Hybrid 640 x 496, 60 s, + digital detail 20%", 640, 496, 60, Wavelets: true, BaseShare: 0.2);
 }
@@ -70,11 +85,6 @@ public sealed record HybridShape(string Name, int FftSize, int Guard, int Early,
     /// <summary>The usual shape: 21.3 ms symbols with a 4 ms guard (echoes up to about 4 ms apart), 51 tones
     /// 46.875 Hz apart from 328 to 2672 Hz.</summary>
     public static HybridShape Normal { get; } = new("21 ms symbols", 1024, 192, 96, 7, 57, 32);
-
-    /// <summary>For flutter (polar and auroral paths, fading 10 Hz or more): 10.7 ms symbols, so the path
-    /// changes less within each one and from one to the next, with a 2 ms guard (flutter paths' echoes are
-    /// short), 25 tones 93.75 Hz apart from 375 to 2625 Hz.</summary>
-    public static HybridShape Flutter { get; } = new("11 ms symbols", 512, 96, 48, 4, 28, 16);
 }
 
 /// <summary>What a station would see from the hybrid signal.</summary>

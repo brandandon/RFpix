@@ -58,7 +58,7 @@ Sections 4 to 9 are the definition of the signal. Section 10 (receiving) is guid
 | What each tone carries | Digital part: QPSK. Analog part: two picture numbers a tone (its real and imaginary parts), not rounded to any grid |
 | Error correction (digital part) | LDPC rate 1/2, 2880-bit blocks (RF-FM+'s code), the whole digital part sent 6 or 8 times on different tones |
 | Picture coding | Brightness and colour (colour at half size), the CDF 9/7 wavelet (as JPEG 2000), in chunks; each chunk's strength digital, its detail analog |
-| Speeds | 320 × 240 in 20 s, 640 × 496 in 60 s, 800 × 616 in 90 s (sizes of Robot 36, PD 120, PD 290) |
+| Speeds | DD20: 320 × 240 in 20 s; DD60: 640 × 496 in 60 s; DD90: 800 × 616 in 90 s (sizes of Robot 36, PD 120, PD 290) |
 | What it carries | One picture; the sender's callsign and the picture's name go in the digital part |
 | Encryption | None. Every step is a published, fixed algorithm: nothing is secret, nothing depends on a key |
 | Sound card rate | 48000 samples a second |
@@ -138,9 +138,9 @@ carries.
 
 | Speed | Number (*id*) | Picture | Nominal time | Data symbols (*S*) | Samples in all | Digital copies (*R*) | Chunks | Digital blocks (*B*) | Data cells (*C*) | Digital cells (*M*) | Analog numbers (*D*) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 320 × 240, 20 s | 1 | 320 × 240 | 20 s | 787 | 959424 (19.99 s) | 6 | 105 | 1 | 28332 | 8640 | 39384 |
-| 640 × 496, 60 s | 2 | 640 × 496 | 60 s | 2366 | 2879488 (59.99 s) | 8 | 384 | 1 | 85176 | 11520 | 147312 |
-| 800 × 616, 90 s | 3 | 800 × 616 | 90 s | 3550 | 4319232 (89.98 s) | 8 | 573 | 2 | 127800 | 23040 | 209520 |
+| DD20 | 1 | 320 × 240 | 20 s | 787 | 959424 (19.99 s) | 6 | 105 | 1 | 28332 | 8640 | 39384 |
+| DD60 | 2 | 640 × 496 | 60 s | 2366 | 2879488 (59.99 s) | 8 | 384 | 1 | 85176 | 11520 | 147312 |
+| DD90 | 3 | 800 × 616 | 90 s | 3550 | 4319232 (89.98 s) | 8 | 573 | 2 | 127800 | 23040 | 209520 |
 
 - *S* = ⌊nominal seconds × 48000 / 1216⌋ − 2. Samples in all = (*S* + 2) × 1216.
 - Chunks: section 7.5. *B* = max(1, ⌈(chunks × 3.5 + 51) / 1440⌉).
@@ -149,6 +149,8 @@ carries.
 - *R* was chosen so a picture comes through on very weak signals ("always a picture", Dan, Nov 22, 2026):
   8 at the two bigger sizes, 6 at 320 × 240, where the digital part takes a bigger share of the tones.
 - Speed numbers 4 and up are spare. A receiver tells the speeds apart by their pilot signs.
+- The names (DD20, DD60, DD90: the seconds on the air) are what RFpix shows; they aren't sent. RFpix before 0.8.2
+  showed them as "320 x 240, 20 s", "640 x 496, 60 s" and "800 x 616, 90 s".
 
 ## 7. The picture as numbers
 

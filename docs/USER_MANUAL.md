@@ -34,7 +34,7 @@ RFpix listens for the mode picked, and only that one, so noise can't pass for an
 | Sounds like | One warbling tone | A steady hiss about 2.5 kHz wide | A steady hiss about 2.7 kHz wide | A steady hiss about 2.4 kHz wide |
 | The picture | A fixed size for each mode; painted line by line | Any size; arrives as an exact copy of the file sent | Any size; arrives as an exact copy of the file sent | A fixed size for each speed; a grainy whole picture first, sharpening as it arrives |
 | When the signal is weak | Noise shows as speckles and streaks | Pieces go missing; RFpix can ask for just those pieces again | Its repair data makes up lost pieces; RFpix can ask for more | The picture comes out grainier, but whole |
-| Time on the air | Set by the mode: 9 seconds to almost 5 minutes | You choose (RFpix fits the picture to it) | You choose; about twice as fast as DRM for the same signal | Set by the speed: 20, 60 or 90 seconds |
+| Time on the air | Set by the mode: 9 seconds to almost 5 minutes | You choose (RFpix fits the picture to it) | You choose; about twice as fast as DRM for the same signal | Set by the speed: DD20, DD60 or DD90 (20, 60 or 90 seconds) |
 
 RFpix has five pages, chosen from the list on the left:
 
@@ -468,7 +468,7 @@ When a station sends a **Level check** (section 13), every RFpix listening for R
 
 ![The Receive tab with RF-Hybrid picked, a picture about a quarter of the way in, already whole](images/receive-rf-hybrid.png)
 
-Pick **RF-Hybrid** under **Listening for**. RF-Hybrid is RFpix's own picture mode for HF (section 14); only RFpix 0.8.0 or newer sends and receives it. The Receive tab says *Receiving RF-Hybrid* a few seconds into a transmission. Every part of an RF-Hybrid picture is spread over the whole transmission, so a **grainy whole picture appears once about a quarter has arrived**, and sharpens every few seconds until the end. The boxes show the speed, how much has **Arrived**, the **Quality** (about 0 dB gives a grainy picture, 20 dB a sharp one), the **Picture** it should give, and who it's **From**.
+Pick **RF-Hybrid** under **Listening for**. RF-Hybrid is RFpix's own picture mode for HF (section 14); only RFpix 0.8.0 or newer sends and receives it. The Receive tab says *Receiving RF-Hybrid* a few seconds into a transmission. Every part of an RF-Hybrid picture is spread over the whole transmission, so a **grainy whole picture appears once about a quarter has arrived**, and sharpens every few seconds until the end. The boxes show the speed (**DD20**, **DD60** or **DD90**: section 14), how much has **Arrived**, the **Quality** (about 0 dB gives a grainy picture, 20 dB a sharp one), the **Picture** it should give, and who it's **From**.
 
 **Picture** (since 0.8.1) is an estimate of the picture's P report from the Quality, such as *about P3*: what a photo usually looks like at that Quality and speed, measured on RFpix's test bench over HF paths from clean to poor. It's an estimate, so "about": at each Quality, about 7 photos in 10 got that P, and the rest a step either side. Pictures with sharp text or line drawings score lower for the same look, so may look a step worse. It goes in the caption, the Gallery's details and the log too, and clears when the next picture starts. A test transmission's P is measured exactly, against RFpix's own copy of the picture (in the test result line).
 
@@ -683,11 +683,15 @@ On the **Send** tab, choose **RF-Hybrid** under **Send as**, pick a **Speed**, o
 
 ![The Send tab with RF-Hybrid picked, its Speed list open](images/send-rf-hybrid.png)
 
+Each speed is named for its time on the air; the list shows its size and time too (*DD60  ·  640 × 496  ·  1:00*):
+
 | Speed | Picture size | Time on the air | The same size as |
 | --- | --- | --- | --- |
-| 320 × 240, 20 s | 320 × 240 | 0:20 | Robot 36 (0:37) |
-| 640 × 496, 60 s | 640 × 496 | 1:00 | PD 120 (2:08) |
-| 800 × 616, 90 s | 800 × 616 | 1:30 | PD 290 (4:50) |
+| **DD20** | 320 × 240 | 0:20 | Robot 36 (0:37) |
+| **DD60** | 640 × 496 | 1:00 | PD 120 (2:08) |
+| **DD90** | 800 × 616 | 1:30 | PD 290 (4:50) |
+
+(The names are new in 0.8.2; the signal is the same as before. RFpix 0.8.0 and 0.8.1 receive all three, showing them as *320 x 240*, *640 x 496* and *800 x 616*.)
 
 - **The picture is fitted to the speed's frame**, with **Fit the picture** (Fill the frame, or Whole picture), as for analog. Overlay templates (section 15) work too.
 - **Your callsign and the picture's name go with it**, in the digital part: the receiving station sees who sent it.
@@ -888,9 +892,9 @@ The **Beta Testing** page sends seventeen fixed test transmissions. Each sends i
 | 15 | RF-FM+ FM 3, Fountain 20% | RF-FM+: the usual speed, as tough as test 11 at twice the speed |
 | 16 | RF-FM+ FM 4, Fountain 20% | RF-FM+: fast, needs a fair signal |
 | 17 | RF-FM+ FM 5, Fountain 20% | RF-FM+: fast, strong signal, level a little hot |
-| 18 | RF-Hybrid 320 × 240, 20 s | RF-Hybrid: the quickest |
-| 19 | RF-Hybrid 640 × 496, 60 s | RF-Hybrid: the everyday speed |
-| 20 | RF-Hybrid 800 × 616, 90 s | RF-Hybrid: the sharpest |
+| 18 | RF-Hybrid DD20 (320 × 240, 20 s) | RF-Hybrid: the quickest |
+| 19 | RF-Hybrid DD60 (640 × 496, 60 s) | RF-Hybrid: the everyday speed |
+| 20 | RF-Hybrid DD90 (800 × 616, 90 s) | RF-Hybrid: the sharpest |
 | 21 | RF-FM+ FM 6, Fountain 20% | RF-FM+: the fastest, very clean signal only (Quality near 30 dB) |
 
 Tests 11 to 13 can only be received by RFpix, tests 14 to 17 and 21 only by RFpix 0.7.1 or newer (they're for FM radios: simplex or a repeater), and tests 18 to 20 only by RFpix 0.8.0 or newer (for HF). The receiving station must be listening for the test's mode: **DRM** for tests 1 to 13, **RF-FM+** for 14 to 17 and 21, **RF-Hybrid** for 18 to 20. Tests 3, 7, 8 and 9 have been retired, and their numbers aren't used again.
@@ -1006,6 +1010,7 @@ If something else goes wrong, click **Record** on the Receive tab before the nex
 | **CW** | Morse code. |
 | **Data mode** | A radio setting (USB-D, FM-D) that takes the transmit audio from the USB sound card and sets the audio for data. |
 | **dB** | Decibels: a way of measuring loudness or signal quality. Each 6 dB is double (or half). |
+| **DD20, DD60, DD90** | RF-Hybrid's three speeds, named for their seconds on the air: 320 × 240, 640 × 496 and 800 × 616 pictures (section 14). |
 | **FAC** | The part of a digital signal that carries its settings (mode, QAM, interleave and so on), so the receiver knows how to read the rest. "Settings read from 3 of 3 frames" counts these. |
 | **FSK ID** | A short warble after an analog picture carrying the sender's callsign. MMSSTV, QSSTV and RFpix send and read it. |
 | **FTP, FTPS, SFTP** | Ways of sending files to a web server: plain, with encryption, or over SSH. |
