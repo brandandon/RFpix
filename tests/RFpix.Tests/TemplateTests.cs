@@ -53,9 +53,23 @@ public class TemplateTests
     }
 
     [Fact]
-    public void RFpix_comes_with_five_templates_inside_the_picture()
+    public void The_split_template_says_where_you_listen()
     {
-        Assert.Equal(6, TemplateStore.BuiltIn.Count);
+        // Dan, Dec 6, 2026: a CQ card with "Listening on" and the frequency from the Send tab's box (%qsy).
+        var split = TemplateStore.BuiltIn.Single(t => t.Name == "Split");
+        Assert.Contains("%qsy", split.Codes());
+        Assert.Contains("%me", split.Codes());
+        var fields = new TemplateFields("N0CALL", "", "", "", DateTime.Now, Qsy: "14.236");
+        var texts = split.Items.Where(i => i.Kind == OverlayKind.Text).Select(i => fields.Fill(i.Text)).ToList();
+        Assert.Contains("CQ de N0CALL", texts);
+        Assert.Contains("Listening on 14.236", texts);
+        Assert.Equal("14.236", TemplateFields.Sample(null, null).Qsy);   // previews show a frequency
+    }
+
+    [Fact]
+    public void RFpix_comes_with_seven_templates_inside_the_picture()
+    {
+        Assert.Equal(7, TemplateStore.BuiltIn.Count);
         foreach (var t in TemplateStore.BuiltIn)
         {
             Assert.True(t.BuiltIn);

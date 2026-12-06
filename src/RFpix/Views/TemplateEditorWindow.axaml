@@ -39,6 +39,8 @@
         <WrapPanel Grid.Row="1">
           <Button Content="+ Text" Click="OnAddTextClick" Margin="0,0,6,6" />
           <Button Content="+ Box" Click="OnAddBoxClick" Margin="0,0,6,6" />
+          <Button Content="+ Circle" Click="OnAddCircleClick" Margin="0,0,6,6"
+                  ToolTip.Tip="A round box: put text on top of it, as with a box. Untick Keep it round to stretch it into an oval." />
           <Button Content="+ Logo" Click="OnAddLogoClick" Margin="0,0,6,6" />
           <Button Content="+ Border" Click="OnAddBorderClick" Margin="0,0,6,6" />
           <Button Content="+ Received picture" Click="OnAddReceivedClick" Margin="0,0,6,6"

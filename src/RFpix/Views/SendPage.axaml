@@ -55,6 +55,12 @@
           <TextBlock Text="RST" VerticalAlignment="Center" />
           <TextBox x:Name="RstBox" Width="60" MaxLength="5" />
         </StackPanel>
+        <!-- For a template with %qsy (the Split template): the frequency you'll listen on -->
+        <StackPanel x:Name="QsyField" Orientation="Horizontal" Spacing="6" Margin="0,0,16,6">
+          <TextBlock Text="Listening on" VerticalAlignment="Center" />
+          <TextBox x:Name="QsyBox" Width="90" MaxLength="12" Watermark="14.236"
+                   ToolTip.Tip="The frequency you'll listen on after your CQ (the template's %qsy), for working split." />
+        </StackPanel>
         <!-- For a template with a received-picture box: which picture (the newest to start with) -->
         <StackPanel x:Name="ReceivedField" Orientation="Horizontal" Spacing="6" Margin="0,0,16,6">
           <TextBlock Text="Received picture" VerticalAlignment="Center" />

@@ -65,6 +65,20 @@ public static class TemplateStore
         },
         new OverlayTemplate
         {
+            // A CQ that says where you'll listen (Dan, Dec 6, 2026: "CQ on 14.230, listening on 14.236"): the
+            // frequency comes from the Send tab's Listening on box (%qsy).
+            Name = "Split", BuiltIn = true,
+            Items =
+            {
+                new() { Kind = OverlayKind.Text, X = 0.02, Y = 0.02, Width = 0.96, Height = 0.16, Text = "CQ de %me", Size = 0.13,
+                        Color = "#FFE14D", Align = OverlayAlign.Center, Shadow = true },
+                new() { Kind = OverlayKind.Box, X = 0, Y = 0.84, Width = 1, Height = 0.16, Fill = "#000000", Opacity = 0.6 },
+                new() { Kind = OverlayKind.Text, X = 0.03, Y = 0.84, Width = 0.94, Height = 0.16, Text = "Listening on %qsy", Size = 0.1,
+                        Align = OverlayAlign.Center, OutlineColor = null },
+            },
+        },
+        new OverlayTemplate
+        {
             Name = "Framed", BuiltIn = true,
             Items =
             {

@@ -158,6 +158,8 @@ public sealed class AppSettings
     public string TemplateTo { get; set; } = "";
     public string TemplateToName { get; set; } = "";
     public string TemplateRst { get; set; } = "595";
+    /// <summary>The Listening on box (a template's %qsy, e.g. the Split template), since 0.8.2.</summary>
+    public string TemplateQsy { get; set; } = "";
 
     /// <summary>Keep analog pictures found without their VIS code (they start partway down) in the
     /// Gallery... (Settings, Misc tab; separate from the website rule on the FTP server tab).</summary>
