@@ -29,7 +29,7 @@ public partial class ReceivePage
         if (now is not null)
         {
             _hybridBoxMode = now.Mode;
-            _hybridBoxSpeed = now.Mode.Name.Split(',')[0];
+            _hybridBoxSpeed = now.Mode.Name;
             _hybridBoxShare = now.Share;
         }
         HybridSpeedText.Text = _hybridBoxSpeed.Length > 0 ? _hybridBoxSpeed : Empty;
@@ -69,7 +69,7 @@ public partial class ReceivePage
         _hybridMode = mode;
         _hybridFirstShare = null;
         _hybridBoxMode = mode;
-        _hybridBoxSpeed = mode.Name.Split(',')[0];
+        _hybridBoxSpeed = mode.Name;
         _hybridBoxFrom = "";
         _hybridBoxQuality = null;
         _hybridBoxShare = 0;

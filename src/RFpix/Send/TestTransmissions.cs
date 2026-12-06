@@ -121,7 +121,7 @@ public sealed record TestTransmission(int Number, TransmitSettings Settings, str
     }
 
     /// <summary>Short settings for the list, e.g. "Mode B · 2.5 kHz · 16-QAM · long · high".</summary>
-    public string SettingsText => Hybrid is { } h ? $"RF-Hybrid {h.Width} × {h.Height}  ·  RFpix only" : FmMode is { } fm ? $"{fm.Description}  ·  {RepairText}  ·  RFpix only" :
+    public string SettingsText => Hybrid is { } h ? $"RF-Hybrid {h.Name}, {h.Width} × {h.Height}  ·  RFpix only" : FmMode is { } fm ? $"{fm.Description}  ·  {RepairText}  ·  RFpix only" :
         $"Mode {Settings.Mode}  ·  {(Settings.Bandwidth == HamDrmBandwidth.Wide ? "2.5" : "2.2")} kHz  ·  {Settings.Qam}-QAM  ·  " +
         $"{Settings.Interleave.ToString().ToLowerInvariant()}  ·  {Settings.Protection.ToString().ToLowerInvariant()}" +
         (RepairText.Length > 0 ? $"  ·  {RepairText}" : "");
@@ -165,9 +165,9 @@ public static class TestTransmissions
     /// <summary>The RF-Hybrid tests: one for each speed.</summary>
     public static IReadOnlyList<TestTransmission> Hybrid { get; } = new[]
     {
-        new TestTransmission(18, FmSettings, "RF-Hybrid 320 × 240: the quickest, for a weak band", HybridSpeed: 1),
-        new TestTransmission(19, FmSettings, "RF-Hybrid 640 × 496: the everyday speed", HybridSpeed: 2),
-        new TestTransmission(20, FmSettings, "RF-Hybrid 800 × 616: sharper, for a fair band", HybridSpeed: 3),
+        new TestTransmission(18, FmSettings, "RF-Hybrid DD20 (320 × 240): the quickest, for a weak band", HybridSpeed: 1),
+        new TestTransmission(19, FmSettings, "RF-Hybrid DD60 (640 × 496): the everyday speed", HybridSpeed: 2),
+        new TestTransmission(20, FmSettings, "RF-Hybrid DD90 (800 × 616): sharper, for a fair band", HybridSpeed: 3),
     };
 
     /// <summary>Every test, for the Beta Testing page: All and the RF-Hybrid ones, in number order.</summary>

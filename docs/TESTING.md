@@ -62,7 +62,7 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
 
   RF-Hybrid sends the picture's outline as tough digital data and its detail as analog, so a weak or fading HF
   signal gives a grainier picture rather than none. **Both stations** need RFpix 0.8.0 or newer with **RF-Hybrid**
-  picked. **Sending:** pick a speed (320 × 240 in 20 s, 640 × 496 in 60 s, or 800 × 616 in 90 s), open a picture
+  picked. **Sending:** pick a speed (DD20: 320 × 240 in 20 s, DD60: 640 × 496 in 60 s, or DD90: 800 × 616 in 90 s), open a picture
   and click **Send**; the picture is fitted to the speed's frame (Fill or Whole, as for analog), your callsign and
   the picture's name go with it, and **Send my callsign in CW after the picture** is ticked to start with. It's
   for HF: no repeater time-out or lead-in; use your normal digital transmit level on SSB. **On the FT-991A, send

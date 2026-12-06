@@ -191,7 +191,7 @@ public class HybridTests
         var result = RFpix.Receive.HybridTestResults.Recognise(HybridMode.Everyday, null, null, DateTime.Now);
         Assert.NotNull(result);
         Assert.Null(result!.Test);
-        Assert.Equal("RF-Hybrid 640 x 496: no picture (the digital part didn't come through)", result.Text);
+        Assert.Equal("RF-Hybrid DD60: no picture (the digital part didn't come through)", result.Text);
         // A picture that isn't a test isn't logged.
         var mode = HybridMode.Quick;
         var r = HybridPicture.Receive(HfPictureBench.Heard(HybridPicture.Transmit(Picture(mode), mode, "N0CALL", "holiday"), HfCondition.NoiseOnly, 25, seed: 10), mode);

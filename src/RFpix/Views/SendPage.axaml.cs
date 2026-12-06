@@ -128,7 +128,7 @@ public partial class SendPage : UserControl, IDisposable
         (settings.AnalogWhole ? WholeButton : FillButton).IsChecked = true;
         AnalogCwBox.IsChecked = settings.AnalogCw;
         DigitalCwBox.IsChecked = settings.DigitalCw;
-        HybridSpeedBox.ItemsSource = HybridMode.Speeds.Select(m => $"{m.Name.Split(',')[0]}  ({Clock((int)Math.Ceiling(HybridPicture.Length(m) / (double)HybridPicture.Rate))})").ToList();
+        HybridSpeedBox.ItemsSource = HybridMode.Speeds.Select(m => m.Details).ToList();
         HybridSpeedBox.SelectedIndex = Math.Max(0, HybridMode.Speeds.ToList().FindIndex(m => m.Id == settings.HybridSpeed));
         HybridCwBox.IsChecked = settings.HybridCw;
         ModeButton(settings.Mode).IsChecked = true;
