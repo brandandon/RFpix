@@ -223,7 +223,7 @@ Open **TX/RX**, then the **Receive** tab, and click **Start listening**. RFpix l
 | **Level** | How loud the radio's audio is, in dB. Yellow means too quiet for pictures to decode; orange means too loud. |
 | **Receive level** | Sets the radio's recording level: adjust it for the best image reception. See [Setting the receive level](#setting-the-receive-level). |
 | **Listening for** | The mode RFpix decodes: **Analog SSTV**, **DRM**, **RF-FM+** or **RF-Hybrid**. The same choice as **Send as** on the Send tab: change it on either and both follow (below). |
-| **Signal boxes** | Offset, Clock, Strength and Quality of a DRM or RF-FM+ signal (below); for RF-Hybrid, its speed, how much has arrived, its Quality and who it's From. |
+| **Signal boxes** | Offset, Clock, Strength and Quality of a DRM or RF-FM+ signal (below); for RF-Hybrid, its speed, how much has arrived, its Quality, the **Picture** it should give (*about P3*, say) and who it's From. |
 | **Settings boxes** | How a DRM or RF-FM+ picture was sent: Mode, Bandwidth, QAM, Interleave, Protection, Reed-Solomon, and who it's From. |
 | **Waterfall** (left) | The sound the radio hears, as a picture that scrolls down. Each signal shows as a coloured trace. |
 | **Picture** (right) | The last picture received, with its name, who sent it, and where it was saved. **Double-click it** to show pictures in a window of their own (below). |
@@ -348,7 +348,18 @@ When someone asks *you* for pieces of one of your pictures, a bar appears at the
 
 ![The Receive tab with RF-Hybrid picked, a picture about a quarter of the way in, already whole](images/receive-rf-hybrid.png)
 
-With **RF-Hybrid** picked, the Receive tab says *Receiving RF-Hybrid* a few seconds into a transmission. Every part of an RF-Hybrid picture is spread over the whole transmission, so a **grainy whole picture appears once about a quarter has arrived**, and sharpens every few seconds until the end. The boxes show the speed, how much has **Arrived**, the **Quality** (about 0 dB gives a grainy picture, 20 dB a sharp one) and who it's **From**. At the end it's saved with the sender's callsign and the picture's name, in the received digital pictures.
+With **RF-Hybrid** picked, the Receive tab says *Receiving RF-Hybrid* a few seconds into a transmission. Every part of an RF-Hybrid picture is spread over the whole transmission, so a **grainy whole picture appears once about a quarter has arrived**, and sharpens every few seconds until the end. The boxes show the speed, how much has **Arrived**, the **Quality** (about 0 dB gives a grainy picture, 20 dB a sharp one), the **Picture** it should give, and who it's **From**.
+
+**Picture** (since 0.8.1) is an estimate of the picture's P report from the Quality, such as *about P3*: what a photo usually looks like at that Quality and speed, measured on RFpix's test bench over HF paths from clean to poor. It's an estimate, so "about": at each Quality, about 7 photos in 10 got that P, and the rest a step either side. Pictures with sharp text or line drawings score lower for the same look, so may look a step worse. It goes in the caption, the Gallery's details and the log too, and clears when the next picture starts. A test transmission's P is measured exactly, against RFpix's own copy of the picture (in the test result line).
+
+| P report | Meaning | PSNR (photos) |
+| --- | --- | --- |
+| P5 | Broadcast quality | 32 dB and up |
+| P4 | Very good, some noise | 26 to 32 dB |
+| P3 | Good, more noisy | 22 to 26 dB |
+| P2 | Fair, noisy | 18 to 22 dB |
+| P1 | Barely visible | 13 to 18 dB |
+| P0 | Nothing usable | below about 13 dB | At the end it's saved with the sender's callsign and the picture's name, in the received digital pictures.
 
 There's nothing to ask for again: a weak signal gives a grainier picture, not a picture with pieces missing. RF-Hybrid is found with the two radios up to about 400 Hz apart, but its quality is best when both are on the same frequency (its marks, above, show it).
 

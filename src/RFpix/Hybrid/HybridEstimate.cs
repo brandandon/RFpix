@@ -1,0 +1,46 @@
+// HybridEstimate.cs - an estimate of an RF-Hybrid picture's P report from the Quality the receiver measures, for
+// every picture received (plan item 1, Dan, Dec 4-5, 2026). A test transmission's P is measured, against RFpix's own
+// copy of the picture; anyone else's picture has nothing to compare with, so its P is estimated from the Quality,
+// using a table made on RFpix-Fast's test bench: for each speed, the picture score (PSNR) photos usually get at each
+// Quality, over HF paths from noise only to poor (two echoes, fading), turned into a P report as the manual's table
+// does (HybridTestResults.PLevel). Shown as "about P3", the "about" marking it as an estimate. It's made for photos:
+// pictures of text or line drawings score about 3 to 5 dB lower for the same look, so may look a step worse.
+
+using RFpix.Receive;
+
+namespace RFpix.Hybrid;
+
+public static class HybridEstimate
+{
+    // For each speed: (Quality in dB, the PSNR photos usually got there): the medians of 24 pictures at each signal level
+    // (six photos, at 640 x 496 and the other sizes: astronaut, coffee, cameraman, Hubble deep field, rocket, coins; over
+    // noise only and the Good, Moderate and Poor HF paths), RFpix-Fast's bench, Dec 5, 2026. About 7 in 10 (half to nearly all) of the
+    // photos at each level got the P the table gives; the rest were a step either side. Checked against the air: test 18
+    // (a test card, 320 x 240) came through W9BED's 6 m signal on Dec 4 at Quality 7-8 dB and 20.1 dB PSNR; the bench
+    // gives that card 19-20 dB there (photos about 25: the card's sharp bars and text score lower for the same look).
+    private static readonly Dictionary<int, (double Quality, double Psnr)[]> Table = new()
+    {
+        [1] = [(0.2, 21.4), (3.2, 23.4), (6.2, 24.9), (9.2, 26.4), (12.1, 27.5), (16.0, 29.0), (19.7, 29.7), (23.8, 30.4)],
+        [2] = [(0.4, 23.4), (3.4, 25.1), (6.4, 26.8), (9.4, 28.5), (12.3, 29.8), (16.1, 30.9), (19.9, 32.1), (24.0, 33.6)],
+        [3] = [(0.3, 22.2), (3.4, 24.4), (6.3, 26.7), (9.3, 28.2), (12.3, 29.8), (16.2, 31.9), (19.9, 33.1), (24.0, 34.3)],
+    };
+
+    /// <summary>The PSNR a photo usually gets at <paramref name="qualityDb"/> (in between the table's points: a straight
+    /// line; outside them: the end point).</summary>
+    public static double Psnr(HybridMode mode, double qualityDb)
+    {
+        var points = Table.TryGetValue(mode.Id, out var t) ? t : Table[2];
+        if (qualityDb <= points[0].Quality) return points[0].Psnr;
+        for (int i = 1; i < points.Length; i++)
+        {
+            if (qualityDb > points[i].Quality) continue;
+            var (q0, p0) = points[i - 1];
+            var (q1, p1) = points[i];
+            return p0 + (p1 - p0) * (qualityDb - q0) / (q1 - q0);
+        }
+        return points[^1].Psnr;
+    }
+
+    /// <summary>The P report a photo usually gets at <paramref name="qualityDb"/>: "P3", to be shown as "about P3".</summary>
+    public static string P(HybridMode mode, double qualityDb) => HybridTestResults.PLevel(Psnr(mode, qualityDb));
+}
