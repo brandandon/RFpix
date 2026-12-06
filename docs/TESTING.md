@@ -21,6 +21,21 @@ signed. Click **More info**, then **Run anyway**.
 Your settings live in %AppData%\RFpix, and your received pictures, recordings and test results
 in Documents\RFpix. Uninstalling asks whether to remove the settings, and never removes your files.
 
+## RF-Hybrid speed names, a safer website upload and the Split template (new in v0.8.2 beta)
+
+- **RF-Hybrid's speeds have names:** **DD20** (320 × 240, 20 s), **DD60** (640 × 496, 60 s) and **DD90**
+  (800 × 616, 90 s). The Send tab's Speed list shows each one's size and time. The signal hasn't changed, so 0.8.0
+  and 0.8.1 still receive them (under the old names). Please check the names show on both ends.
+- **The website's server is remembered the first time** (FTPS and SFTP): if a different server ever answers, RFpix
+  stops before sending your password and says so. A host's renewed certificate is accepted by itself. If you upload
+  by FTPS or SFTP, please tell us if an upload that used to work is now refused (**Forget the remembered server** on
+  **Settings > FTP server** clears it).
+- **A Split template:** "CQ de" your callsign across the top and "Listening on" a frequency along the bottom, typed
+  in a new **Listening on** box on the Send tab (the %qsy code, for your own templates too).
+- **Circles in the template editor** (with a ring, round or oval), and **round received pictures** for replies.
+- **The user manual is reorganized by task:** setting up, receiving, sending (a section for each mode),
+  gallery and website, and help. The Help page's troubleshooting is section 20.
+
 ## Doubling, tidier pages, an Operator tab and a Help page (new in v0.8.1 beta)
 
 - **Doubling:** when a louder station starts an analog picture on top of one arriving and its VIS code is lost,
