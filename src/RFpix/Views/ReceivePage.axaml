@@ -118,6 +118,10 @@
                   ToolTip.Tip="The signal's quality on RF-Hybrid's tones, from the latest decode: about 0 dB gives a grainy picture, 20 dB a sharp one.">
             <StackPanel><TextBlock Classes="SettingLabel" Text="Quality" /><TextBlock x:Name="HybridQualityText" Classes="SettingValue" /></StackPanel>
           </Border>
+          <Border Classes="Setting" Width="92"
+                  ToolTip.Tip="An estimate of the picture's P report, from the Quality: what a photo usually looks like at that Quality, measured on the test bench (5 is best). Pictures of text or line drawings may look a step worse. A test transmission's P is measured exactly, against RFpix's own copy (in the test result line).">
+            <StackPanel><TextBlock Classes="SettingLabel" Text="Picture" /><TextBlock x:Name="HybridPText" Classes="SettingValue" /></StackPanel>
+          </Border>
           <Border Classes="Setting" Width="110"><StackPanel><TextBlock Classes="SettingLabel" Text="From" /><TextBlock x:Name="HybridFromText" Classes="SettingValue" /></StackPanel></Border>
         </WrapPanel>
         </Panel>

@@ -20,6 +20,7 @@ public partial class ReceivePage
 
     // What the RF-Hybrid boxes show: the picture arriving, or the last one until the next picture starts.
     private string _hybridBoxSpeed = "", _hybridBoxFrom = "";
+    private HybridMode? _hybridBoxMode;
     private double? _hybridBoxQuality, _hybridBoxShare;
 
     /// <summary>The RF-Hybrid boxes (from ShowSignal): live while a picture arrives, then its last details.</summary>
@@ -27,12 +28,15 @@ public partial class ReceivePage
     {
         if (now is not null)
         {
+            _hybridBoxMode = now.Mode;
             _hybridBoxSpeed = now.Mode.Name.Split(',')[0];
             _hybridBoxShare = now.Share;
         }
         HybridSpeedText.Text = _hybridBoxSpeed.Length > 0 ? _hybridBoxSpeed : Empty;
         HybridArrivedText.Text = _hybridBoxShare is double share ? $"{share * 100:0}%" : Empty;
         HybridQualityText.Text = _hybridBoxQuality is double q ? $"{q:0} dB" : Empty;
+        // An estimate of its P report from the Quality (plan item 1, Dan, Dec 5, 2026), cleared when the next picture starts.
+        HybridPText.Text = _hybridBoxQuality is double q2 && _hybridBoxMode is { } m ? $"about {HybridEstimate.P(m, q2)}" : Empty;
         HybridFromText.Text = _hybridBoxFrom.Length > 0 ? _hybridBoxFrom : Empty;
     }
 
@@ -64,6 +68,7 @@ public partial class ReceivePage
         ++_pictureCount;   // a HamDRM picture still being decoded won't replace this one
         _hybridMode = mode;
         _hybridFirstShare = null;
+        _hybridBoxMode = mode;
         _hybridBoxSpeed = mode.Name.Split(',')[0];
         _hybridBoxFrom = "";
         _hybridBoxQuality = null;
@@ -100,19 +105,20 @@ public partial class ReceivePage
         var when = DateTime.Now;
         string? from = r.Callsign.Length > 0 ? r.Callsign : null;
         string name = (r.FileName.Length > 0 ? r.FileName : "RF-Hybrid") + ".png";
+        string aboutP = $"about {HybridEstimate.P(mode, r.SnrDb)}";   // estimated from the Quality (HybridEstimate)
         string caption = $"RF-Hybrid {mode.Name}  ·  {when:HH:mm}" + (from is null ? "" : $"  ·  from {from}") +
-                         $"  ·  quality {r.SnrDb:0} dB";
+                         $"  ·  quality {r.SnrDb:0} dB, {aboutP}";
         if (from is not null) LastPicture = new(from, when.ToUniversalTime(), Digital: true, "RF-Hybrid");
         _ = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(picture, when, analog: false));
         try
         {
             var png = await Task.Run(() => Pictures.EncodePng(picture));
             string savedAs = Path.GetFileName(ReceivedFileSaver.Save(new ReceivedFile(name, png, 0), DigitalFolder, from, when));
-            GalleryIndex.Add(DigitalFolder, new GalleryEntry(savedAs, when, name, from, $"RF-Hybrid  ·  {mode.Name}", null, r.SnrDb));
+            GalleryIndex.Add(DigitalFolder, new GalleryEntry(savedAs, when, name, from, $"RF-Hybrid  ·  {mode.Name}  ·  {aboutP}", null, r.SnrDb));
             SendSupport.RaiseGalleryChanged();
             LiveCaption = $"{caption}\nSaved as \"{savedAs}\"";
             AppLog.Info("Receive", $"RF-Hybrid {mode.Name}" + (from is null ? "" : $" from {from}") +
-                                   $", \"{r.FileName}\", quality {r.SnrDb:0} dB: saved as \"{savedAs}\".");
+                                   $", \"{r.FileName}\", quality {r.SnrDb:0} dB ({aboutP}, estimated): saved as \"{savedAs}\".");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PictureException)
         {
