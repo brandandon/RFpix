@@ -467,7 +467,7 @@ When a station sends a **Level check** (section 13), every RFpix listening for R
 
 ### 9. Receiving RF-Hybrid
 
-![The Receive tab with RF-Hybrid picked, a picture about a quarter of the way in, already whole](images/receive-rf-hybrid.png)
+![The Receive tab with RF-Hybrid picked: a DD60 picture from N0CALL, 29% in and already whole, quality 20 dB, about P5](images/receive-rf-hybrid.png)
 
 Pick **RF-Hybrid** under **Listening for**. RF-Hybrid is RFpix's own picture mode for HF (section 14); only RFpix 0.8.0 or newer sends and receives it. The Receive tab says *Receiving RF-Hybrid* a few seconds into a transmission. Every part of an RF-Hybrid picture is spread over the whole transmission, so a **grainy whole picture appears once about a quarter has arrived**, and sharpens every few seconds until the end. The boxes show the speed (**DD20**, **DD60** or **DD90**: section 14), how much has **Arrived**, the **Quality** (about 0 dB gives a grainy picture, 20 dB a sharp one), the **Picture** it should give, and who it's **From**.
 
@@ -682,7 +682,7 @@ RF-Hybrid is RFpix's own picture mode for HF (new in the public RFpix in 0.8.0; 
 
 On the **Send** tab, choose **RF-Hybrid** under **Send as**, pick a **Speed**, open a picture and click **Send**.
 
-![The Send tab with RF-Hybrid picked, its Speed list open](images/send-rf-hybrid.png)
+![The Send tab with RF-Hybrid picked, its Speed list open: DD20, DD60 and DD90, each with its size and time](images/send-rf-hybrid.png)
 
 Each speed is named for its time on the air; the list shows its size and time too (*DD60  ·  640 × 496  ·  1:00*):
 
