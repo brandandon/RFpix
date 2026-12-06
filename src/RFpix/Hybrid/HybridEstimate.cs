@@ -3,7 +3,7 @@
 // copy of the picture; anyone else's picture has nothing to compare with, so its P is estimated from the Quality,
 // using a table made on RFpix-Fast's test bench: for each speed, the picture score (PSNR) photos usually get at each
 // Quality, over HF paths from noise only to poor (two echoes, fading), turned into a P report as the manual's table
-// does (HybridTestResults.PLevel). Shown as "about P3", the "about" marking it as an estimate. It's made for photos:
+// does (HybridTestResult.PLevel). Shown as "about P3", the "about" marking it as an estimate. It's made for photos:
 // pictures of text or line drawings score about 3 to 5 dB lower for the same look, so may look a step worse.
 
 using RFpix.Receive;
@@ -42,5 +42,5 @@ public static class HybridEstimate
     }
 
     /// <summary>The P report a photo usually gets at <paramref name="qualityDb"/>: "P3", to be shown as "about P3".</summary>
-    public static string P(HybridMode mode, double qualityDb) => HybridTestResults.PLevel(Psnr(mode, qualityDb));
+    public static string P(HybridMode mode, double qualityDb) => HybridTestResult.PLevel(Psnr(mode, qualityDb));
 }
