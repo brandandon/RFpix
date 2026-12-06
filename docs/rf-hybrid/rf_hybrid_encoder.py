@@ -553,7 +553,7 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(description='RF-Hybrid reference transmitter')
     ap.add_argument('input', nargs='?', help='the picture to send (any format Pillow reads)')
     ap.add_argument('output', nargs='?', help='the WAV file to write')
-    ap.add_argument('--speed', type=int, default=2, choices=sorted(SPEEDS), help='1: 320 x 240, 20 s; 2: 640 x 496, 60 s (default); 3: 800 x 616, 90 s')
+    ap.add_argument('--speed', type=int, default=2, choices=sorted(SPEEDS), help='1: DD20 (320 x 240, 20 s); 2: DD60 (640 x 496, 60 s, the default); 3: DD90 (800 x 616, 90 s)')
     ap.add_argument('--call', default='N0CALL', help="the sender's callsign, sent in the digital part")
     ap.add_argument('--name', help="the picture's name, sent in the digital part (default: the file's name)")
     ap.add_argument('--raw', action='store_true', help="the input is already the speed's size: raw RGB bytes, no header")
