@@ -12,9 +12,12 @@
 //   %name their name           %rst   the signal report (e.g. 595)
 //   %date today's date         %time  the time (local), %utc the time in UTC
 //   %qth  your grid square (Settings, Operator tab)
+//   %qsy  the frequency you're listening on (the Send tab's Listening on box; since 0.8.2)
 //
 // A "received picture" item is a box showing a picture you received (picked on the Send tab,
-// the newest to start with), to send it back with your report.
+// the newest to start with), to send it back with your report; it can be cut to a circle.
+// A circle (since 0.8.2, Dan, Dec 6) is a round box: fill, fade and see-through as a box, with an
+// optional ring; it stays round unless "Keep it round" is unticked, then it fills its rectangle (an oval).
 //
 // Templates are saved as small files (one each) in Documents\RFpix\Templates, logos and all,
 // so they can be copied or shared.
@@ -26,7 +29,7 @@ using System.Text.Json.Serialization;
 namespace RFpix.Templates;
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
-public enum OverlayKind { Text, Box, Image, Border, Received }
+public enum OverlayKind { Text, Box, Image, Border, Received, Circle }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum OverlayAlign { Left, Center, Right }
@@ -65,17 +68,25 @@ public sealed class OverlayItem
     public double Opacity { get; set; } = 0.6;
     /// <summary>Rounded corners, as a share of the picture's height.</summary>
     public double Corner { get; set; }
-    /// <summary>For a border: its thickness, as a share of the picture's height.</summary>
+    /// <summary>For a border: its thickness, as a share of the picture's height (also a circle's ring and a
+    /// received picture's frame).</summary>
     public double Thickness { get; set; } = 0.02;
+
+    // ---- circle ----
+    /// <summary>A ring round a circle (null for none), <see cref="Thickness"/> thick.</summary>
+    public string? RingColor { get; set; }
 
     // ---- image (a logo) ----
     /// <summary>The picture (PNG, JPEG...), kept in the template so it travels with it.</summary>
     public string? ImageData { get; set; }
+    /// <summary>A logo or received picture keeps its shape; a circle (or a round received picture) stays round.</summary>
     public bool KeepShape { get; set; } = true;
 
     // ---- received picture ----
     /// <summary>A frame round it, in <see cref="Fill"/>'s colour, <see cref="Thickness"/> thick.</summary>
     public bool Frame { get; set; }
+    /// <summary>Cut to a circle (its frame then a ring round it).</summary>
+    public bool Round { get; set; }
 
     public OverlayItem Copy() => (OverlayItem)MemberwiseClone();
 
@@ -84,8 +95,9 @@ public sealed class OverlayItem
     {
         OverlayKind.Text => $"Text: {(Text.Length > 30 ? Text[..30] + "…" : Text)}",
         OverlayKind.Box => "Box",
+        OverlayKind.Circle => "Circle",
         OverlayKind.Image => "Logo",
-        OverlayKind.Received => "Received picture",
+        OverlayKind.Received => Round ? "Received picture (round)" : "Received picture",
         _ => "Border",
     };
 }
@@ -137,14 +149,14 @@ public sealed class OverlayTemplate
 /// <param name="Preview">For the template picker and editor: a "received picture" item with no
 /// picture shows where it goes, instead of nothing.</param>
 public sealed record TemplateFields(string MyCall, string To, string Name, string Rst, DateTime When, string Qth = "",
-                                    RFpix.Imaging.DecodedPicture? Received = null, bool Preview = false)
+                                    RFpix.Imaging.DecodedPicture? Received = null, bool Preview = false, string Qsy = "")
 {
-    public static readonly string[] Codes = { "%me", "%to", "%name", "%rst", "%date", "%time", "%utc", "%qth" };
+    public static readonly string[] Codes = { "%me", "%to", "%name", "%rst", "%date", "%time", "%utc", "%qth", "%qsy" };
 
     /// <summary>For previews: your own callsign and grid square if they're set, and a made-up contact.</summary>
     public static TemplateFields Sample(string? myCall, string? qth) =>
         new(string.IsNullOrWhiteSpace(myCall) ? "N0CALL" : myCall.Trim().ToUpperInvariant(), "N0ABC", "Op", "595", DateTime.Now,
-            string.IsNullOrWhiteSpace(qth) ? "AA00aa" : qth.Trim(), Preview: true);
+            string.IsNullOrWhiteSpace(qth) ? "AA00aa" : qth.Trim(), Preview: true, Qsy: "14.236");
 
     /// <summary>The text with its codes filled in. A line left empty by them is dropped, and spaces
     /// tidied ("%to de %me" with no To callsign becomes "de N0CALL").</summary>
@@ -157,6 +169,7 @@ public sealed record TemplateFields(string MyCall, string To, string Name, strin
             .Replace("%to", To, StringComparison.OrdinalIgnoreCase)
             .Replace("%rst", Rst, StringComparison.OrdinalIgnoreCase)
             .Replace("%qth", Qth, StringComparison.OrdinalIgnoreCase)
+            .Replace("%qsy", Qsy, StringComparison.OrdinalIgnoreCase)
             .Replace("%date", When.ToString("MMM d, yyyy", CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase)
             .Replace("%time", When.ToString("HH:mm", CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase)
             .Replace("%utc", utc.ToString("HHmm", CultureInfo.InvariantCulture) + "Z", StringComparison.OrdinalIgnoreCase);

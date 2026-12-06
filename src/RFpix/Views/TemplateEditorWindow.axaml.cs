@@ -231,6 +231,10 @@ public partial class TemplateEditorWindow : Window
     private void OnAddBoxClick(object? sender, RoutedEventArgs e) =>
         Add(new OverlayItem { Kind = OverlayKind.Box, X = 0, Y = 0.85, Width = 1, Height = 0.15, Fill = "#000000", Opacity = 0.55 });
 
+    private void OnAddCircleClick(object? sender, RoutedEventArgs e) =>
+        Add(new OverlayItem { Kind = OverlayKind.Circle, X = 0.7, Y = 0.05, Width = 0.25, Height = 0.33, Fill = "#000000", Opacity = 0.55,
+                              RingColor = "#FFFFFF", Thickness = 0.008 });
+
     private void OnAddBorderClick(object? sender, RoutedEventArgs e) =>
         Add(new OverlayItem { Kind = OverlayKind.Border, X = 0, Y = 0, Width = 1, Height = 1, Fill = "#FFFFFF", Opacity = 1, Thickness = 0.02 });
 
@@ -326,7 +330,7 @@ public partial class TemplateEditorWindow : Window
                 var text = new TextBox { Text = item.Text, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60 };
                 text.TextChanged += (_, _) => { item.Text = text.Text ?? ""; Changed(relist: true); };
                 panel.Add(text);
-                panel.Add(Hint("Codes: %me your callsign, %to their callsign, %name their name, %rst the report, %date, %time, %utc, %qth your grid square."));
+                panel.Add(Hint("Codes: %me your callsign, %to their callsign, %name their name, %rst the report, %date, %time, %utc, %qth your grid square, %qsy the frequency you're listening on."));
                 panel.Add(Label("Font"));
                 var font = new ComboBox { ItemsSource = Fonts, SelectedItem = Fonts.Contains(item.Font) ? item.Font : null, HorizontalAlignment = HorizontalAlignment.Stretch };
                 font.SelectionChanged += (_, _) => { if (font.SelectedItem is string f) { item.Font = f; Changed(); } };
@@ -358,6 +362,23 @@ public partial class TemplateEditorWindow : Window
                 panel.Add(SliderRow("Rounded corners", item.Corner, 0, 0.1, v => item.Corner = v, v => v == 0 ? "square" : $"{v * 100:0.0}%"));
                 break;
 
+            case OverlayKind.Circle:
+                panel.Add(Hint("A round box. For text in it, add a text item on top (Up puts it over the circle)."));
+                panel.Add(ColorRow("Colour", item.Fill, v => item.Fill = v));
+                panel.Add(Check("Fade to a second colour (left to right)", item.FillTo is not null,
+                                v => { item.FillTo = v ? item.FillTo ?? "#1E63D6" : null; BuildProperties(); }));
+                if (item.FillTo is not null) panel.Add(ColorRow("Fade to", item.FillTo, v => item.FillTo = v));
+                panel.Add(SliderRow("Solid", item.Opacity, 0, 1, v => item.Opacity = v, v => $"{v * 100:0}%"));
+                panel.Add(Check("Ring round it", item.RingColor is not null,
+                                v => { item.RingColor = v ? item.RingColor ?? "#FFFFFF" : null; BuildProperties(); }));
+                if (item.RingColor is not null)
+                {
+                    panel.Add(ColorRow("Ring colour", item.RingColor, v => item.RingColor = v));
+                    panel.Add(SliderRow("Ring thickness", item.Thickness, 0.002, 0.04, v => item.Thickness = v, v => $"{v * 100:0.0}% of the height"));
+                }
+                panel.Add(Check("Keep it round", item.KeepShape, v => item.KeepShape = v));
+                break;
+
             case OverlayKind.Border:
                 panel.Add(Hint("A frame round the whole picture."));
                 panel.Add(ColorRow("Colour", item.Fill, v => item.Fill = v));
@@ -369,12 +390,13 @@ public partial class TemplateEditorWindow : Window
             case OverlayKind.Received:
                 panel.Add(Hint("Shows a picture you received, so you can send it back with your report. Pick which one on the Send tab " +
                                "(the newest is picked for you); its sender's callsign fills in the To box."));
-                panel.Add(Check("Keep its shape", item.KeepShape, v => item.KeepShape = v));
-                panel.Add(Check("Frame round it", item.Frame, v => { item.Frame = v; BuildProperties(); }));
+                panel.Add(Check("Round (cut to a circle)", item.Round, v => { item.Round = v; Changed(relist: true); BuildProperties(); }));
+                panel.Add(Check(item.Round ? "Keep it round" : "Keep its shape", item.KeepShape, v => item.KeepShape = v));
+                panel.Add(Check(item.Round ? "Ring round it" : "Frame round it", item.Frame, v => { item.Frame = v; BuildProperties(); }));
                 if (item.Frame)
                 {
-                    panel.Add(ColorRow("Frame colour", item.Fill, v => item.Fill = v));
-                    panel.Add(SliderRow("Frame thickness", item.Thickness, 0.002, 0.03, v => item.Thickness = v, v => $"{v * 100:0.0}% of the height"));
+                    panel.Add(ColorRow(item.Round ? "Ring colour" : "Frame colour", item.Fill, v => item.Fill = v));
+                    panel.Add(SliderRow(item.Round ? "Ring thickness" : "Frame thickness", item.Thickness, 0.002, 0.03, v => item.Thickness = v, v => $"{v * 100:0.0}% of the height"));
                 }
                 panel.Add(SliderRow("Solid", item.Opacity, 0, 1, v => item.Opacity = v, v => $"{v * 100:0}%"));
                 break;

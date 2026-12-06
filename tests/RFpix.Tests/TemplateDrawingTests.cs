@@ -43,6 +43,53 @@ public class TemplateDrawingTests
     }
 
     [Fact]
+    public void A_circle_stays_round_and_leaves_its_corners_alone()
+    {
+        // A 0.5 x 0.5 rectangle on a 4:3 picture is wider than tall: the circle is as tall as it, centred across it.
+        var t = new OverlayTemplate { Items = { new() { Kind = OverlayKind.Circle, X = 0.25, Y = 0.25, Width = 0.5, Height = 0.5,
+                                                         Fill = "#FF0000", Opacity = 1 } } };
+        var drawn = OverlayRenderer.Draw(Grey(1280, 960), t, Fields);
+        Assert.Equal((0, 0, 255), At(drawn, 0.5, 0.5));        // the middle: red
+        Assert.Equal((128, 128, 128), At(drawn, 0.27, 0.27));  // the rectangle's corner: left alone
+        Assert.Equal((128, 128, 128), At(drawn, 0.27, 0.5));   // beyond the circle's side (it's 480 wide, not 640)
+        Assert.Equal((0, 0, 255), At(drawn, 0.5, 0.27));       // near its top: inside
+        Assert.Equal("Circle", t.Items[0].Describe());
+    }
+
+    [Fact]
+    public void An_oval_fills_its_rectangle_when_not_kept_round()
+    {
+        var t = new OverlayTemplate { Items = { new() { Kind = OverlayKind.Circle, X = 0.25, Y = 0.25, Width = 0.5, Height = 0.5,
+                                                         Fill = "#FF0000", Opacity = 1, KeepShape = false } } };
+        var drawn = OverlayRenderer.Draw(Grey(1280, 960), t, Fields);
+        Assert.Equal((0, 0, 255), At(drawn, 0.27, 0.5));       // reaches the rectangle's side
+        Assert.Equal((128, 128, 128), At(drawn, 0.27, 0.27));  // but not its corner
+    }
+
+    [Fact]
+    public void A_circle_can_have_a_ring()
+    {
+        var t = new OverlayTemplate { Items = { new() { Kind = OverlayKind.Circle, X = 0, Y = 0, Width = 1, Height = 1,
+                                                         Fill = "#000000", Opacity = 0, RingColor = "#00FF00", Thickness = 0.05 } } };
+        var drawn = OverlayRenderer.Draw(Grey(1000, 1000), t, Fields);
+        Assert.Equal((0, 255, 0), At(drawn, 0.5, 0.012));      // on the ring, at the top
+        Assert.Equal((128, 128, 128), At(drawn, 0.5, 0.5));    // inside: see-through
+    }
+
+    [Fact]
+    public void A_round_received_picture_is_cut_to_a_circle()
+    {
+        var t = new OverlayTemplate { Items = { new() { Kind = OverlayKind.Received, X = 0.25, Y = 0.25, Width = 0.5, Height = 0.5,
+                                                         Opacity = 1, Round = true } } };
+        var theirs = Solid(320, 256, 0, 0, 255);
+        var drawn = OverlayRenderer.Draw(Grey(1280, 960), t, Fields with { Received = theirs });
+        Assert.Equal((0, 0, 255), At(drawn, 0.5, 0.5));        // the middle: their picture
+        Assert.Equal((0, 0, 255), At(drawn, 0.5, 0.27));       // filled to the circle's top (not fitted inside it)
+        Assert.Equal((128, 128, 128), At(drawn, 0.27, 0.27));  // the corners: as they were
+        Assert.Equal("Received picture (round)", t.Items[0].Describe());
+    }
+
+    [Fact]
     public void A_received_picture_is_drawn_whole_in_its_box()
     {
         var t = new OverlayTemplate { Items = { new() { Kind = OverlayKind.Received, X = 0.5, Y = 0, Width = 0.5, Height = 0.5, Opacity = 1 } } };

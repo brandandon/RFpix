@@ -140,8 +140,9 @@ public partial class SendPage : UserControl, IDisposable
         ToBox.Text = settings.TemplateTo;
         NameBox.Text = settings.TemplateToName;
         RstBox.Text = settings.TemplateRst;
+        QsyBox.Text = settings.TemplateQsy;
         ShowTemplate();
-        foreach (var box in new[] { ToBox, NameBox, RstBox })
+        foreach (var box in new[] { ToBox, NameBox, RstBox, QsyBox })
             box.TextChanged += (_, _) => { if (!_updating) { _fieldsTimer.Stop(); _fieldsTimer.Start(); } };
         ReceivedBox.SelectionChanged += (_, _) => OnReceivedPicked();
         SendSupport.GalleryChanged += () => Dispatcher.UIThread.Post(() => { if (ReceivedField.IsVisible) FillReceivedChoices(); });
@@ -183,7 +184,8 @@ public partial class SendPage : UserControl, IDisposable
 
     private TemplateFields Fields() => new(SendSupport.Callsign, (ToBox.Text ?? "").Trim().ToUpperInvariant(),
                                            (NameBox.Text ?? "").Trim(), (RstBox.Text ?? "").Trim(), DateTime.Now,
-                                           AppSettings.Current.GridSquare ?? "", _template?.UsesReceivedPicture == true ? _received : null);
+                                           AppSettings.Current.GridSquare ?? "", _template?.UsesReceivedPicture == true ? _received : null,
+                                           Qsy: (QsyBox.Text ?? "").Trim());
 
     /// <summary>Draws the template on a picture (null if there's no template).</summary>
     private Func<DecodedPicture, DecodedPicture>? Decorator()
@@ -200,6 +202,7 @@ public partial class SendPage : UserControl, IDisposable
         ToField.IsVisible = codes.Contains("%to");
         NameField.IsVisible = codes.Contains("%name");
         RstField.IsVisible = codes.Contains("%rst");
+        QsyField.IsVisible = codes.Contains("%qsy");
         ReceivedField.IsVisible = _template?.UsesReceivedPicture == true;
         if (ReceivedField.IsVisible) FillReceivedChoices();
     }
@@ -274,12 +277,13 @@ public partial class SendPage : UserControl, IDisposable
         Refit(auto: true);
     }
 
-    // The To, Name or RST box changed (and typing has paused): keep it, and fit again.
+    // The To, Name, RST or Listening on box changed (and typing has paused): keep it, and fit again.
     private void OnFieldsChanged()
     {
         AppSettings.Current.TemplateTo = (ToBox.Text ?? "").Trim().ToUpperInvariant();
         AppSettings.Current.TemplateToName = (NameBox.Text ?? "").Trim();
         AppSettings.Current.TemplateRst = (RstBox.Text ?? "").Trim();
+        AppSettings.Current.TemplateQsy = (QsyBox.Text ?? "").Trim();
         AppSettings.Current.Save();
         if (_template is not null) Refit(auto: true);
     }

@@ -46,6 +46,7 @@ public static class OverlayRenderer
         switch (item.Kind)
         {
             case OverlayKind.Box: DrawBox(canvas, item, rect, h); break;
+            case OverlayKind.Circle: DrawCircle(canvas, item, rect, h); break;
             case OverlayKind.Border: DrawBorder(canvas, item, w, h); break;
             case OverlayKind.Image: DrawImage(canvas, item, rect); break;
             case OverlayKind.Received: DrawReceived(canvas, item, rect, h, fields); break;
@@ -68,6 +69,43 @@ public static class OverlayRenderer
         float r = (float)(Math.Max(0, item.Corner) * h);
         if (r > 0) canvas.DrawRoundRect(rect, r, r, paint);
         else canvas.DrawRect(rect, paint);
+    }
+
+    /// <summary>The oval a circle (or round received picture) fills: the largest circle in its rectangle, centred,
+    /// when it's kept round; otherwise the rectangle itself.</summary>
+    public static SKRect Oval(OverlayItem item, SKRect rect)
+    {
+        if (!item.KeepShape) return rect;
+        float d = Math.Min(rect.Width, rect.Height);
+        return new SKRect(rect.MidX - d / 2, rect.MidY - d / 2, rect.MidX + d / 2, rect.MidY + d / 2);
+    }
+
+    // A round box: fill (with an optional fade, left to right) and see-through as a box, and an optional ring.
+    private static void DrawCircle(SKCanvas canvas, OverlayItem item, SKRect rect, int h)
+    {
+        var oval = Oval(item, rect);
+        if (oval.Width <= 0 || oval.Height <= 0) return;
+        byte alpha = (byte)Math.Round(Math.Clamp(item.Opacity, 0, 1) * 255);
+        using (var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill })
+        {
+            var from = ColorOf(item.Fill, SKColors.Black).WithAlpha(alpha);
+            if (item.FillTo is not null)
+            {
+                var to = ColorOf(item.FillTo, SKColors.Black).WithAlpha(alpha);
+                paint.Shader = SKShader.CreateLinearGradient(new SKPoint(oval.Left, oval.MidY), new SKPoint(oval.Right, oval.MidY),
+                                                             new[] { from, to }, SKShaderTileMode.Clamp);
+            }
+            else paint.Color = from;
+            canvas.DrawOval(oval, paint);
+        }
+        if (item.RingColor is not null)
+        {
+            float t = (float)Math.Max(1, item.Thickness * h);
+            using var ring = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = t,
+                                           Color = ColorOf(item.RingColor, SKColors.White) };
+            var inside = new SKRect(oval.Left + t / 2, oval.Top + t / 2, oval.Right - t / 2, oval.Bottom - t / 2);
+            if (inside.Width > 0 && inside.Height > 0) canvas.DrawOval(inside, ring);
+        }
     }
 
     // A frame round the whole picture (the item's rectangle isn't used).
@@ -104,8 +142,10 @@ public static class OverlayRenderer
 
     // The received picture chosen on the Send tab, in its box (whole, keeping its shape, unless
     // that's turned off); with no picture, a grey stand-in in the picker and editor, else nothing.
+    // Round (since 0.8.2): cut to a circle (an oval if not kept round), filled, the frame a ring round it.
     private static void DrawReceived(SKCanvas canvas, OverlayItem item, SKRect rect, int h, TemplateFields fields)
     {
+        if (item.Round) { DrawReceivedRound(canvas, item, rect, h, fields); return; }
         var dest = rect;
         byte alpha = (byte)Math.Round(Math.Clamp(item.Opacity, 0, 1) * 255);
         if (fields.Received is { } picture && picture.Width > 0 && picture.Height > 0)
@@ -138,6 +178,51 @@ public static class OverlayRenderer
             using var frame = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = t,
                                             Color = ColorOf(item.Fill, SKColors.White).WithAlpha(alpha) };
             canvas.DrawRect(new SKRect(dest.Left - t / 2, dest.Top - t / 2, dest.Right + t / 2, dest.Bottom + t / 2), frame);
+        }
+    }
+
+    private static void DrawReceivedRound(SKCanvas canvas, OverlayItem item, SKRect rect, int h, TemplateFields fields)
+    {
+        var oval = Oval(item, rect);
+        if (oval.Width <= 0 || oval.Height <= 0) return;
+        byte alpha = (byte)Math.Round(Math.Clamp(item.Opacity, 0, 1) * 255);
+        using var clip = new SKPath();
+        clip.AddOval(oval);
+        if (fields.Received is { } picture && picture.Width > 0 && picture.Height > 0)
+        {
+            var info = new SKImageInfo(picture.Width, picture.Height, SKColorType.Bgra8888, SKAlphaType.Opaque);
+            using var image = new SKBitmap(info);
+            Marshal.Copy(picture.Bgra, 0, image.GetPixels(), Math.Min(picture.Bgra.Length, info.BytesSize));
+            // The middle of the picture, the oval's shape, so it fills the circle without stretching.
+            float scale = Math.Max(oval.Width / picture.Width, oval.Height / picture.Height);
+            float sw = oval.Width / scale, sh = oval.Height / scale;
+            var source = new SKRect((picture.Width - sw) / 2, (picture.Height - sh) / 2, (picture.Width + sw) / 2, (picture.Height + sh) / 2);
+            using var paint = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.High, Color = SKColors.White.WithAlpha(alpha) };
+            canvas.Save();
+            canvas.ClipPath(clip, SKClipOperation.Intersect, antialias: true);
+            canvas.DrawBitmap(image, source, oval, paint);
+            canvas.Restore();
+        }
+        else if (fields.Preview)
+        {
+            using var fill = new SKPaint { IsAntialias = true, Color = new SKColor(0x70, 0x78, 0x80, 210) };
+            canvas.DrawOval(oval, fill);
+            using var paint = new SKPaint { IsAntialias = true, Color = SKColors.White, Typeface = SKTypeface.Default,
+                                            TextSize = Math.Max(6, Math.Min(oval.Height * 0.14f, oval.Width * 0.09f)) };
+            foreach (var (line, row) in new[] { ("Received", -0.6f), ("picture", 0.6f) })
+            {
+                float width = paint.MeasureText(line);
+                canvas.DrawText(line, oval.MidX - width / 2, oval.MidY + row * paint.TextSize + paint.TextSize * 0.35f, paint);
+            }
+        }
+        else return;
+
+        if (item.Frame)
+        {
+            float t = (float)Math.Max(1, item.Thickness * h);
+            using var frame = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = t,
+                                            Color = ColorOf(item.Fill, SKColors.White).WithAlpha(alpha) };
+            canvas.DrawOval(new SKRect(oval.Left - t / 2, oval.Top - t / 2, oval.Right + t / 2, oval.Bottom + t / 2), frame);
         }
     }
 

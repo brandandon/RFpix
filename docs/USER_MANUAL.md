@@ -528,7 +528,7 @@ To identify in CW after every DRM or RF-FM+ picture, tick **Send my callsign in 
 
 #### Overlay templates
 
-The **Template…** button above the pictures draws your callsign, a CQ card or a reply on the picture as it goes out, in every mode. The **To**, **Name** and **RST** boxes beside it fill in the template's codes. See section 15.
+The **Template…** button above the pictures draws your callsign, a CQ card or a reply on the picture as it goes out, in every mode. The **To**, **Name**, **RST** and **Listening on** boxes beside it fill in the template's codes. See section 15.
 
 #### Saving instead of sending
 
@@ -707,13 +707,13 @@ Receiving it, and what the **Quality** and **Picture** boxes mean, is in section
 
 ### 15. Overlay templates
 
-A template draws text, boxes, a logo or a border on your picture as it goes out: your callsign, a CQ card, or a reply with a signal report. Your original picture file is never changed. A template is measured as a share of the picture, so one template looks the same on a large digital picture and a small analog one.
+A template draws text, boxes, circles, a logo or a border on your picture as it goes out: your callsign, a CQ card, or a reply with a signal report. Your original picture file is never changed. A template is measured as a share of the picture, so one template looks the same on a large digital picture and a small analog one.
 
 #### Choosing a template
 
 1. On the **Send** tab, click **Template…**.
 2. Each template is shown on your own picture. Click one to use it, or **None** for no template.
-3. If the template has codes such as %to, boxes appear beside the Template button: type the other station's callsign in **To**, their name in **Name**, and the report in **RST**.
+3. If the template has codes such as %to, boxes appear beside the Template button: type the other station's callsign in **To**, their name in **Name**, the report in **RST**, and, for **Split**, the frequency you'll listen on in **Listening on** (14.236, say).
 4. If the template shows a received picture (such as **Reply with their picture**), a **Received picture** list appears too, with your newest received picture chosen. Pick the one you're replying to: its sender's callsign goes in the **To** box for you (you can still change it).
 
 The **As sent** picture shows the result. Templates are drawn again just before sending, so the date and time on them are the sending time.
@@ -726,6 +726,7 @@ The **As sent** picture shows the result. Templates are drawn again just before 
 | **CQ SSTV net** | "CQ SSTV NET" across the top and "de" your callsign across the bottom. |
 | **Reply** | "N0ABC de N0CALL" (their callsign and yours) along the bottom, and "RST 595" in a box at the top right. |
 | **Reply with their picture** | The picture they sent you, small and framed at the top right, with "N0ABC de N0CALL" and "RST 595" along the bottom: send their picture back with your report. |
+| **Split** | "CQ de N0CALL" across the top, and a dark bar along the bottom reading "Listening on 14.236": a CQ for working split (calling on one frequency, listening on another). The frequency comes from the **Listening on** box on the Send tab. |
 | **Framed** | A white border, a blue bar fading to black with your callsign, and the date and UTC time. |
 | **Date stamp** | The date and time in the bottom left corner. |
 
@@ -743,6 +744,7 @@ Text in a template can hold codes, filled in when the picture is sent:
 | %date | Today's date, such as Oct 22, 2026 |
 | %time | The time, such as 21:30 |
 | %utc | The time in UTC, such as 0230Z |
+| %qsy | The frequency you'll listen on (the **Listening on** box), such as 14.236 |
 
 A code left empty leaves no gap: "%to de %me" with no To callsign becomes "de N0CALL".
 
@@ -756,7 +758,9 @@ In the template window, click **New template…** to start from a sample, or **E
 
 In the editor:
 
-- Add items with **+ Text**, **+ Box**, **+ Logo** (a picture file, such as your club's logo), **+ Border** and **+ Received picture** (a box for a picture you received, chosen on the Send tab; it can have a frame round it). In the editor, a received-picture box shows as a grey "Received picture" placeholder.
+- Add items with **+ Text**, **+ Box**, **+ Circle**, **+ Logo** (a picture file, such as your club's logo), **+ Border** and **+ Received picture** (a box for a picture you received, chosen on the Send tab; it can have a frame round it). In the editor, a received-picture box shows as a grey "Received picture" placeholder.
+- **A circle** is a round box: a colour (or a fade between two), how solid it is, and a **Ring round it** if you like. For text in a circle, add a text item and move it **Up** over the circle. It stays round as you resize it; untick **Keep it round** to stretch it into an oval.
+- **A received picture can be round:** tick **Round (cut to a circle)** and the picture fills a circle, its frame becoming a ring. **Keep it round** works as for a circle.
 - Click an item to choose it, drag it to move it, and drag its corner square to resize it. Its settings (text, font, colour, size, see-through) are on the right.
 - **Up** and **Down** change which items are drawn on top; **Copy** and **Remove** do as they say.
 - **Preview** switches between an analog-sized (320 × 256) and a digital-sized (1280 × 960) picture, to check it works for both.
