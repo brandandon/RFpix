@@ -20,21 +20,31 @@ public class SendDropAreaTests
         var page = new SendPage();
         var window = new Window { Content = page, Width = 1200, Height = 900, SizeToContent = SizeToContent.Manual };
         window.Show();
-        window.UpdateLayout();
-        Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick();   // hit testing uses the drawn scene
-        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-
-        foreach (var name in new[] { "OriginalBox", "SentBox" })
+        try
         {
-            var box = page.FindControl<Control>(name);
-            Assert.NotNull(box);
-            var middle = box!.TranslatePoint(new Point(box.Bounds.Width / 2, box.Bounds.Height / 2), window);
-            Assert.NotNull(middle);
+            window.UpdateLayout();
+            Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick();   // hit testing uses the drawn scene
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
-            var hit = window.InputHitTest(middle!.Value) as Visual;
-            Assert.True(hit is not null && (hit == page || hit.GetVisualAncestors().Contains(page)),
-                $"The middle of {name} isn't part of the page (hit {hit?.GetType().Name ?? "nothing"}), so a drop there is refused.");
-            Assert.True(DragDrop.GetAllowDrop(page));
+            foreach (var name in new[] { "OriginalBox", "SentBox" })
+            {
+                var box = page.FindControl<Control>(name);
+                Assert.NotNull(box);
+                var middle = box!.TranslatePoint(new Point(box.Bounds.Width / 2, box.Bounds.Height / 2), window);
+                Assert.NotNull(middle);
+
+                var hit = window.InputHitTest(middle!.Value) as Visual;
+                Assert.True(hit is not null && (hit == page || hit.GetVisualAncestors().Contains(page)),
+                    $"The middle of {name} isn't part of the page (hit {hit?.GetType().Name ?? "nothing"}), so a drop there is refused.");
+                Assert.True(DragDrop.GetAllowDrop(page));
+            }
+        }
+        finally
+        {
+            // Closed, so nothing left over from this page (it listens for setting changes) can
+            // lay anything out while the next test runs.
+            window.Close();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         }
     }
 }
