@@ -320,6 +320,35 @@ public class RadioTests
     }
 
     [Fact]
+    public void A_FlexRadio_can_be_reached_by_its_PTT_port_or_over_the_network()
+    {
+        // KO3D's Flex 8400M (Dec 6, 2026): MMSSTV keys SmartSDR CAT's PTT port by RTS; WSJT-X reaches SmartSDR CAT's TCP port.
+        var ptt = RadioChoices.Find(RadioChoices.PttPortId);
+        Assert.Equal(("serial", PttMethod.Rts, RadioConnection.DummyModel), (ptt.Connection, ptt.Ptt, ptt.HamlibModel));
+        Assert.Equal(PttMethod.Rts, new RadioSettings { Choice = RadioChoices.PttPortId, Ptt = PttMethod.Rts }.Keying());
+        var net = RadioChoices.Find(RadioChoices.OtherNetworkId);
+        Assert.Equal(("network", -1), (net.Connection, net.HamlibModel));
+        Assert.True(RadioChoices.UsesHamlibModel("other") && RadioChoices.UsesHamlibModel(RadioChoices.OtherNetworkId));
+        Assert.Equal("Default", new RadioSettings().Handshake);
+    }
+
+    [Fact]
+    public void A_network_address_in_the_COM_port_box_is_caught_before_Hamlib()
+    {
+        var ex = Assert.Throws<RadioException>(() => RadioConnection.Open(new RadioSettings { Choice = "other", OtherModel = 2014, Port = "localhost:5002" }));
+        Assert.Contains("Other radio over the network", ex.Message);
+        var noPort = Assert.Throws<RadioException>(() => RadioConnection.Open(new RadioSettings { Choice = RadioChoices.PttPortId }));
+        Assert.Contains("PTT port", noPort.Message);
+    }
+
+    [Fact]
+    public void Hamlib_errors_say_what_to_check_for_a_FlexRadio()
+    {
+        Assert.Contains("Other radio over the network", RadioConnection.Explain(-1));
+        if (!OperatingSystem.IsLinux()) Assert.Contains("Handshake set to None", RadioConnection.Explain(-6));
+    }
+
+    [Fact]
     public void Hamlib_lists_every_radio_it_knows_with_make_model_and_number()
     {
         var all = HamlibModels.All();

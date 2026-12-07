@@ -54,13 +54,18 @@ public static class LogSummary
         var choice = RadioChoices.Find(r.Choice);
         if (choice.Connection == "none") return $"Radio: {choice.Name}";
         string ptt = $"PTT by {Ptt(r.Keying())}";
+        if (choice.Id == RadioChoices.OtherNetworkId)
+            return $"Radio: {modelName ?? "Other radio"} (Hamlib model {r.OtherModel}) over the network, at {Or(r.Port, "(no address)")}, {ptt}";
         if (choice.Connection == "network") return $"Radio: {choice.Name}, at {Or(r.Port, "(no address)")}, {ptt}";
+        if (choice.Id == RadioChoices.PttPortId)
+            return $"Radio: PTT port only (no radio control), port {Or(r.Port, "(none chosen)")}" + (portName is { Length: > 0 } ? $" ({portName})" : "") + $", {ptt}";
 
         int model = choice.HamlibModel == -1 ? r.OtherModel : choice.HamlibModel;
         string name = choice.HamlibModel == -1 ? (modelName ?? "Other radio") : choice.Name;
         string text = $"Radio: {name} (Hamlib model {model}), port {Or(r.Port, "(none chosen)")}" +
                       (portName is { Length: > 0 } ? $" ({portName})" : "") + $", {r.BaudRate} baud, {ptt}";
         if (!string.IsNullOrWhiteSpace(r.CivAddress)) text += $", CI-V address {r.CivAddress.Trim()}";
+        if (r.Choice == "other" && r.Handshake is "None" or "Hardware") text += $", handshake {r.Handshake}";
         if (RadioChoices.CanSwitchDataMode(r.Choice)) text += r.DataModeForTransmit ? ", data mode while transmitting" : ", data mode not switched";
         return text;
     }

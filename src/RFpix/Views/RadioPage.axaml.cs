@@ -51,6 +51,7 @@ public partial class RadioPage : UserControl, IDisposable
         BaudBox.SelectionChanged += (_, _) => SaveSettings();
         CivBox.TextChanged += (_, _) => SaveSettings();
         AddressBox.TextChanged += (_, _) => SaveSettings();
+        HandshakeBox.SelectionChanged += (_, _) => SaveSettings();
         foreach (var ptt in new[] { PttCat, PttRts, PttDtr, PttVox })
             ptt.IsCheckedChanged += (_, _) => SaveSettings();
         _ready = true;
@@ -75,6 +76,8 @@ public partial class RadioPage : UserControl, IDisposable
         ModelBox.Text = model?.ToString() ?? (s.OtherModel > 0 ? s.OtherModel.ToString() : "");
         BaudBox.SelectedItem = RadioChoices.BaudRates.Contains(s.BaudRate) ? s.BaudRate : 38400;
         CivBox.Text = s.CivAddress ?? "";
+        HandshakeBox.SelectedItem = HandshakeBox.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string?)i.Tag == s.Handshake)
+                                    ?? HandshakeBox.Items.OfType<ComboBoxItem>().First();
         var choice = RadioChoices.Find(s.Choice);
         if (choice.Connection == "network") AddressBox.Text = s.Port ?? "";
         else SelectPort(s.Port);
@@ -95,6 +98,7 @@ public partial class RadioPage : UserControl, IDisposable
             Port = choice.Connection == "network" ? AddressBox.Text?.Trim() : (PortBox.SelectedItem as SerialPortInfo)?.Name,
             BaudRate = BaudBox.SelectedItem is int baud ? baud : 38400,
             CivAddress = string.IsNullOrWhiteSpace(CivBox.Text) ? null : CivBox.Text.Trim(),
+            Handshake = choice.Id == "other" && HandshakeBox.SelectedItem is ComboBoxItem { Tag: string tag } ? tag : "Default",
             Ptt = PttVox.IsChecked == true ? PttMethod.Vox
                 : PttRts.IsChecked == true ? PttMethod.Rts
                 : PttDtr.IsChecked == true ? PttMethod.Dtr
@@ -121,7 +125,13 @@ public partial class RadioPage : UserControl, IDisposable
         ShowPtt(choice.Ptt);
         DataModeBox.IsChecked = choice.DataMode;
         if (choice.Connection == "network")
-            AddressBox.Text = choice.Id switch { "flrig" => "localhost:12345", RadioChoices.HrdId => "localhost:7809", _ => "localhost:4532" };
+            AddressBox.Text = choice.Id switch
+            {
+                "flrig" => "localhost:12345",
+                RadioChoices.HrdId => "localhost:7809",
+                RadioChoices.OtherNetworkId => "localhost:5002",
+                _ => "localhost:4532",
+            };
         UpdateVisibility();
         SaveSettings();
     }
@@ -152,13 +162,18 @@ public partial class RadioPage : UserControl, IDisposable
     {
         var choice = (RadioBox.SelectedItem as RadioChoice) ?? RadioChoices.Find("none");
         RadioHint.Text = choice.Hint;
-        ModelPanel.IsVisible = choice.Id == "other";
+        ModelPanel.IsVisible = RadioChoices.UsesHamlibModel(choice.Id);
         SerialPanel.IsVisible = choice.Connection == "serial";
         CivPanel.IsVisible = choice.Id is "ic9700" or "other";
+        HandshakePanel.IsVisible = choice.Id == "other";
+        BaudPanel.IsVisible = choice.Id != RadioChoices.PttPortId;   // a PTT port only switches a line
         NetworkPanel.IsVisible = choice.Connection == "network";
-        // RTS and DTR are lines on a COM port; without radio control only VOX is possible.
+        // RTS and DTR are lines on a COM port; without radio control only VOX is possible. A PTT port only: RTS or DTR.
+        bool pttOnly = choice.Id == RadioChoices.PttPortId;
         PttRts.IsEnabled = PttDtr.IsEnabled = choice.Connection == "serial";
-        PttCat.IsEnabled = choice.Connection != "none";
+        PttCat.IsEnabled = choice.Connection != "none" && !pttOnly;
+        PttVox.IsEnabled = !pttOnly;
+        if (pttOnly && PttRts.IsChecked != true && PttDtr.IsChecked != true) ShowPtt(PttMethod.Rts);
         // Data mode switching: the IC-9700 by its own commands, the FT-991A by Hamlib's data modes,
         // or any radio HRD has a data button for.
         DataModeBox.IsVisible = RadioChoices.CanSwitchDataMode(choice.Id);
@@ -169,7 +184,7 @@ public partial class RadioPage : UserControl, IDisposable
             _ => "Switch the IC-9700 to data mode while transmitting (FM → FM-D, USB → USB-D), and back afterwards",
         };
         // The FM treble boost needs to read the radio's mode, so only with radio control.
-        FmBoostBox.IsVisible = choice.Connection != "none";
+        FmBoostBox.IsVisible = choice.Connection != "none" && !pttOnly;
         ConnectButton.IsEnabled = choice.Connection != "none" || Connection is not null;
         if (choice.Connection == "none") { ShowPtt(PttMethod.Vox); DataModeBox.IsChecked = false; }
     }
@@ -268,6 +283,7 @@ public partial class RadioPage : UserControl, IDisposable
     private async Task PollAsync()
     {
         if (_busy || Connection is not { } radio) return;
+        if (radio.PttOnly) { FrequencyText.Text = "PTT port only: no frequency or mode to show"; return; }
         _busy = true;
         try
         {

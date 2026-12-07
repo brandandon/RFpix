@@ -95,7 +95,7 @@ internal static class SendSupport
         // RFpix's FM treble boost, only when the picture goes out in data mode (DATA-FM, FM-D), which radios send
         // flat: the radio already in it, or switched to it by RFpix as it keys. In plain FM the radio adds the boost
         // itself, and RFpix's on top would boost the treble twice (N9UE's FT-991A, Nov 27, 2026).
-        var fm = hamDrm && radioSettings.FmPreEmphasis && radio is not null ? await Task.Run(() => ReadFm(radio), cancel) : FmKind.NotFm;
+        var fm = hamDrm && radioSettings.FmPreEmphasis && radio is not null && !radio.PttOnly ? await Task.Run(() => ReadFm(radio), cancel) : FmKind.NotFm;
         bool switching = keyed && radioSettings.DataModeForTransmit && RadioChoices.CanSwitchDataMode(radioSettings.Choice);
         bool boost = Boosts(fm, switching);
 

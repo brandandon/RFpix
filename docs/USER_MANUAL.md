@@ -212,12 +212,13 @@ The **Settings** page has five tabs: **Radio**, **Operator**, **Misc**, **Loggin
 
 | Box | What it's for |
 | --- | --- |
-| **Radio** | Your radio, or how RFpix reaches it: Yaesu FT-991A, Icom IC-9700, Other radio, Shared through rigctld, Shared through flrig, Shared through Ham Radio Deluxe, or No radio control (VOX only). Picking one fills in the settings that usually suit it; the note underneath says what to check. |
-| **Radio model** | Only for **Other radio**: type part of the make or model (such as 991 or 7300) and pick it from the list. Hamlib's model number can be typed instead. |
+| **Radio** | Your radio, or how RFpix reaches it: Yaesu FT-991A, Icom IC-9700, Other radio, Other radio over the network, PTT port only, Shared through rigctld, Shared through flrig, Shared through Ham Radio Deluxe, or No radio control (VOX only). Picking one fills in the settings that usually suit it; the note underneath says what to check. |
+| **Radio model** | Only for **Other radio** and **Other radio over the network**: type part of the make or model (such as 991 or 7300) and pick it from the list. Hamlib's model number can be typed instead. |
 | **Control port** | The radio's COM port (its USB cable's CAT port). **Refresh** looks for ports again after plugging the radio in. |
 | **Baud rate** | The speed of the control port. It must match the radio's own menu setting. |
 | **CI-V address (hex)** | Icom radios only: the radio's address, A2 for an IC-9700 unless changed in its menu. |
-| **Address** | Only for a radio shared through another program: where to reach it. Usually localhost:4532 for rigctld, localhost:12345 for flrig, localhost:7809 for Ham Radio Deluxe. |
+| **Handshake** | Only for **Other radio**: how the COM port paces the commands. **The radio's usual** (Hamlib's setting for that radio; if the radio doesn't answer, RFpix tries once more with none), **None**, or **Hardware (RTS/CTS)**. Virtual ports, such as SmartSDR CAT's for a FlexRadio, need **None**. |
+| **Address** | Only for a radio reached over the network: where to reach it. Usually localhost:4532 for rigctld, localhost:12345 for flrig, localhost:7809 for Ham Radio Deluxe; for **Other radio over the network**, the radio's own address (a FlexRadio: localhost:5002 for SmartSDR CAT's TCP port, or the radio's IP address for SmartSDR Slice A). |
 | **Transmit keying (PTT)** | How RFpix keys the transmitter: **CAT command** (a command over the cable), **RTS line** or **DTR line** (a line on the COM port), or **VOX** (the radio keys itself when it hears RFpix's sound; RFpix sends no key command). RTS and DTR need a COM port; with no radio control only VOX is possible. |
 | **Switch to data mode while transmitting** | IC-9700, FT-991A, or a radio shared through Ham Radio Deluxe: RFpix switches the radio to its data mode just before keying (FM to DATA-FM or FM-D, USB to DATA-USB or USB-D; on the FT-991A, LSB to DATA-LSB too) and back after. A radio already in data mode, or in a mode without one (AM, CW), is left alone. This box counts at once, connected or not. |
 | **In FM data mode, add the treble boost (pre-emphasis) to RFpix's digital pictures** | On to start with. In data mode, radios send RFpix's sound without FM's usual treble boost, but receiving radios in plain FM still cut the treble, so the top of the picture arrived about 12 dB weak. With this on, RFpix adds the boost itself when a digital picture goes out in data mode: the radio is in DATA-FM (FM-D), or RFpix switches it there as it keys (**Switch to data mode while transmitting**). Since 0.7.5 beta it doesn't in plain FM, where the radio adds the boost itself (adding RFpix's too boosted the treble twice). It never applies on SSB, or when RFpix isn't connected to the radio (VOX only). Untick it if the stations you send to receive in data mode. |
@@ -225,6 +226,15 @@ The **Settings** page has five tabs: **Radio**, **Operator**, **Misc**, **Loggin
 | **Test PTT (2 seconds)** | Keys the transmitter for 2 seconds with no audio, then always releases it. Use a dummy load, or low power on a clear frequency. |
 | **Sound devices** | **Receive** is the radio's sound input (what RFpix listens to); **Send** is the radio's sound output (what RFpix plays into). **Refresh** looks for devices again. A change takes effect at once, even while listening. |
 | **Sound-card calibration** | Shows how fast or slow each sound device's clock runs, and when it was measured. **Measure (2 minutes)** measures both against the computer's clock while the radio stays receiving (RFpix doesn't key it); set Windows' clock right first. **Set back to none** forgets the measurements. A measurement belongs to one device: pick a different device and it needs measuring again. |
+
+**A FlexRadio** (FLEX-6000 or FLEX-8000, through SmartSDR) has no USB sound card or COM port of its own: FlexRadio's **SmartSDR CAT** makes COM ports for control and keying, and **DAX** makes the sound devices. Pick **DAX RX 1** (or the DAX channel your slice uses) for **Receive** and **DAX TX** for **Send**, and in SmartSDR turn on **DAX** for transmitting (the transmit panel). Then, for keying, any one of these:
+
+1. **PTT port only** (the way MMSSTV keys it): in SmartSDR CAT, add a port of type **PTT** with its pin set to **RTS** (or DTR); in RFpix pick **PTT port only**, that COM port, and **RTS line** (or DTR). RFpix only keys the radio; it can't read the frequency.
+2. **A CAT port**: SmartSDR CAT's port of type **CAT** (often COM4). In RFpix pick **Other radio**, model **Kenwood TS-2000**, that COM port, **Handshake: None**, and keying **CAT command**.
+3. **Over the network**: in SmartSDR CAT, add a **TCP** port (usually 5002). In RFpix pick **Other radio over the network**, model **FlexRadio 6xxx**, address **localhost:5002**, and keying **CAT command**.
+4. **VOX**: **No radio control (VOX only)**, with VOX on in SmartSDR.
+
+Don't pick the same port in two programs at once: add a port in SmartSDR CAT for each program.
 
 #### Operator tab
 
@@ -970,14 +980,17 @@ When something goes wrong and you'd like help, open the **Help** page and click 
 
 | What you see | What to do |
 | --- | --- |
-| *...the radio didn't answer.* | Check the radio is switched on, the COM port is right, the baud rate matches the radio's menu, and (for an Icom) the CI-V address. |
-| *...the COM port couldn't be opened.* or *...the COM port is in use by another program.* | Another program (WSJT-X, flrig, QSSTV) has the radio. Close it, or share the radio through rigctld, flrig or Ham Radio Deluxe (section 3, step 2). |
+| *...the radio didn't answer.* | Check the radio is switched on, the COM port is right, the baud rate matches the radio's menu, and (for an Icom) the CI-V address. On a FlexRadio, check it's SmartSDR CAT's **CAT** port, not its **PTT** port (a PTT port never answers: use **PTT port only** for it). |
+| *...the COM port couldn't be opened (or written to).* or *...the COM port is in use by another program.* | Another program (WSJT-X, flrig, QSSTV) has the radio. Close it, or share the radio through rigctld, flrig or Ham Radio Deluxe (section 3, step 2). |
 | *The IC-9700 stayed in FM: it didn't switch to FM-D.* | Check the CI-V address and baud rate, or untick data mode and switch it by hand. |
 | *Couldn't reach Ham Radio Deluxe.* | Start HRD Rig Control and connect it to the radio first, then click **Connect** in RFpix. Check the address (usually localhost:7809). |
 | *Ham Radio Deluxe isn't connected to a radio.* | Connect HRD to the radio first. |
 | *Ham Radio Deluxe has no TX button for this radio.* | HRD can't key this radio for RFpix: choose **VOX** under Transmit keying. |
 | *Lost contact with the radio.* | The cable was unplugged, the radio switched off, or the sharing program closed. Fix that, then click **Connect** again. |
 | **Connect** seems to work, then goes back to **Connect** | The COM port opened, but the radio didn't answer: the message under the button says so. On an FT-991A, pick the port ending in **Enhanced COM Port**, not *Standard COM Port*, and check the baud rate matches the radio's menu 031 **CAT RATE**. If it still won't stay connected, click **Save log for help** (see [Getting help: the log](#getting-help-the-log)): the log shows what was sent to the radio and whether it answered. |
+| A FlexRadio won't key, or *...the COM port couldn't be opened or written to.* on SmartSDR CAT's port | SmartSDR CAT's ports are virtual: with **Other radio**, set **Handshake** to **None** (RFpix also tries None by itself if the radio doesn't answer). Or key it the way MMSSTV does, with **PTT port only** on SmartSDR CAT's PTT port. See **A FlexRadio**, section 4. |
+| *...the settings weren't valid for this radio model.* | The model connects over the network (FlexRadio 6xxx, SmartSDR Slice A to H): pick **Other radio over the network** and type its address (localhost:5002, or the radio's IP address), not a COM port. |
+| *PTT port only: no frequency or mode to show* | As it should be: with **PTT port only**, RFpix just keys the radio. Type the frequency in **Log QSO** yourself. |
 
 #### Website upload
 

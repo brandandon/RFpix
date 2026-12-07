@@ -34,13 +34,23 @@
           <Button Content="Refresh" Click="OnRefreshPortsClick" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="24" Margin="0,6,0,0">
-          <StackPanel Spacing="6">
+          <StackPanel x:Name="BaudPanel" Spacing="6">
             <TextBlock Text="Baud rate" />
             <ComboBox x:Name="BaudBox" Width="140" />
           </StackPanel>
           <StackPanel x:Name="CivPanel" Spacing="6">
             <TextBlock Text="CI-V address (hex)" />
             <TextBox x:Name="CivBox" Width="100" Watermark="A2" />
+          </StackPanel>
+          <!-- Only for "Other radio": a virtual port (SmartSDR CAT's) needs None -->
+          <StackPanel x:Name="HandshakePanel" Spacing="6">
+            <TextBlock Text="Handshake" />
+            <ComboBox x:Name="HandshakeBox" Width="220"
+                      ToolTip.Tip="How the port paces the commands. The radio's usual: Hamlib's setting for this radio; if the radio doesn't answer, RFpix tries again with None. Virtual ports, such as SmartSDR CAT's for a FlexRadio, need None.">
+              <ComboBoxItem Content="The radio's usual" Tag="Default" />
+              <ComboBoxItem Content="None" Tag="None" />
+              <ComboBoxItem Content="Hardware (RTS/CTS)" Tag="Hardware" />
+            </ComboBox>
           </StackPanel>
         </StackPanel>
       </StackPanel>

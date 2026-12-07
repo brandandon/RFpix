@@ -26,7 +26,11 @@ using RFpix.Diagnostics;
 namespace RFpix.Radio;
 
 /// <summary>Something went wrong talking to the radio; the message is for the operator.</summary>
-public sealed class RadioException(string message) : Exception(message);
+public sealed class RadioException(string message, int code = 0) : Exception(message)
+{
+    /// <summary>Hamlib's error number (positive), when it came from Hamlib; 0 otherwise.</summary>
+    public int Code { get; } = code;
+}
 
 public sealed partial class RadioConnection : IDisposable
 {
@@ -63,6 +67,9 @@ public sealed partial class RadioConnection : IDisposable
         DataModeForTransmit = settings.DataModeForTransmit && RadioChoices.CanSwitchDataMode(settings.Choice);
     }
 
+    /// <summary>Keying only, by a port's RTS or DTR line (RadioChoices.PttPortId): no frequency or mode to read.</summary>
+    public bool PttOnly => _settings.Choice == RadioChoices.PttPortId;
+
     /// <summary>Through Ham Radio Deluxe: the radio HRD is controlling ("IC-9700"); null otherwise.</summary>
     public string? HrdRadio => _hrd?.RadioName;
 
@@ -79,12 +86,47 @@ public sealed partial class RadioConnection : IDisposable
         }
         int model = choice.HamlibModel == -1 ? settings.OtherModel : choice.HamlibModel;
         if (model <= 0) throw new RadioException("No radio is chosen, so there's nothing to connect to.");
-        bool pretend = model == DummyModel;   // Hamlib's pretend radio: no port needed
+        bool pttOnly = choice.Id == RadioChoices.PttPortId;
+        bool pretend = model == DummyModel && !pttOnly;   // Hamlib's pretend radio: no port needed
         if (choice.Connection != "none" && !pretend && string.IsNullOrWhiteSpace(settings.Port))
-            throw new RadioException(choice.Connection == "network"
+            throw new RadioException(choice.Id == RadioChoices.OtherNetworkId
+                ? "Type the radio's address, e.g. localhost:5002 for SmartSDR CAT's TCP port, or the radio's IP address."
+                : choice.Connection == "network"
                 ? "Type the address of the program sharing the radio, e.g. localhost:4532."
-                : "Pick the radio's COM port.");
+                : pttOnly ? "Pick the PTT port (for a FlexRadio, the PTT port SmartSDR CAT made)." : "Pick the radio's COM port.");
+        if (choice.Connection == "serial" && !pretend && settings.Port?.Trim() is { } port && port.Contains(':') && !port.StartsWith("/", StringComparison.Ordinal))
+            throw new RadioException($"\"{port}\" looks like a network address: pick \"Other radio over the network\" for it.");
 
+        // The radio's usual handshake first (Hamlib's), unless one is set; if a radio on a COM port doesn't answer,
+        // or its port can't be written to, once more with none: virtual ports (SmartSDR CAT's, for a FlexRadio) never
+        // raise CTS, so the radio's usual hardware handshake waits for ever (KO3D's Flex 8400M, Dec 6, 2026).
+        string? handshake = settings.Handshake is "None" or "Hardware" ? settings.Handshake : null;
+        try { return Connected(OpenRig(settings, choice, model, pretend, pttOnly, handshake), settings); }
+        catch (RadioException first) when (choice.Connection == "serial" && !pretend && !pttOnly && handshake is null && first.Code is 5 or 6)
+        {
+            AppLog.Info("Radio", "The radio didn't answer with its usual handshake; trying once more with the handshake off (None), as virtual ports such as SmartSDR CAT's need.");
+            try
+            {
+                var radio = Connected(OpenRig(settings, choice, model, pretend, pttOnly, "None"), settings);
+                AppLog.Info("Radio", "Connected with the handshake off (None). To skip the first try next time, set Handshake to None on Settings > Radio.");
+                return radio;
+            }
+            catch (RadioException) { throw first; }
+        }
+    }
+
+    private static RadioConnection Connected(IntPtr rig, RadioSettings settings)
+    {
+        // The first readings after connecting (often where a wrong port or baud rate shows) are written too.
+        HamlibLog.WriteFor(ConnectDetail);
+        AppLog.Info("Radio", settings.Choice == RadioChoices.PttPortId
+            ? $"PTT port {settings.Port?.Trim()} opened: RFpix keys by its {(settings.Ptt == PttMethod.Dtr ? "DTR" : "RTS")} line, with no radio control."
+            : "Connected (the port opened and Hamlib accepted the settings).");
+        return new RadioConnection(settings, rig);
+    }
+
+    private static IntPtr OpenRig(RadioSettings settings, RadioChoice choice, int model, bool pretend, bool pttOnly, string? handshake)
+    {
         IntPtr rig;
         try
         {
@@ -106,9 +148,18 @@ public sealed partial class RadioConnection : IDisposable
 
         try
         {
+            if (pttOnly)
+            {
+                // Hamlib's pretend radio, with only a PTT port: keying switches its line, nothing else is sent.
+                Set(rig, "ptt_pathname", settings.Port!.Trim());
+                Set(rig, "ptt_type", settings.Ptt == PttMethod.Dtr ? "DTR" : "RTS");
+                Check(HamlibNative.rig_open(rig), "Couldn't open the PTT port");
+                return rig;
+            }
             if (!pretend) Set(rig, "rig_pathname", settings.Port!.Trim());
             if (choice.Connection == "serial")
             {
+                if (handshake is not null) Set(rig, "serial_handshake", handshake);
                 Set(rig, "serial_speed", settings.BaudRate.ToString());
                 if (!string.IsNullOrWhiteSpace(settings.CivAddress))
                     Set(rig, "civaddr", IcomCiv.Address(settings.CivAddress).ToString());   // Hamlib wants it as a plain number
@@ -127,10 +178,7 @@ public sealed partial class RadioConnection : IDisposable
             HamlibNative.rig_cleanup(rig);
             throw;
         }
-        // The first readings after connecting (often where a wrong port or baud rate shows) are written too.
-        HamlibLog.WriteFor(ConnectDetail);
-        AppLog.Info("Radio", "Connected (the port opened and Hamlib accepted the settings).");
-        return new RadioConnection(settings, rig);
+        return rig;
     }
 
     /// <summary>How long Hamlib's own messages go to the log, from the start of connecting and
@@ -141,7 +189,7 @@ public sealed partial class RadioConnection : IDisposable
     private static string? PortName(RadioSettings settings)
     {
         if (RadioChoices.Find(settings.Choice).Connection != "serial" || string.IsNullOrWhiteSpace(settings.Port)) return null;
-        try { return SerialPorts.List().FirstOrDefault(p => p.Name == settings.Port.Trim())?.Description ?? "not found on this computer now"; }
+        try { return SerialPorts.List().FirstOrDefault(p => string.Equals(p.Name, settings.Port.Trim(), StringComparison.OrdinalIgnoreCase))?.Description ?? "not found on this computer now"; }
         catch (Exception) { return null; }
     }
 
@@ -152,6 +200,7 @@ public sealed partial class RadioConnection : IDisposable
     /// <summary>The frequency the radio is on, in Hz.</summary>
     public double ReadFrequency()
     {
+        if (PttOnly) throw new RadioException("PTT port only: RFpix has no radio control, so it can't read the frequency.");
         lock (_lock)
         {
             if (_hrd is { } hrd) return hrd.ReadFrequency();
@@ -172,6 +221,7 @@ public sealed partial class RadioConnection : IDisposable
     /// <summary>The radio's mode as Hamlib numbers it (see <see cref="ModeName"/>).</summary>
     public ulong ReadMode()
     {
+        if (PttOnly) throw new RadioException("PTT port only: RFpix has no radio control, so it can't read the mode.");
         lock (_lock)
         {
             if (_hrd is { } hrd) return ModeFromName(hrd.ReadModeText(), hrd.CanSwitchDataMode && hrd.DataModeOn());
@@ -248,19 +298,22 @@ public sealed partial class RadioConnection : IDisposable
     {
         if (result == 0) return;
         HamlibLog.WriteRecent();   // the log shows what Hamlib sent and got back just before
-        throw new RadioException($"{what}: {Explain(-Math.Abs(result))}");
+        throw new RadioException($"{what}: {Explain(-Math.Abs(result))}", Math.Abs(result));
     }
 
     /// <summary>Hamlib's error numbers, in plain words with what to check.</summary>
     public static string Explain(int code) => -code switch
     {
+        1 => "the settings weren't valid for this radio model. If the model connects over the network (FlexRadio 6xxx, " +
+             "SmartSDR Slice), pick \"Other radio over the network\" and type its address instead of a COM port.",
         2 => "the settings were refused. Check the COM port and baud rate.",
         5 => "the radio didn't answer. Check it's switched on, the COM port is right, the baud rate matches the radio's menu" +
              " and, for an Icom, the CI-V address.",
         6 => OperatingSystem.IsLinux()
             ? "the serial port couldn't be opened. Check it's the right port, that no other program (WSJT-X, flrig, QSSTV) is using it, " +
               "and that you're in the dialout group (in a terminal: sudo usermod -aG dialout $USER, then log out and back in)."
-            : "the COM port couldn't be opened. Check it's the right port and that no other program (WSJT-X, flrig, QSSTV) is using it.",
+            : "the COM port couldn't be opened or written to. Check it's the right port and that no other program (WSJT-X, flrig, QSSTV) " +
+              "is using it. A virtual port (SmartSDR CAT's, for a FlexRadio) needs Handshake set to None on Settings > Radio.",
         8 => "the radio's answer didn't make sense. Check the radio model and baud rate.",
         9 => "the radio refused the command. It may not allow it in its current mode.",
         11 => "this radio can't do that through Hamlib.",
