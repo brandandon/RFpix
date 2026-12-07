@@ -170,8 +170,10 @@ public partial class SendPage : UserControl, IDisposable
         };
 
         _refitTimer.Tick += (_, _) => { _refitTimer.Stop(); Refit(auto: false); };
-        AddHandler(DragDrop.DragOverEvent, OnDragOver);
-        AddHandler(DragDrop.DropEvent, OnDrop);
+        // handledEventsToo: a box on the page (a text box takes dragged text) mustn't keep a
+        // dropped picture from reaching the page.
+        AddHandler(DragDrop.DragOverEvent, OnDragOver, handledEventsToo: true);
+        AddHandler(DragDrop.DropEvent, OnDrop, handledEventsToo: true);
         // Callsign, level, sound output and keying are set elsewhere too: show them
         // as they are whenever this tab appears.
         AppSettings.TransmitLevelChanged += ShowShared;   // the level moved on the other page
@@ -382,12 +384,16 @@ public partial class SendPage : UserControl, IDisposable
 
     private void OnDragOver(object? sender, DragEventArgs e)
     {
-        e.DragEffects = e.Data.Contains(DataFormats.Files) && _sending is null ? DragDropEffects.Copy : DragDropEffects.None;
+        // Only files are this page's business: dragged text is left to the box under it.
+        if (!e.Data.Contains(DataFormats.Files)) return;
+        e.DragEffects = _sending is null ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
     }
 
     private async void OnDrop(object? sender, DragEventArgs e)
     {
-        if (_sending is not null) return;
+        if (_sending is not null || !e.Data.Contains(DataFormats.Files)) return;
+        e.Handled = true;
         var path = e.Data.GetFiles()?.Select(f => f.TryGetLocalPath()).FirstOrDefault(p => p is not null);
         if (path is not null) await OpenAsync(path);
     }
