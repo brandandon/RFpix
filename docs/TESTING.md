@@ -21,6 +21,21 @@ signed. Click **More info**, then **Run anyway**.
 Your settings live in %AppData%\RFpix, and your received pictures, recordings and test results
 in Documents\RFpix. Uninstalling asks whether to remove the settings, and never removes your files.
 
+## FlexRadio and other virtual-port radios, bitmaps and dropping pictures (new in v0.8.3 beta)
+
+- **Two new choices in the Radio list:** **PTT port only** keys the radio with RTS or DTR on a serial port and
+  doesn't control it, as MMSSTV does (for example a FlexRadio's SmartSDR CAT PTT port). **Other radio over the
+  network** takes a Hamlib model number and an address such as localhost:5002.
+- **Handshake** (Default, None, Hardware) for an "other" radio. If a radio on a virtual port (SmartSDR CAT and
+  similar) doesn't answer with the default handshake, RFpix tries again with None by itself and says so in the log.
+- **Clearer messages** when a network radio is given a COM port, or a COM port is given a network address.
+- **The manual and the Help page explain four ways to use a FlexRadio** (PTT port, CAT port, TCP, VOX). If you have
+  a FlexRadio, please try one and tell us which worked.
+- **Bitmaps that wouldn't open now do:** some programs write a BMP whose header gives its size wrongly, and RFpix
+  refused them. If a picture still won't open, the log now says why.
+- **Drop a picture anywhere on the Send tab:** before, the empty picture boxes showed the "no" cursor and only
+  the bottom of the page took a drop.
+
 ## RF-Hybrid speed names, a safer website upload and the Split template (new in v0.8.2 beta)
 
 - **RF-Hybrid's speeds have names:** **DD20** (320 × 240, 20 s), **DD60** (640 × 496, 60 s) and **DD90**
