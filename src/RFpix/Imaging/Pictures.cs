@@ -46,6 +46,8 @@ public static class Pictures
         }
         catch (MagickException ex)
         {
+            // ImageMagick's own reason goes in the log (the Send tab shows the plain message).
+            RFpix.Diagnostics.AppLog.Error("Send", $"{Path.GetFileName(path)}: ImageMagick says: {ex.GetType().Name}: {ex.Message}");
             throw new PictureException("RFpix can't open this file as a picture.", ex);
         }
     }

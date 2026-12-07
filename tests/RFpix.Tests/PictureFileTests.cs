@@ -18,6 +18,54 @@ public class PictureFileTests
         return sum / a.Bgra.Length;
     }
 
+    /// <summary>A BMP file written byte by byte (not by Magick.NET): 24-bit, 32-bit or 8-bit with a palette;
+    /// top-down when <paramref name="topDown"/>. Red on the left half, blue on the right.</summary>
+    private static byte[] Bmp(int bits, bool topDown = false, int w = 64, int h = 48)
+    {
+        int bytesPer = bits / 8, row = (w * bytesPer + 3) / 4 * 4, palette = bits == 8 ? 256 * 4 : 0;
+        int offset = 14 + 40 + palette, size = offset + row * h;
+        var b = new byte[size];
+        void U16(int at, int v) { b[at] = (byte)v; b[at + 1] = (byte)(v >> 8); }
+        void U32(int at, int v) { U16(at, v & 0xFFFF); U16(at + 2, (v >> 16) & 0xFFFF); }
+        b[0] = (byte)'B'; b[1] = (byte)'M'; U32(2, size); U32(10, offset);
+        U32(14, 40); U32(18, w); U32(22, topDown ? -h : h); U16(26, 1); U16(28, bits); U32(34, row * h); U32(38, 2835); U32(42, 2835);
+        if (bits == 8) { U32(46, 256); b[54 + 1 * 4 + 2] = 255; b[54 + 2 * 4 + 0] = 255; }   // colour 1 red, colour 2 blue (BGR0)
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int at = offset + y * row + x * bytesPer;
+                bool left = x < w / 2;
+                if (bits == 8) b[at] = (byte)(left ? 1 : 2);
+                else { b[at] = (byte)(left ? 0 : 255); b[at + 1] = 0; b[at + 2] = (byte)(left ? 255 : 0); if (bits == 32) b[at + 3] = 255; }
+            }
+        return b;
+    }
+
+    [Theory]
+    [InlineData(24, false)]
+    [InlineData(24, true)]
+    [InlineData(32, false)]
+    [InlineData(8, false)]
+    public void BMP_pictures_open_for_sending(int bits, bool topDown)
+    {
+        // KO3D (Dec 6, 2026): "Program won't accept any of my bitmaps" (on Windows). Checked on every system.
+        string folder = Path.Combine(Path.GetTempPath(), "rfpix-bmp-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        string path = Path.Combine(folder, $"73 COLORFUL DAY {bits}.bmp");
+        File.WriteAllBytes(path, Bmp(bits, topDown));
+        try
+        {
+            DecodedPicture picture;
+            try { picture = Pictures.Load(path); }
+            catch (PictureException ex) { throw new Xunit.Sdk.XunitException($"{ex.Message} ({ex.InnerException?.GetType().Name}: {ex.InnerException?.Message})"); }
+            Assert.Equal((64, 48), (picture.Width, picture.Height));
+            int left = (24 * 64 + 8) * 4, right = (24 * 64 + 56) * 4;   // BGRA
+            Assert.True(picture.Bgra[left + 2] > 200 && picture.Bgra[left] < 50, "the left half is red");
+            Assert.True(picture.Bgra[right] > 200 && picture.Bgra[right + 2] < 50, "the right half is blue");
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
     [Fact]
     public void AVIF_comes_back_looking_like_the_picture()
     {
