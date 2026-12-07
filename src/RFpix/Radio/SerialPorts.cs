@@ -83,7 +83,8 @@ public static class SerialPorts
         using (var map = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DEVICEMAP\SERIALCOMM"))
             if (map is not null)
                 foreach (var value in map.GetValueNames())
-                    if (map.GetValue(value) is string port) present.Add(port);
+                    // Some virtual ports (SmartSDR CAT's) register their name with a NUL or spaces after it.
+                    if (map.GetValue(value) is string port && port.Trim('\0', ' ') is { Length: > 0 } name) present.Add(name);
 
         // Names of USB serial devices, by port.
         var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

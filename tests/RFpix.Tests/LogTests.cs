@@ -180,6 +180,10 @@ public sealed class LogTests : IDisposable
             LogSummary.Radio(new RadioSettings { Choice = "other", OtherModel = 3073, Port = "/dev/ttyUSB0", BaudRate = 115200 }, null, "Icom IC-7300"));
         Assert.Equal("Radio: Shared through flrig, at localhost:12345, PTT by CAT command",
             LogSummary.Radio(new RadioSettings { Choice = "flrig", Port = "localhost:12345" }, null, null));
+        Assert.Equal("Radio: PTT port only (no radio control), port COM5, PTT by RTS",
+            LogSummary.Radio(new RadioSettings { Choice = RadioChoices.PttPortId, Port = "COM5", Ptt = PttMethod.Rts }, null, null));
+        Assert.Equal("Radio: FlexRadio 6xxx (Hamlib model 2036) over the network, at localhost:5002, PTT by CAT command",
+            LogSummary.Radio(new RadioSettings { Choice = RadioChoices.OtherNetworkId, OtherModel = 2036, Port = "localhost:5002" }, null, "FlexRadio 6xxx"));
         Assert.Equal("Radio: No radio control (VOX only)", LogSummary.Radio(new RadioSettings { Choice = "none" }, null, null));
     }
 

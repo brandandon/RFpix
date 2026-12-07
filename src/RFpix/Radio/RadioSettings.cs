@@ -36,6 +36,11 @@ public sealed class RadioSettings
 
     public PttMethod Ptt { get; set; } = PttMethod.Cat;
 
+    /// <summary>"Other radio" on a COM port: the serial handshake. "Default" (the radio's own, from Hamlib; if the radio
+    /// doesn't answer, RFpix tries again with none), "None" or "Hardware" (RTS/CTS). Virtual ports such as SmartSDR CAT's
+    /// (FlexRadio) need None. Since 0.8.3.</summary>
+    public string Handshake { get; set; } = "Default";
+
     /// <summary>Switch the radio into data mode while transmitting (USB → USB-D) and back afterwards.</summary>
     public bool DataModeForTransmit { get; set; }
 
@@ -71,6 +76,12 @@ public static class RadioChoices
             "PTT by RTS is what worked in QSSTV (CAT works too)."),
         new("other", "Other radio (Hamlib model number)", -1, "serial", 9600, null, PttMethod.Cat, false,
             "Hamlib knows hundreds of radios: type part of yours below (such as \"7300\") and pick it from the list."),
+        new(OtherNetworkId, "Other radio over the network (Hamlib model number and address)", -1, "network", 0, null, PttMethod.Cat, false,
+            "For a radio Hamlib reaches over the network. A FlexRadio: pick FlexRadio 6xxx and type localhost:5002 " +
+            "(add a TCP port in SmartSDR CAT; 5002 is its usual number), or pick SmartSDR Slice A and type the radio's IP address."),
+        new(PttPortId, "PTT port only: RTS or DTR, no radio control (as MMSSTV)", 1, "serial", 9600, null, PttMethod.Rts, false,
+            "RFpix only switches the port's RTS or DTR line to key the radio, as MMSSTV's PTT port does; it sends no radio commands. " +
+            "A FlexRadio: add a PTT port in SmartSDR CAT (its pin set to RTS or DTR) and pick it here. Also for a simple PTT interface cable."),
         new("rigctld", "Shared through rigctld (another program owns the radio)", 2, "network", 0, null, PttMethod.Cat, false,
             "When another program already has the radio's port, run Hamlib's rigctld; RFpix connects to it (usually localhost:4532)."),
         new("flrig", "Shared through flrig", 4, "network", 0, null, PttMethod.Cat, false,
@@ -86,6 +97,16 @@ public static class RadioChoices
 
     /// <summary>Ham Radio Deluxe (not through Hamlib: HamRadioDeluxe.cs).</summary>
     public const string HrdId = "hrd";
+
+    /// <summary>"Other radio" reached over the network: a Hamlib model and an address (since 0.8.3).</summary>
+    public const string OtherNetworkId = "othernet";
+
+    /// <summary>Keying only, by a COM port's RTS or DTR line, as MMSSTV's PTT port (since 0.8.3): Hamlib's pretend radio
+    /// with only a PTT port.</summary>
+    public const string PttPortId = "pttport";
+
+    /// <summary>Choices where the model comes from Hamlib's list.</summary>
+    public static bool UsesHamlibModel(string? id) => id is "other" or OtherNetworkId;
 
     /// <summary>The choices RFpix can switch data mode for while transmitting: the IC-9700 (by CI-V),
     /// the FT-991A (by Hamlib's data modes: FM → DATA-FM, USB → DATA-USB, LSB → DATA-LSB), and
