@@ -24,6 +24,16 @@ public static class Pictures
     /// <summary>The largest picture RFpix opens for sending: 100 million pixels (a big camera's photo).</summary>
     public const long MaxOpenPixels = 100_000_000;
 
+    /// <summary>How pictures are read. Some paint programs write a BMP whose header gives the file's
+    /// size wrongly (KO3D's had 40 bytes more than it said). ImageMagick refuses those as damaged,
+    /// though the picture is all there and other programs open it, so the size is not checked.</summary>
+    private static MagickReadSettings ReadSettings()
+    {
+        var settings = new MagickReadSettings();
+        settings.SetDefine(MagickFormat.Bmp, "ignore-filesize", "true");
+        return settings;
+    }
+
     /// <summary>Opens a picture file for sending: the right way up, solid, at most
     /// <see cref="Jpeg2000.MaxSide"/> on its longer side.</summary>
     public static DecodedPicture Load(string path)
@@ -31,11 +41,11 @@ public static class Pictures
         try
         {
             using var info = new MagickImage();
-            info.Ping(path);
+            info.Ping(path, ReadSettings());
             if ((long)info.Width * info.Height > MaxOpenPixels)
                 throw new PictureException($"This picture is {info.Width} × {info.Height}, too large to open.");
 
-            using var image = new MagickImage(path);
+            using var image = new MagickImage(path, ReadSettings());
             image.AutoOrient();
             if (Math.Max(image.Width, image.Height) > Jpeg2000.MaxSide)
             {
@@ -100,11 +110,11 @@ public static class Pictures
         try
         {
             using var info = new MagickImage();
-            info.Ping(data);
+            info.Ping(data, ReadSettings());
             if (info.Width > Jpeg2000.MaxSide || info.Height > Jpeg2000.MaxSide || (long)info.Width * info.Height > Jpeg2000.MaxPixels)
                 throw new PictureException($"This picture is {info.Width} × {info.Height}, larger than RFpix shows " +
                                            $"(up to {Jpeg2000.MaxSide} on a side).");
-            using var image = new MagickImage(data);
+            using var image = new MagickImage(data, ReadSettings());
             image.AutoOrient();
             return ToPicture(image);
         }

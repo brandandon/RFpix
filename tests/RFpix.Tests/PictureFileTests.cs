@@ -19,12 +19,13 @@ public class PictureFileTests
     }
 
     /// <summary>A BMP file written byte by byte (not by Magick.NET): 24-bit, 32-bit or 8-bit with a palette;
-    /// top-down when <paramref name="topDown"/>. Red on the left half, blue on the right.</summary>
-    private static byte[] Bmp(int bits, bool topDown = false, int w = 64, int h = 48)
+    /// top-down when <paramref name="topDown"/>; with <paramref name="extra"/> bytes on the end that the
+    /// header's file size doesn't count (as some paint programs leave). Red on the left half, blue on the right.</summary>
+    private static byte[] Bmp(int bits, bool topDown = false, int w = 64, int h = 48, int extra = 0)
     {
         int bytesPer = bits / 8, row = (w * bytesPer + 3) / 4 * 4, palette = bits == 8 ? 256 * 4 : 0;
         int offset = 14 + 40 + palette, size = offset + row * h;
-        var b = new byte[size];
+        var b = new byte[size + extra];
         void U16(int at, int v) { b[at] = (byte)v; b[at + 1] = (byte)(v >> 8); }
         void U32(int at, int v) { U16(at, v & 0xFFFF); U16(at + 2, (v >> 16) & 0xFFFF); }
         b[0] = (byte)'B'; b[1] = (byte)'M'; U32(2, size); U32(10, offset);
@@ -46,13 +47,15 @@ public class PictureFileTests
     [InlineData(24, true)]
     [InlineData(32, false)]
     [InlineData(8, false)]
-    public void BMP_pictures_open_for_sending(int bits, bool topDown)
+    [InlineData(24, false, 40)]   // KO3D's "73 COLORFUL DAY.bmp": 40 bytes more than its header says
+    public void BMP_pictures_open_for_sending(int bits, bool topDown, int extra = 0)
     {
-        // KO3D (Dec 6, 2026): "Program won't accept any of my bitmaps" (on Windows). Checked on every system.
+        // KO3D (Dec 6, 2026): "Program won't accept any of my bitmaps". His file's header gave its
+        // size as 40 bytes less than it is; ImageMagick refused it, while other programs open it.
         string folder = Path.Combine(Path.GetTempPath(), "rfpix-bmp-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         string path = Path.Combine(folder, $"73 COLORFUL DAY {bits}.bmp");
-        File.WriteAllBytes(path, Bmp(bits, topDown));
+        File.WriteAllBytes(path, Bmp(bits, topDown, extra: extra));
         try
         {
             DecodedPicture picture;
