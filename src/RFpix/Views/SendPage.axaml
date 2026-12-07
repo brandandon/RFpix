@@ -13,7 +13,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:RFpix.Controls"
              x:Class="RFpix.Views.SendPage"
-             DragDrop.AllowDrop="True">
+             DragDrop.AllowDrop="True" Background="Transparent">
+  <!-- The see-through background makes the whole page a place to drop a picture: without one,
+       only the parts that draw something (the buttons, the choices) could take the drop, and the
+       empty picture boxes showed the "no" cursor. -->
   <!-- No scroll bar of its own: the page shrinks to fit the window (FitToWindow), the pictures
        taking the height that's left. -->
   <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="14" Margin="0,0,16,16">
