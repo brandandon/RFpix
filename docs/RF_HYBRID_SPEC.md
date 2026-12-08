@@ -1,6 +1,7 @@
 # RF-Hybrid: technical specification
 
-**Version 1, for RFpix 0.8.0 and newer (December 2026).**
+**Version 2, for RFpix 0.9.0 and newer (December 2026).** Version 2 adds two weak-path speeds, DD20W and DD60W
+(speed numbers 4 and 5); speeds 1 to 3 are unchanged from version 1 (RFpix 0.8.0 to 0.8.3), which ignores the new ones.
 
 RF-Hybrid is RFpix's picture mode for HF (SSB). It is half digital and half analog: a picture's outline
 (how strong each part of it is, its average colours, and who sent it) goes as tough, error-corrected
@@ -18,7 +19,8 @@ Everything here is checked against RFpix's own code:
   The error-correction code is RF-FM+'s rate 1/2 code, [rfpix-fm/ldpc-rate-1-2.txt](rfpix-fm/ldpc-rate-1-2.txt).
 - **A reference transmitter**, [rf-hybrid/rf_hybrid_encoder.py](rf-hybrid/rf_hybrid_encoder.py), written
   from this document (Python and numpy). Its sound matches RFpix's own to within rounding (about 3 parts in
-  100 million of full scale, at all three speeds, on every picture tried), and RFpix decodes the WAV files it
+  100 million of full scale at the first three speeds, on every picture tried; within one 16-bit step at the
+  weak-path speeds, whose peak cut rounds slightly differently), and RFpix decodes the WAV files it
   makes.
 - **An example transmission** made by the reference transmitter,
   [rf-hybrid/example-320x240.wav](rf-hybrid/example-320x240.wav) (section 12.3).
@@ -56,9 +58,9 @@ Sections 4 to 9 are the definition of the signal. Section 10 (receiving) is guid
 | Tones | 51, one every 46.875 Hz; 3 always carry a known pilot (328, 1500, 2672 Hz), and every 4th of the rest in turn |
 | Symbol | 25.3 ms (21.3 ms plus a 4 ms guard, for HF's echoes): **39.5 symbols a second on each tone** |
 | What each tone carries | Digital part: QPSK. Analog part: two picture numbers a tone (its real and imaginary parts), not rounded to any grid |
-| Error correction (digital part) | LDPC rate 1/2, 2880-bit blocks (RF-FM+'s code), the whole digital part sent 6 or 8 times on different tones |
+| Error correction (digital part) | LDPC rate 1/2, 2880-bit blocks (RF-FM+'s code), the whole digital part sent 6 to 16 times on different tones |
 | Picture coding | Brightness and colour (colour at half size), the CDF 9/7 wavelet (as JPEG 2000), in chunks; each chunk's strength digital, its detail analog |
-| Speeds | DD20: 320 × 240 in 20 s; DD60: 640 × 496 in 60 s; DD90: 800 × 616 in 90 s (sizes of Robot 36, PD 120, PD 290) |
+| Speeds | DD20: 320 × 240 in 20 s; DD60: 640 × 496 in 60 s; DD90: 800 × 616 in 90 s (sizes of Robot 36, PD 120, PD 290); and for weak signals, DD20W: 320 × 240 in 40 s and DD60W: 640 × 496 in 2:00 |
 | What it carries | One picture; the sender's callsign and the picture's name go in the digital part |
 | Encryption | None. Every step is a published, fixed algorithm: nothing is secret, nothing depends on a key |
 | Sound card rate | 48000 samples a second |
@@ -66,7 +68,7 @@ Sections 4 to 9 are the definition of the signal. Section 10 (receiving) is guid
 ## 2. Recognizing it on the air
 
 - **On a waterfall:** a flat-topped block of noise-like signal from about 330 Hz to 2.7 kHz, lasting 20,
-  60 or 90 seconds, with three thin steady lines in it at about 328, 1500 and 2672 Hz (the pilots on
+  40, 60, 90 or 120 seconds, with three thin steady lines in it at about 328, 1500 and 2672 Hz (the pilots on
   every symbol). RFpix marks those three on its waterfall.
 - **By ear:** a steady hiss, like other OFDM modes.
 - **Automatically:** every symbol starts with a copy of its last 4 ms (the guard), so the sound matches
@@ -78,7 +80,7 @@ Sections 4 to 9 are the definition of the signal. Section 10 (receiving) is guid
 ## 3. Station identification and callsigns
 
 - **In the signal:** the digital part carries the sender's callsign (up to 10 characters) and the
-  picture's name (up to 16), section 8.1. Anyone with this document can read them. They are sent 6 or 8
+  picture's name (up to 16), section 8.1. Anyone with this document can read them. They are sent 6 to 16
   times over with the rest of the digital part, so they come through on very weak signals.
 - **In CW:** RFpix sends the operator's callsign in Morse code half a second after the picture (750 Hz,
   15 words per minute), unless the operator unticks it; for RF-Hybrid it is ticked to start with. This
@@ -104,6 +106,15 @@ each.
 of full scale, then clips the peaks at 8 dB above that (±0.4396 of full scale), which lets the
 transmitter put out more average power. Other transmitters may set the level and peak limit as they
 like; the receiver doesn't depend on them.
+
+**Peak cut (not part of the definition).** At the weak-path speeds (DD20W, DD60W) RFpix also lowers each data
+symbol's peaks before setting the level, so the average power can rise at the same peak power: with *P* the
+average over the data symbols of Σ<sub>k</sub> |*X*<sub>k</sub>|<sup>2</sup> (pilots included), each data
+symbol's samples *x*[*n*] are clipped at ±(√(2*P*) / 1024) × 10<sup>6/20</sup> (6 dB above their average
+level); the clipped samples' FFT gives each tone's new value, Σ<sub>n</sub> *x*[*n*] e<sup>−j2πkn/1024</sup>;
+tones outside 7 to 57 are dropped and the pilots put back exactly; and this is done three times, or until no
+sample needs clipping. The distortion stays on the signal's own tones, so the signal is no wider. A receiver
+doesn't need to know about it.
 
 ## 5. The transmission: sync, pilots and data symbols
 
@@ -141,6 +152,8 @@ carries.
 | DD20 | 1 | 320 × 240 | 20 s | 787 | 959424 (19.99 s) | 6 | 105 | 1 | 28332 | 8640 | 39384 |
 | DD60 | 2 | 640 × 496 | 60 s | 2366 | 2879488 (59.99 s) | 8 | 384 | 1 | 85176 | 11520 | 147312 |
 | DD90 | 3 | 800 × 616 | 90 s | 3550 | 4319232 (89.98 s) | 8 | 573 | 2 | 127800 | 23040 | 209520 |
+| DD20W | 4 | 320 × 240 | 40 s | 1576 | 1918848 (39.98 s) | 12 | 105 | 1 | 56736 | 17280 | 78912 |
+| DD60W | 5 | 640 × 496 | 120 s | 4734 | 5758976 (119.98 s) | 16 | 384 | 1 | 170424 | 23040 | 294768 |
 
 - *S* = ⌊nominal seconds × 48000 / 1216⌋ − 2. Samples in all = (*S* + 2) × 1216.
 - Chunks: section 7.5. *B* = max(1, ⌈(chunks × 3.5 + 51) / 1440⌉).
@@ -148,9 +161,15 @@ carries.
   *D* = 2 × (*C* − *M*).
 - *R* was chosen so a picture comes through on very weak signals ("always a picture", Dan, Nov 22, 2026):
   8 at the two bigger sizes, 6 at 320 × 240, where the digital part takes a bigger share of the tones.
-- Speed numbers 4 and up are spare. A receiver tells the speeds apart by their pilot signs.
-- The names (DD20, DD60, DD90: the seconds on the air) are what RFpix shows; they aren't sent. RFpix before 0.8.2
-  showed them as "320 x 240, 20 s", "640 x 496, 60 s" and "800 x 616, 90 s".
+- **The weak-path speeds** (4 and 5, version 2) send DD20's and DD60's pictures in twice the time, with the
+  digital part sent twice as often (*R* = 12 and 16) and a **fill** *f* = 0.75 (section 9.1): fewer chunks
+  share the same power, so each comes through stronger. For speeds 1 to 3, *f* = 1. On RFpix's test bench
+  (through a model of an SSB transmitter) they bring a picture through signals about 4 dB weaker than DD20
+  and DD60, and a picture 1.5 to 3 dB cleaner wherever both arrive.
+- Speed numbers 6 and up are spare. A receiver tells the speeds apart by their pilot signs.
+- The names (DD20, DD20W, DD60, DD60W, DD90: the seconds on the air, W for weak-path) are what RFpix shows;
+  they aren't sent. RFpix before 0.8.2 showed the first three as "320 x 240, 20 s", "640 x 496, 60 s" and
+  "800 x 616, 90 s".
 
 ## 7. The picture as numbers
 
@@ -306,12 +325,15 @@ every one of its checks sums to 0.
 From the strengths as sent (section 8.2, step 1):
 
 1. **Which:** the chunks with *q* > 0, strongest first (*q* from high to low; equal ones by chunk number,
-   low first). Take them in that order while the total of their sizes (frequencies) stays within *D*
-   (section 6); stop at the first that doesn't fit. These are the **kept** chunks.
+   low first). Take them in that order while the total of their sizes (frequencies) stays within
+   ⌊*f* × *D*⌋ (*f* the speed's fill and *D* its analog numbers, section 6: all of *D* at speeds 1 to 3,
+   three-quarters of it at the weak-path speeds); stop at the first that doesn't fit. These are the
+   **kept** chunks.
 2. **Scales:** *c* = √( 0.5 *D* / Σ<sub>kept</sub> *n*<sub>i</sub> √*S*(*q*<sub>i</sub>) ), where
    *n*<sub>i</sub> is chunk *i*'s size, and each kept chunk's scale is *g*<sub>i</sub> = *c* ×
    *S*(*q*<sub>i</sub>)<sup>−1/4</sup>. (Weak chunks boosted, strong ones held back: the best split of power
-   for the least picture error; the analog numbers' average power is 1/2.)
+   for the least picture error; the analog numbers' average power is 1/2. *D* here is all of it, whatever
+   the fill: with *f* below 1 the kept chunks share the whole power.)
 3. **The numbers:** *x*<sub>0</sub>, *x*<sub>1</sub>, … *x*<sub>D−1</sub>: each kept chunk in that order,
    its frequencies row by row (top to bottom, and left to right in each row), each times the chunk's
    scale; then 0 for any left over.
@@ -350,7 +372,7 @@ gets the numbers will do, and a better receiver gets a better picture from the s
 1. **Find it:** while nothing is arriving, look every couple of seconds over the last 8 seconds for the
    guard's match with the sound 1024 samples later, folded every 1216 samples (the match comes round
    every symbol). When it's there, find the start and the speed from the sync symbols and the pilots'
-   sign patterns, and the tuning offset (RFpix finds it up to about ±400 Hz) and the sound cards' clock
+   sign patterns (five speeds in version 2), and the tuning offset (RFpix finds it up to about ±400 Hz) and the sound cards' clock
    difference.
 2. **Measure the path:** on every cell, from the nearest pilots (RFpix uses 16, weighted for how fast
    the path is fading), and the noise on each tone.
@@ -400,6 +422,8 @@ These let another implementation check itself step by step. The reference transm
 | Pilot signs, speed 1, data symbols 0 to 31 | − + + − + + + + − − + + − + + + + − + − + − + + − + − − + + − + |
 | Pilot signs, speed 2, data symbols 0 to 31 | − − − − − − − + + − + − + + + − − − − + + − + − + − + − − − − − |
 | Pilot signs, speed 3, data symbols 0 to 31 | − + − + + − − − − + + + + + + + − + − + + − − + + + − + + + + − |
+| Pilot signs, speed 4, data symbols 0 to 31 | − + + + + + − − − + − − + + − + − + + − − + + − + + − − + − − − |
+| Pilot signs, speed 5, data symbols 0 to 31 | + − + − − − + − + + − + + − − − + − − − − + + + + − + − − − + − |
 | The shuffled cell order, speed 1: *order*[0] to [7] | 23817, 4450, 12479, 15886, 14923, 10509, 19512, 21817 |
 | The band scales, Y at 320 × 240 (13 bands in band order) | 16.935572, 8.534116, 8.534116, 4.300482, 4.183367, 4.183367, 2.079256, 1.996812, 1.996812, 0.967216, 1.011286, 1.011286, 0.520218 |
 | The first chunks, speed 1 (plane, columns, rows) | (0, 0-20, 0-15), (0, 20-40, 0-15), (0, 0-20, 15-30), (0, 20-40, 15-30), (0, 40-80, 0-30), (0, 0-40, 30-60) |
@@ -516,7 +540,7 @@ next byte. A direct bit: *range* >>= 1; it's a 1 if *code* ≥ *range* (then *co
 | --- | --- |
 | [rf-hybrid/sync-and-pilots.txt](rf-hybrid/sync-and-pilots.txt) | Each tone's sync and pilot-base quadrant (section 5) |
 | [rfpix-fm/ldpc-rate-1-2.txt](rfpix-fm/ldpc-rate-1-2.txt) | The error-correction code (section 8.3), shared with RF-FM+ |
-| [rf-hybrid/rf_hybrid_encoder.py](rf-hybrid/rf_hybrid_encoder.py) | The reference transmitter: `python3 rf_hybrid_encoder.py picture.png picture.wav --speed 2 --call N0CALL` |
+| [rf-hybrid/rf_hybrid_encoder.py](rf-hybrid/rf_hybrid_encoder.py) | The reference transmitter: `python3 rf_hybrid_encoder.py picture.png picture.wav --speed 2 --call N0CALL` (speeds 1 to 5) |
 | [rf-hybrid/example-320x240.wav](rf-hybrid/example-320x240.wav) | The example transmission of section 12.3 |
 
 **Changes to this document.** Any change to the signal gets a new version of this document, and a new

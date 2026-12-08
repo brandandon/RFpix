@@ -1,8 +1,8 @@
 # RFpix User Manual
 
-Version 0.8.3 beta · Dec 7, 2026 · KD9DD
+Version 0.9.0 beta · Dec 8, 2026 · KD9DD
 
-This manual covers RFpix version 0.8.3 beta for Windows 10 and 11, the Mac (macOS 14 or newer) and Linux (64-bit PCs and Raspberry Pi). If you're new to RFpix, read Part 1 and follow the setup checklist in section 3; it takes about 20 minutes and ends with your first picture received and sent.
+This manual covers RFpix version 0.9.0 beta for Windows 10 and 11, the Mac (macOS 14 or newer) and Linux (64-bit PCs and Raspberry Pi). If you're new to RFpix, read Part 1 and follow the setup checklist in section 3; it takes about 20 minutes and ends with your first picture received and sent.
 
 The manual follows what you do, with a part for each of RFpix's four modes (Analog SSTV, DRM, RF-FM+ and RF-Hybrid) inside receiving and sending:
 
@@ -34,7 +34,7 @@ RFpix listens for the mode picked, and only that one, so noise can't pass for an
 | Sounds like | One warbling tone | A steady hiss about 2.5 kHz wide | A steady hiss about 2.7 kHz wide | A steady hiss about 2.4 kHz wide |
 | The picture | A fixed size for each mode; painted line by line | Any size; arrives as an exact copy of the file sent | Any size; arrives as an exact copy of the file sent | A fixed size for each speed; a grainy whole picture first, sharpening as it arrives |
 | When the signal is weak | Noise shows as speckles and streaks | Pieces go missing; RFpix can ask for just those pieces again | Its repair data makes up lost pieces; RFpix can ask for more | The picture comes out grainier, but whole |
-| Time on the air | Set by the mode: 9 seconds to almost 5 minutes | You choose (RFpix fits the picture to it) | You choose; about twice as fast as DRM for the same signal | Set by the speed: DD20, DD60 or DD90 (20, 60 or 90 seconds) |
+| Time on the air | Set by the mode: 9 seconds to almost 5 minutes | You choose (RFpix fits the picture to it) | You choose; about twice as fast as DRM for the same signal | Set by the speed: DD20, DD60 or DD90 (20, 60 or 90 seconds), or DD20W and DD60W for weak signals (40 seconds and 2 minutes) |
 
 RFpix has five pages, chosen from the list on the left:
 
@@ -61,14 +61,14 @@ RFpix is free to download from its [releases page on GitHub](https://github.com/
 
 | File | What it is | Choose it if |
 | --- | --- | --- |
-| **RFpix-Setup-0.8.3-beta-windows.exe** | An installer | You want RFpix in the Start menu and easy to update (recommended) |
-| **RFpix-0.8.3-beta-windows-portable.exe** | The program in one file, nothing to install | You want to run it from a folder or a USB stick |
+| **RFpix-Setup-0.9.0-beta-windows.exe** | An installer | You want RFpix in the Start menu and easy to update (recommended) |
+| **RFpix-0.9.0-beta-windows-portable.exe** | The program in one file, nothing to install | You want to run it from a folder or a USB stick |
 
 Every download's name says which system it's for (*windows*, *mac* or *linux*) and its version. (Before 0.6.2 the Windows files were *RFpix-Setup-….exe* and *RFpix.exe*.)
 
 #### Installing with the installer
 
-1. Download **RFpix-Setup-0.8.3-beta-windows.exe** and open it.
+1. Download **RFpix-Setup-0.9.0-beta-windows.exe** and open it.
 2. If Windows says *"Windows protected your PC"*, click **More info**, then **Run anyway**. Windows says this about new programs that aren't yet signed; it doesn't mean anything is wrong.
 3. Accept the licence, and choose where to put RFpix. The suggested folder needs no administrator password.
 4. Tick **Put a shortcut on the desktop** if you want one.
@@ -80,7 +80,7 @@ Every download's name says which system it's for (*windows*, *mac* or *linux*) a
 
 #### Running RFpix without installing
 
-Put **RFpix-0.8.3-beta-windows-portable.exe** in any folder and double-click it (you can rename it, to *RFpix.exe* say). The first time each new version runs, it takes a few seconds longer while it unpacks its parts into a hidden folder. The *"Windows protected your PC"* message may appear here too; click **More info**, then **Run anyway**.
+Put **RFpix-0.9.0-beta-windows-portable.exe** in any folder and double-click it (you can rename it, to *RFpix.exe* say). The first time each new version runs, it takes a few seconds longer while it unpacks its parts into a hidden folder. The *"Windows protected your PC"* message may appear here too; click **More info**, then **Run anyway**.
 
 #### Updating
 
@@ -94,8 +94,8 @@ The Mac version is new in 0.5.2 beta, and hasn't yet been tried with a radio. Ea
 
 | File | For |
 | --- | --- |
-| **RFpix-0.8.3-beta-mac-apple-silicon.pkg** | Apple Silicon Macs (M1 and newer) |
-| **RFpix-0.8.3-beta-mac-intel.pkg** | Intel Macs |
+| **RFpix-0.9.0-beta-mac-apple-silicon.pkg** | Apple Silicon Macs (M1 and newer) |
+| **RFpix-0.9.0-beta-mac-intel.pkg** | Intel Macs |
 
 1. Download the installer for your Mac and open it.
 2. macOS says the installer was *"Not Opened"*, because RFpix isn't yet signed by Apple. Click **Done**. This doesn't mean anything is wrong.
@@ -121,10 +121,10 @@ The Linux version is new in 0.6.0 beta, and hasn't yet been tried with a radio. 
 
 | File | What it is | For |
 | --- | --- | --- |
-| **rfpix_0.8.3-beta_linux_amd64.deb** | An installer package | PCs with Ubuntu, Mint or Debian (recommended there) |
-| **rfpix_0.8.3-beta_linux_arm64.deb** | An installer package | Raspberry Pi OS (64-bit) |
-| **RFpix-0.8.3-beta-linux-x64.AppImage** | The program in one file, nothing to install | Any other Linux on a PC (Fedora, openSUSE...) |
-| **RFpix-0.8.3-beta-linux-arm64.AppImage** | The program in one file | Any other 64-bit Linux on a Raspberry Pi |
+| **rfpix_0.9.0-beta_linux_amd64.deb** | An installer package | PCs with Ubuntu, Mint or Debian (recommended there) |
+| **rfpix_0.9.0-beta_linux_arm64.deb** | An installer package | Raspberry Pi OS (64-bit) |
+| **RFpix-0.9.0-beta-linux-x64.AppImage** | The program in one file, nothing to install | Any other Linux on a PC (Fedora, openSUSE...) |
+| **RFpix-0.9.0-beta-linux-arm64.AppImage** | The program in one file | Any other 64-bit Linux on a Raspberry Pi |
 
 **With the .deb:** download it and open it (double-click it, or right-click it and choose to open it with the software installer), then click **Install**. Or, in a terminal, in the folder where it was downloaded: `sudo apt install ./rfpix_*_linux_amd64.deb` (`arm64` on a Raspberry Pi). RFpix then appears in the menu (under Internet, or Ham Radio), and `rfpix` starts it from a terminal.
 
@@ -218,6 +218,7 @@ The **Settings** page has five tabs: **Radio**, **Operator**, **Misc**, **Loggin
 | **Baud rate** | The speed of the control port. It must match the radio's own menu setting. |
 | **CI-V address (hex)** | Icom radios only: the radio's address, A2 for an IC-9700 unless changed in its menu. |
 | **Handshake** | Only for **Other radio**: how the COM port paces the commands. **The radio's usual** (Hamlib's setting for that radio; if the radio doesn't answer, RFpix tries once more with none), **None**, or **Hardware (RTS/CTS)**. Virtual ports, such as SmartSDR CAT's for a FlexRadio, need **None**. |
+| **Data bits**, **Stop bits** | Only for **Other radio** (new in 0.9.0): the COM port's framing. **The radio's usual** (Hamlib's setting for that radio) is right for nearly every radio; change them only if the radio, or a box between it and the computer, is set to something else (7 or 8 data bits, 1 or 2 stop bits). As WSJT-X offers. |
 | **Address** | Only for a radio reached over the network: where to reach it. Usually localhost:4532 for rigctld, localhost:12345 for flrig, localhost:7809 for Ham Radio Deluxe; for **Other radio over the network**, the radio's own address (a FlexRadio: localhost:5002 for SmartSDR CAT's TCP port, or the radio's IP address for SmartSDR Slice A). |
 | **Transmit keying (PTT)** | How RFpix keys the transmitter: **CAT command** (a command over the cable), **RTS line** or **DTR line** (a line on the COM port), or **VOX** (the radio keys itself when it hears RFpix's sound; RFpix sends no key command). RTS and DTR need a COM port; with no radio control only VOX is possible. |
 | **Switch to data mode while transmitting** | IC-9700, FT-991A, or a radio shared through Ham Radio Deluxe: RFpix switches the radio to its data mode just before keying (FM to DATA-FM or FM-D, USB to DATA-USB or USB-D; on the FT-991A, LSB to DATA-LSB too) and back after. A radio already in data mode, or in a mode without one (AM, CW), is left alone. This box counts at once, connected or not. |
@@ -701,8 +702,22 @@ Each speed is named for its time on the air; the list shows its size and time to
 | **DD20** | 320 × 240 | 0:20 | Robot 36 (0:37) |
 | **DD60** | 640 × 496 | 1:00 | PD 120 (2:08) |
 | **DD90** | 800 × 616 | 1:30 | PD 290 (4:50) |
+| **DD20W** | 320 × 240 | 0:40 | Robot 36 (0:37) |
+| **DD60W** | 640 × 496 | 2:00 | PD 120 (2:08) |
 
-(The names are new in 0.8.2; the signal is the same as before. RFpix 0.8.0 and 0.8.1 receive all three, showing them as *320 x 240*, *640 x 496* and *800 x 616*.)
+The list puts each weak-path speed under the speed whose picture it sends: DD20, DD20W, DD60, DD60W, DD90.
+
+(The names are new in 0.8.2; the signal is the same as before. RFpix 0.8.0 and 0.8.1 receive the first three, showing them as *320 x 240*, *640 x 496* and *800 x 616*.)
+
+#### The weak-path speeds: DD20W and DD60W (new in 0.9.0)
+
+**DD20W** and **DD60W** send the same picture as DD20 and DD60 in twice the time, for when the band is weak or fading hard. The extra time goes on getting the picture through, not on more detail:
+
+- **They get a picture through about 4 dB weaker signals** than DD20 and DD60, and where both get through, theirs is 1.5 to 3 dB cleaner (less grain). Measured on RFpix's test bench through a model of an SSB transmitter, on noisy and fading HF paths.
+- **How:** the digital part (the outline, which must arrive for any picture) is sent twice as often; the detail goes on three-quarters of the room, so each part of it is sent stronger; and RFpix lowers the signal's peaks a little before it goes out, so the transmitter puts out more average power at the same peak power. That stays within the signal's own 2.4 kHz.
+- **Drive the radio as for the other speeds:** the ALC barely moving. The lower peaks are RFpix's doing; there's no need to push the radio harder.
+- **When to use them:** when DD20 or DD60 pictures don't come through, or come through very grainy. On a good band the normal speeds give the same picture in half the time.
+- **Only RFpix 0.9.0 or newer receives them.** Older RFpix doesn't recognise them and shows nothing.
 
 - **The picture is fitted to the speed's frame**, with **Fit the picture** (Fill the frame, or Whole picture), as for analog. Overlay templates (section 15) work too.
 - **Your callsign and the picture's name go with it**, in the digital part: the receiving station sees who sent it.
@@ -913,8 +928,10 @@ The **Beta Testing** page sends seventeen fixed test transmissions. Each sends i
 | 19 | RF-Hybrid DD60 (640 × 496, 60 s) | RF-Hybrid: the everyday speed |
 | 20 | RF-Hybrid DD90 (800 × 616, 90 s) | RF-Hybrid: the sharpest |
 | 21 | RF-FM+ FM 6, Fountain 20% | RF-FM+: the fastest, very clean signal only (Quality near 30 dB) |
+| 22 | RF-Hybrid DD20W (320 × 240, 40 s) | RF-Hybrid weak-path: for the weakest band |
+| 23 | RF-Hybrid DD60W (640 × 496, 2:00) | RF-Hybrid weak-path: for a weak band |
 
-Tests 11 to 13 can only be received by RFpix, tests 14 to 17 and 21 only by RFpix 0.7.1 or newer (they're for FM radios: simplex or a repeater), and tests 18 to 20 only by RFpix 0.8.0 or newer (for HF). The receiving station must be listening for the test's mode: **DRM** for tests 1 to 13, **RF-FM+** for 14 to 17 and 21, **RF-Hybrid** for 18 to 20. Tests 3, 7, 8 and 9 have been retired, and their numbers aren't used again.
+Tests 11 to 13 can only be received by RFpix, tests 14 to 17 and 21 only by RFpix 0.7.1 or newer (they're for FM radios: simplex or a repeater), tests 18 to 20 only by RFpix 0.8.0 or newer, and tests 22 and 23 only by RFpix 0.9.0 or newer (for HF). The receiving station must be listening for the test's mode: **DRM** for tests 1 to 13, **RF-FM+** for 14 to 17 and 21, **RF-Hybrid** for 18 to 20, 22 and 23. Tests 3, 7, 8 and 9 have been retired, and their numbers aren't used again.
 
 #### Receiving a test
 
@@ -1032,6 +1049,7 @@ If something else goes wrong, click **Record** on the Receive tab before the nex
 | **Data mode** | A radio setting (USB-D, FM-D) that takes the transmit audio from the USB sound card and sets the audio for data. |
 | **dB** | Decibels: a way of measuring loudness or signal quality. Each 6 dB is double (or half). |
 | **DD20, DD60, DD90** | RF-Hybrid's three speeds, named for their seconds on the air: 320 × 240, 640 × 496 and 800 × 616 pictures (section 14). |
+| **DD20W, DD60W** | RF-Hybrid's weak-path speeds (new in 0.9.0): DD20's and DD60's pictures in 40 seconds and 2 minutes, for weak or fading bands (section 14). |
 | **FAC** | The part of a digital signal that carries its settings (mode, QAM, interleave and so on), so the receiver knows how to read the rest. "Settings read from 3 of 3 frames" counts these. |
 | **FSK ID** | A short warble after an analog picture carrying the sender's callsign. MMSSTV, QSSTV and RFpix send and read it. |
 | **FTP, FTPS, SFTP** | Ways of sending files to a web server: plain, with encryption, or over SSH. |

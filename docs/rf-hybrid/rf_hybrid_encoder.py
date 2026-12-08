@@ -35,7 +35,11 @@ def is_pilot(k, s):
 
 
 # ---- 6. The speeds: id -> (width, height, seconds, repeats) ----
-SPEEDS = {1: (320, 240, 20, 6), 2: (640, 496, 60, 8), 3: (800, 616, 90, 8)}
+SPEEDS = {1: (320, 240, 20, 6), 2: (640, 496, 60, 8), 3: (800, 616, 90, 8),
+          4: (320, 240, 40, 12), 5: (640, 496, 120, 16)}
+# The weak-path speeds (DD20W, DD60W; RFpix 0.9.0): id -> (fill, peak cut in dB). Fill is part of the signal
+# (section 9.1); the peak cut is RFpix's own (section 4, not part of the definition). The others: (1, 0).
+WEAK = {4: (0.75, 6.0), 5: (0.75, 6.0)}
 
 
 def data_symbols(speed):
@@ -433,10 +437,12 @@ def transmission(rgb, speed, callsign='N0CALL', name='picture'):
     meta_cells = repeats * blocks * 2880 // 2
     dims = 2 * (len(cells) - meta_cells)
     order = sorted((i for i in range(len(ch)) if q[i] > 0), key=lambda i: (-q[i], i))
+    fill, peak_cut = WEAK.get(speed, (1.0, 0.0))
+    room = int(dims * fill)                      # the kept chunks' room: all of D, or 3/4 at the weak-path speeds
     kept, used = [], 0
     for i in order:
         count = (ch[i][2] - ch[i][1]) * (ch[i][4] - ch[i][3])
-        if used + count > dims:
+        if used + count > room:
             break
         kept.append(i)
         used += count
@@ -470,8 +476,31 @@ def transmission(rgb, speed, callsign='N0CALL', name='picture'):
             if is_pilot(k, s):
                 values[s, k] = signs[s % len(signs)] * PILOT_BASE[k]
 
-    symbols = [SYNC] * SYNC_SYMBOLS + [{k: values[s, k] for k in CARRIERS} for s in range(data_symbols(speed))]
+    data = [{k: values[s, k] for k in CARRIERS} for s in range(data_symbols(speed))]
+    if peak_cut > 0:
+        # RFpix's peak cut (section 4): each data symbol clipped at peak_cut dB above the data symbols' average level,
+        # its tones measured again (off-band ones dropped, the pilots put back), three rounds or until nothing clips.
+        power = sum(abs(v) ** 2 for cells_of in data for v in cells_of.values()) / len(data)
+        limit = math.sqrt(2 * power) / N * 10 ** (peak_cut / 20)
+        data = [cut_peaks(cells_of, s, limit, signs) for s, cells_of in enumerate(data)]
+    symbols = [SYNC] * SYNC_SYMBOLS + data
     return np.concatenate([symbol_sound(cells_of) for cells_of in symbols])
+
+
+def cut_peaks(cells, s, limit, signs, rounds=3):
+    """Clip and filter one data symbol: its 1024 samples clipped at +-limit, the FFT of the clipped samples gives
+    each tone's new value; tones outside 7-57 dropped, pilots put back exactly."""
+    cells = dict(cells)
+    for _ in range(rounds):
+        spectrum = np.zeros(N, complex)
+        for k, v in cells.items():
+            spectrum[k] = v
+        x = 2 * np.real(np.fft.ifft(spectrum))
+        if not np.any(np.abs(x) > limit):
+            break
+        y = np.fft.fft(np.clip(x, -limit, limit))
+        cells = {k: (signs[s % len(signs)] * PILOT_BASE[k] if is_pilot(k, s) else y[k]) for k in CARRIERS}
+    return cells
 
 
 def symbol_sound(cells):
@@ -553,7 +582,8 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(description='RF-Hybrid reference transmitter')
     ap.add_argument('input', nargs='?', help='the picture to send (any format Pillow reads)')
     ap.add_argument('output', nargs='?', help='the WAV file to write')
-    ap.add_argument('--speed', type=int, default=2, choices=sorted(SPEEDS), help='1: DD20 (320 x 240, 20 s); 2: DD60 (640 x 496, 60 s, the default); 3: DD90 (800 x 616, 90 s)')
+    ap.add_argument('--speed', type=int, default=2, choices=sorted(SPEEDS), help='1: DD20 (320 x 240, 20 s); 2: DD60 (640 x 496, 60 s, the default); 3: DD90 (800 x 616, 90 s); '
+                    '4: DD20W (320 x 240, 40 s, weak-path); 5: DD60W (640 x 496, 2:00, weak-path)')
     ap.add_argument('--call', default='N0CALL', help="the sender's callsign, sent in the digital part")
     ap.add_argument('--name', help="the picture's name, sent in the digital part (default: the file's name)")
     ap.add_argument('--raw', action='store_true', help="the input is already the speed's size: raw RGB bytes, no header")
