@@ -23,6 +23,11 @@ public static class HybridEstimate
         [1] = [(0.2, 21.4), (3.2, 23.4), (6.2, 24.9), (9.2, 26.4), (12.1, 27.5), (16.0, 29.0), (19.7, 29.7), (23.8, 30.4)],
         [2] = [(0.4, 23.4), (3.4, 25.1), (6.4, 26.8), (9.4, 28.5), (12.3, 29.8), (16.1, 30.9), (19.9, 32.1), (24.0, 33.6)],
         [3] = [(0.3, 22.2), (3.4, 24.4), (6.3, 26.7), (9.3, 28.2), (12.3, 29.8), (16.2, 31.9), (19.9, 33.1), (24.0, 34.3)],
+        // The weak-path speeds (0.9.0): their normal speed's row, plus what the weak-path bench (Dec 6-8, 2026) measured them
+        // gaining over it at the same Quality (photos that arrived, moderate and poor paths, every run with the decided
+        // settings): DD20W +0.8 dB near 0 dB rising to +3.1 at 16; DD60W +1.7 near 0 rising to +2.9 at 16; held past 16.
+        [4] = [(0.2, 22.2), (3.2, 25.0), (6.2, 26.8), (9.2, 28.5), (12.1, 30.1), (16.0, 32.1), (19.7, 32.8), (23.8, 33.5)],
+        [5] = [(0.4, 25.1), (3.4, 27.3), (6.4, 28.9), (9.4, 30.5), (12.3, 32.2), (16.1, 33.8), (19.9, 35.0), (24.0, 36.5)],
     };
 
     /// <summary>The PSNR a photo usually gets at <paramref name="qualityDb"/> (in between the table's points: a straight

@@ -50,6 +50,66 @@ public class HybridTests
         Assert.Equal(mode, HybridPicture.Identify(heard));
     }
 
+    [Theory]
+    [InlineData(4, 0)]   // DD20W, over moderate fading at 0 dB: not taken for DD20, the same size
+    [InlineData(5, 0)]   // DD60W: not taken for DD60
+    public void The_receiver_tells_a_weak_path_speed_from_its_normal_speed(int id, double snrDb)
+    {
+        var mode = HybridMode.Speeds.First(m => m.Id == id);
+        var sound = HybridPicture.Transmit(Picture(mode), mode, "N0CALL", "test");
+        var heard = HfPictureBench.Heard(sound, HfCondition.Moderate, snrDb, seed: 3);
+        Assert.Equal(mode, HybridPicture.Identify(heard));
+    }
+
+    [Fact]
+    public void The_weak_path_speeds_send_their_normal_speeds_picture_in_twice_the_time()
+    {
+        // Decided by Dan, Dec 7-8, 2026: fill 0.75, the digital part twice as often, peaks cut to 6 dB; listed under their speed.
+        Assert.Equal(new[] { "DD20", "DD20W", "DD60", "DD60W", "DD90" }, HybridMode.Speeds.Select(m => m.Name));
+        foreach (var (normal, weak) in new[] { (HybridMode.Quick, HybridMode.QuickWeak), (HybridMode.Everyday, HybridMode.EverydayWeak) })
+        {
+            Assert.Equal((normal.Width, normal.Height), (weak.Width, weak.Height));
+            Assert.Equal(2 * normal.Seconds, weak.Seconds);
+            Assert.Equal(2 * normal.Repeats, weak.Repeats);
+            Assert.Equal((0.75, 6.0), (weak.Fill, weak.PeakCut));
+            Assert.True(weak.WeakPath && !normal.WeakPath);
+        }
+        Assert.Equal(new[] { "DD20W", "DD60W" }, HybridMode.Speeds.Where(m => m.PeakCut > 0).Select(m => m.Name));
+        Assert.Equal(HybridMode.Speeds.Count, HybridMode.Speeds.Select(m => m.Id).Distinct().Count());
+    }
+
+    [Fact]
+    public void A_weak_path_speed_brings_a_picture_through_where_its_normal_speed_gives_none()
+    {
+        // As on the bench (Dec 8, 2026): flutter at -4 dB, where DD20 gave no picture and DD20W gave all of them.
+        var normal = Receive(HybridMode.Quick, HfCondition.Flutter, -4);
+        var weak = Receive(HybridMode.QuickWeak, HfCondition.Flutter, -4);
+        Assert.Null(normal.Picture);
+        Assert.NotNull(weak.Picture);
+        Assert.Equal("N0CALL", weak.Callsign);
+    }
+
+    private static HybridReception Receive(HybridMode mode, HfCondition path, double snrDb)
+    {
+        var sound = HybridPicture.Transmit(Picture(mode), mode, "N0CALL", "weak");
+        return HybridPicture.Receive(HfPictureBench.Heard(sound, path, snrDb, seed: 11), mode);
+    }
+
+    [Fact]
+    public void The_weak_path_speeds_peaks_are_cut_and_the_others_are_not()
+    {
+        // The peak cut works before the final clip at 8 dB: with it, fewer samples reach the clip.
+        static double Clipped(HybridMode mode)
+        {
+            var sound = HybridPicture.Transmit(Picture(mode), mode, "N0CALL", "peaks");
+            double limit = sound.Max(v => Math.Abs(v)) * 0.999;
+            return sound.Count(v => Math.Abs(v) >= limit) / (double)sound.Length;
+        }
+        var cut = HybridMode.QuickWeak;
+        Assert.True(Clipped(cut) < Clipped(cut with { PeakCut = 0 }));
+        Assert.Equal(0, HybridMode.Quick.PeakCut);
+    }
+
     [Fact]
     public void Noise_alone_or_a_HamDRM_picture_is_not_taken_for_RF_Hybrid()
     {
@@ -132,20 +192,32 @@ public class HybridTests
     }
 
     [Fact]
+    public void Live_the_longest_speed_DD60W_comes_through_whole()
+    {
+        // DD60W is 2:00, longer than the live receiver's store before 0.9.0 (100 s): its start would have been lost.
+        var mode = HybridMode.EverydayWeak;
+        var sent = Picture(mode);
+        var (events, final) = Listen(HfPictureBench.Heard(HybridPicture.Transmit(sent, mode, "N0CALL", "long"), HfCondition.NoiseOnly, 10, seed: 12));
+        Assert.Equal("started " + mode.Name, events[0]);
+        Assert.Equal("finished with a picture", events[^1]);
+        Assert.True(PictureQuality.Psnr(sent, PictureQuality.Align(sent, final!.Picture!)) > 20);
+    }
+
+    [Fact]
     public void Live_noise_alone_starts_nothing()
     {
         var (events, _) = Listen(TestAudio.Noise(40 * 48000, 0.1, seed: 8));
         Assert.Empty(events);
     }
 
-    // ---- the test transmissions (18 to 20) ----
+    // ---- the test transmissions (18 to 20, 22 and 23) ----
 
     [Fact]
     public void The_RF_Hybrid_tests_are_one_for_each_speed_with_its_own_picture_at_that_size()
     {
         var tests = RFpix.Send.TestTransmissions.Hybrid;
-        Assert.Equal(new[] { 18, 19, 20 }, tests.Select(t => t.Number));
-        Assert.Equal(HybridMode.Speeds, tests.Select(t => t.Hybrid!));
+        Assert.Equal(new[] { 18, 19, 20, 22, 23 }, tests.Select(t => t.Number));
+        Assert.Equal(HybridMode.Speeds.OrderBy(m => m.Id), tests.Select(t => t.Hybrid!));
         foreach (var t in tests)
         {
             var picture = Pictures.Decode(t.Picture());
@@ -155,7 +227,7 @@ public class HybridTests
         }
         // Not among the HamDRM and FM tests (whose own tests go through All), but on the Beta Testing page.
         Assert.DoesNotContain(RFpix.Send.TestTransmissions.All, t => t.Hybrid is not null);
-        Assert.Equal(RFpix.Send.TestTransmissions.All.Count + 3, RFpix.Send.TestTransmissions.Everything.Count);
+        Assert.Equal(RFpix.Send.TestTransmissions.All.Count + 5, RFpix.Send.TestTransmissions.Everything.Count);
     }
 
     [Fact]

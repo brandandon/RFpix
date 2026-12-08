@@ -1,4 +1,4 @@
-// HybridTestResults.cs - RF-Hybrid's test transmissions (tests 18 to 20, TestTransmissions.Hybrid), as received:
+// HybridTestResults.cs - RF-Hybrid's test transmissions (tests 18 to 20, 22 and 23; TestTransmissions.Hybrid), as received:
 // how close the picture came to the original, and a line in the test log (Test results.csv, the same file and
 // columns as the HamDRM and FM tests).
 //
