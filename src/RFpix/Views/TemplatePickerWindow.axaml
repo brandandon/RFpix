@@ -1,6 +1,7 @@
 <!--
   TemplatePickerWindow.axaml - "Template…" on the Send tab: every overlay template, drawn on
-  your picture, to pick from. Click one to use it (or None for no template).
+  your picture, to pick from. Click one to use it (or No template). Since 0.9.0 they're in your own
+  order (drag a tile, or its arrows), the first five are the Send tab's favourites, and any can be hidden.
 -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -11,7 +12,7 @@
     <StackPanel Grid.Row="0" Spacing="4">
       <TextBlock Text="Pick a template" FontSize="20" FontWeight="SemiBold" />
       <TextBlock Classes="Hint" TextWrapping="Wrap"
-                 Text="Each is shown on your picture. Click one to use it. The template is drawn at the size the picture goes out, so it fits both large digital pictures and small analog ones." />
+                 Text="Each is shown on your picture. Click one to use it. Put them in your own order by dragging a tile, or with its ◀ ▶ arrows: the first five (★) are your favourites, one click away on the Send tab. Hide the ones you never use." />
     </StackPanel>
     <ScrollViewer Grid.Row="1">
       <WrapPanel x:Name="TilesPanel" />
@@ -23,7 +24,13 @@
         <Button Content="Open templates folder" Click="OnOpenFolderClick"
                 ToolTip.Tip="Your templates are files here: copy them to back them up, or to share them with the net." />
       </StackPanel>
-      <Button Grid.Column="2" Content="Cancel" MinWidth="90" Click="OnCancelClick" IsCancel="True" />
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12">
+        <CheckBox x:Name="ShowHiddenBox" Content="Show hidden"
+                  ToolTip.Tip="Show the templates you've hidden too, to use one or show it again." />
+        <Button Content="No template" Click="OnNoneClick"
+                ToolTip.Tip="Send the picture as it is." />
+        <Button Content="Cancel" MinWidth="90" Click="OnCancelClick" IsCancel="True" />
+      </StackPanel>
     </Grid>
   </Grid>
 </Window>

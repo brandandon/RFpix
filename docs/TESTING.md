@@ -21,7 +21,7 @@ signed. Click **More info**, then **Run anyway**.
 Your settings live in %AppData%\RFpix, and your received pictures, recordings and test results
 in Documents\RFpix. Uninstalling asks whether to remove the settings, and never removes your files.
 
-## RF-Hybrid's weak-path speeds and serial framing (new in v0.9.0 beta)
+## RF-Hybrid's weak-path speeds, serial framing and template favourites (new in v0.9.0 beta)
 
 - **Two new RF-Hybrid speeds for weak signals:** **DD20W** (320 × 240, 40 s) and **DD60W** (640 × 496, 2:00) send
   the same pictures as DD20 and DD60 in twice the time. On the test bench they get a picture through signals about
@@ -32,6 +32,13 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
 - **Data bits and Stop bits** beside Handshake, for an "other" radio on a COM port, as WSJT-X offers. Leave them on
   "The radio's usual" unless your radio or interface box is set to something else.
 - **Fixed on the way:** the RF-Hybrid receiver kept only the last 100 seconds of sound, shorter than DD60W.
+- **Templates in your own order:** in the **Template…** window, drag a tile or use its ◀ ▶ arrows to arrange them
+  (RFpix's own included), and **Hide** the ones you never use (**Show hidden** brings them back). The first five are
+  your **favourites**: buttons beside Template… on the Send tab, with **None**, by short labels you can change
+  (right-click one, or the editor's **Short label** box, up to 8 characters). Please try arranging, hiding and renaming,
+  and tell us how the labels look.
+- **Change a template's words on the Send tab:** in the editor, tick **Change on the Send tab** for a text item and name
+  its box; the box then shows below the favourites. What you type is remembered; ↺ puts the template's text back.
 
 ## FlexRadio and other virtual-port radios, bitmaps and dropping pictures (new in v0.8.3 beta)
 

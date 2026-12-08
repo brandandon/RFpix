@@ -192,15 +192,22 @@ public partial class SendPage : UserControl, IDisposable
     /// <summary>Draws the template on a picture (null if there's no template).</summary>
     private Func<DecodedPicture, DecodedPicture>? Decorator()
     {
-        if (_template is not { } t) return null;
+        if (_template is not { } chosen) return null;
+        var t = TemplateArrangement.WithTexts(AppSettings.Current, chosen);   // with the Send tab's texts (0.9.0)
         var fields = Fields();
         return p => OverlayRenderer.Draw(p, t, fields);
     }
 
     private void ShowTemplate()
     {
-        TemplateText.Text = _template is null ? "No template" : $"Template: {_template.Name}";
-        var codes = _template?.Codes() ?? new HashSet<string>();
+        var settings = AppSettings.Current;
+        var favourites = TemplateArrangement.FavouritesOf(TemplateArrangement.Ordered(settings), settings);
+        BuildFavourites(favourites);
+        // The name only for a template that isn't one of the favourites (they show which is ticked).
+        TemplateText.IsVisible = _template is not null && !favourites.Any(f => f.Name == _template.Name);
+        TemplateText.Text = _template is null ? "" : $"Template: {_template.Name}";
+        BuildTexts();
+        var codes = _template is null ? new HashSet<string>() : TemplateArrangement.WithTexts(settings, _template).Codes();
         ToField.IsVisible = codes.Contains("%to");
         NameField.IsVisible = codes.Contains("%name");
         RstField.IsVisible = codes.Contains("%rst");
@@ -271,12 +278,85 @@ public partial class SendPage : UserControl, IDisposable
         var picker = new TemplatePickerWindow(_original, _template?.Name, Fields());
         var chosen = await picker.ShowDialog<string?>(owner);
         // Cancelled: the same template, read again (it may have been changed in the editor, or deleted).
-        chosen ??= _template?.Name ?? "";
-        _template = chosen.Length == 0 ? null : TemplateStore.Find(chosen);
+        chosen ??= AppSettings.Current.TemplateName ?? "";   // (the editor may have renamed it)
+        UseTemplate(chosen.Length == 0 ? null : TemplateStore.Find(chosen));
+    }
+
+    private void UseTemplate(OverlayTemplate? template)
+    {
+        _template = template;
         AppSettings.Current.TemplateName = _template?.Name;
         AppSettings.Current.Save();
         ShowTemplate();
         Refit(auto: true);
+    }
+
+    // ---- favourites and the template's own text boxes (0.9.0) ----
+
+    /// <summary>None and the five favourites, as one choice; right-click a favourite to change its label.</summary>
+    private void BuildFavourites(List<OverlayTemplate> favourites)
+    {
+        FavouritesPanel.Children.Clear();
+        FavouritesPanel.Children.Add(FavouriteButton(null, "None", "Send the picture as it is"));
+        foreach (var t in favourites)
+            FavouritesPanel.Children.Add(FavouriteButton(t, TemplateArrangement.Label(AppSettings.Current, t),
+                $"{t.Name}. Right-click to change its label; put your favourites in order with Template…"));
+    }
+
+    private RadioButton FavouriteButton(OverlayTemplate? t, string label, string tip)
+    {
+        var button = new RadioButton { Content = label, GroupName = "TemplateFavourites", IsChecked = t?.Name == _template?.Name };
+        ToolTip.SetTip(button, tip);
+        button.IsCheckedChanged += (_, _) =>
+        {
+            // After this event: choosing rebuilds the row, this button included.
+            if (button.IsChecked == true && t?.Name != _template?.Name)
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => UseTemplate(t is null ? null : TemplateStore.Find(t.Name)));
+        };
+        if (t is not null)
+        {
+            var rename = new MenuItem { Header = "Rename…" };
+            rename.Click += async (_, _) =>
+            {
+                if (TopLevel.GetTopLevel(this) is not Window owner) return;
+                string? label2 = await TextPromptWindow.Ask(owner, "Favourite's label",
+                    $"The label on the button for \"{t.Name}\" (up to {TemplateArrangement.LabelLength} characters):",
+                    TemplateArrangement.Label(AppSettings.Current, t), TemplateArrangement.LabelLength);
+                if (label2 is null) return;
+                try { TemplateArrangement.SetLabel(AppSettings.Current, t, label2); }
+                catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException) { }
+                AppSettings.Current.Save();
+                ShowTemplate();
+            };
+            button.ContextMenu = new ContextMenu { Items = { rename } };
+        }
+        return button;
+    }
+
+    /// <summary>A box for each of the template's texts marked "Change on the Send tab", with ↺ to put its own back.</summary>
+    private void BuildTexts()
+    {
+        TextsPanel.Children.Clear();
+        if (_template is not { } t) return;
+        foreach (var (index, item) in TemplateArrangement.SendTabItems(t))
+        {
+            var box = new TextBox { Width = 180, Text = TemplateArrangement.Text(AppSettings.Current, t, index) };
+            box.TextChanged += (_, _) =>
+            {
+                if (_updating) return;
+                TemplateArrangement.SetText(AppSettings.Current, t, index, box.Text ?? "");
+                _fieldsTimer.Stop();
+                _fieldsTimer.Start();   // saved, and the picture drawn again, when typing pauses
+            };
+            var reset = new Button { Content = "↺", Padding = new Thickness(6, 2) };
+            ToolTip.SetTip(reset, $"Put the template's own text back (\"{item.Text}\")");
+            reset.Click += (_, _) => box.Text = item.Text;
+            TextsPanel.Children.Add(new StackPanel
+            {
+                Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 6,
+                Children = { new TextBlock { Text = string.IsNullOrWhiteSpace(item.SendTabName) ? "Text" : item.SendTabName, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center }, box, reset },
+            });
+        }
     }
 
     // The To, Name, RST or Listening on box changed (and typing has paused): keep it, and fit again.

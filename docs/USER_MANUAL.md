@@ -539,7 +539,7 @@ To identify in CW after every DRM or RF-FM+ picture, tick **Send my callsign in 
 
 #### Overlay templates
 
-The **Template…** button above the pictures draws your callsign, a CQ card or a reply on the picture as it goes out, in every mode. The **To**, **Name**, **RST** and **Listening on** boxes beside it fill in the template's codes. See section 15.
+The **Template…** button above the pictures draws your callsign, a CQ card or a reply on the picture as it goes out, in every mode. Beside it, **None** and your five favourite templates are one click away. The **To**, **Name**, **RST** and **Listening on** boxes below fill in the template's codes, with a box for any of its text marked to change on the Send tab. See section 15.
 
 #### Saving instead of sending
 
@@ -736,12 +736,28 @@ A template draws text, boxes, circles, a logo or a border on your picture as it 
 
 #### Choosing a template
 
+**The quickest way:** beside the **Template…** button are **None** and your **five favourites** (new in 0.9.0), shown by their short labels (hover over one for its full name). Click one to use it. Your favourites are the first five templates in the template window (see *Your own order* below).
+
+To use any template:
+
 1. On the **Send** tab, click **Template…**.
-2. Each template is shown on your own picture. Click one to use it, or **None** for no template.
-3. If the template has codes such as %to, boxes appear beside the Template button: type the other station's callsign in **To**, their name in **Name**, the report in **RST**, and, for **Split**, the frequency you'll listen on in **Listening on** (14.236, say).
-4. If the template shows a received picture (such as **Reply with their picture**), a **Received picture** list appears too, with your newest received picture chosen. Pick the one you're replying to: its sender's callsign goes in the **To** box for you (you can still change it).
+2. Each template is shown on your own picture. Click one to use it, or **No template** for none.
+3. If the template has codes such as %to, boxes appear below the Template button: type the other station's callsign in **To**, their name in **Name**, the report in **RST**, and, for **Split**, the frequency you'll listen on in **Listening on** (14.236, say).
+4. If any of the template's text is marked **Change on the Send tab** (in the editor), a box for it appears too, with its name (such as **Message**). Change the words before sending. What you type is remembered for next time; the **↺** button beside the box puts the template's own text back. The template itself isn't changed.
+5. If the template shows a received picture (such as **Reply with their picture**), a **Received picture** list appears too, with your newest received picture chosen. Pick the one you're replying to: its sender's callsign goes in the **To** box for you (you can still change it).
 
 The **As sent** picture shows the result. Templates are drawn again just before sending, so the date and time on them are the sending time.
+
+#### Your own order, favourites and hiding (new in 0.9.0)
+
+The template window shows the templates in **your own order**, RFpix's included:
+
+- **Drag a tile** onto another's place to move it there, or use the **◀ ▶** arrows under it to move it one place at a time.
+- **The first five are your favourites**, marked **★** with their short label: they're the buttons beside **Template…** on the Send tab.
+- **Hide** under a tile takes it out of the list and the favourites (the next one moves up). Tick **Show hidden** at the bottom to see hidden ones again, and **Show** to bring one back.
+- A new template of yours is added at the end; a renamed one keeps its place.
+
+**A favourite's label** is up to 8 characters (CQ, RST, 73, Net CQ...). Set it in the template editor's **Short label** box, or right-click the favourite on the Send tab and choose **Rename…**. RFpix's own templates come with labels (Bar, CQ, Reply, Pic, Split, Frame, Date) that you can change the same way.
 
 #### The templates that come with RFpix
 
@@ -789,6 +805,8 @@ In the editor:
 - Click an item to choose it, drag it to move it, and drag its corner square to resize it. Its settings (text, font, colour, size, see-through) are on the right.
 - **Up** and **Down** change which items are drawn on top; **Copy** and **Remove** do as they say.
 - **Preview** switches between an analog-sized (320 × 256) and a digital-sized (1280 × 960) picture, to check it works for both.
+- **Change on the Send tab** (for text, new in 0.9.0): tick it, and give its box a name (such as **Message**), to change the words on the Send tab before sending without editing the template.
+- **Short label** (beside the name, new in 0.9.0): up to 8 characters, shown on its button on the Send tab when it's one of your five favourites.
 - Give it a **Name** and click **Save** (or **Save as new** to keep the old one too). **Delete** removes it, after a second click to be sure.
 
 Templates are kept as files in **Documents\RFpix\Templates**, logos included, so you can copy them to another computer or share them with the net. **Open templates folder** in the template window opens it.

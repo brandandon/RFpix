@@ -41,11 +41,16 @@
         <TextBlock x:Name="DropHint" Classes="Hint" VerticalAlignment="Center" Text="or drag a picture onto the page" />
       </StackPanel>
 
-      <!-- An overlay template (callsign bar, CQ, reply...), and the boxes its codes need -->
-      <WrapPanel Grid.Row="2">
+      <!-- An overlay template (callsign bar, CQ, reply...): None and your five favourites (0.9.0: the first five in
+           the Template window, by their short labels; right-click one to rename it), then the boxes it needs below -->
+      <StackPanel Grid.Row="2">
+      <WrapPanel>
         <Button x:Name="TemplateButton" Content="Template…" Click="OnTemplateClick" Margin="0,0,10,6"
-                ToolTip.Tip="Text, boxes and logos drawn on the picture as it goes out: your callsign, a CQ, a reply with an RST..." />
+                ToolTip.Tip="Text, boxes and logos drawn on the picture as it goes out: your callsign, a CQ, a reply with an RST... Put them in your own order there: the first five are the favourites beside this button." />
+        <StackPanel x:Name="FavouritesPanel" Orientation="Horizontal" Spacing="10" Margin="0,0,14,6" />
         <TextBlock x:Name="TemplateText" VerticalAlignment="Center" Margin="0,0,20,6" />
+      </WrapPanel>
+      <WrapPanel>
         <StackPanel x:Name="ToField" Orientation="Horizontal" Spacing="6" Margin="0,0,16,6">
           <TextBlock Text="To" VerticalAlignment="Center" />
           <TextBox x:Name="ToBox" Width="110" MaxLength="12" Watermark="callsign" />
@@ -70,7 +75,10 @@
           <ComboBox x:Name="ReceivedBox" Width="280"
                     ToolTip.Tip="The received picture shown in the template's box, to send it back with your report. Picking one puts its sender's callsign in the To box." />
         </StackPanel>
+        <!-- The template's text marked "Change on the Send tab" in the editor (0.9.0) -->
+        <StackPanel x:Name="TextsPanel" Orientation="Horizontal" Spacing="16" Margin="0,0,0,6" />
       </WrapPanel>
+      </StackPanel>
 
       <Grid Grid.Row="3" ColumnDefinitions="*,300" ColumnSpacing="20">
 

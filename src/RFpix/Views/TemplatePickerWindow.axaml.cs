@@ -2,14 +2,22 @@
 // the template picked ("" for None), or null if cancelled (ShowDialog<string?>). Each tile shows
 // the template drawn on the picture (or on a sample, with no picture open yet); "Edit" under a
 // tile opens the editor (TemplateEditorWindow), and the tiles are made again after it closes.
+//
+// Since 0.9.0 (designed with Dan, Dec 8, 2026): the tiles are in your order (TemplateArrangement),
+// moved by dragging a tile onto another's place or with the ◀ ▶ arrows under it; the first five not
+// hidden are marked ★ (the Send tab's favourites, with their short labels); Hide takes a tile out
+// of the list (and the favourites), and Show hidden brings the hidden ones back to unhide. None is a
+// button ("No template"), no longer a tile.
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using RFpix.Imaging;
+using RFpix.Settings;
 using RFpix.Templates;
 
 namespace RFpix.Views;
@@ -22,6 +30,10 @@ public partial class TemplatePickerWindow : Window
     private readonly string? _current;
     private readonly TemplateFields _fields;
     private int _generation;
+    private const string DragFormat = "rfpix-template-name";
+    private string? _pressedOn;                // the tile pressed, until the pointer moves far enough to drag it
+    private Point _pressedAt;
+    private bool _dragged;                     // a drag just ended: the press doesn't count as a click
 
     public TemplatePickerWindow() : this(null, null, TemplateFields.Sample(null, null)) { }
 
@@ -35,6 +47,7 @@ public partial class TemplatePickerWindow : Window
         _full = picture ?? SamplePicture(1280, 960);
         _sample = SmallCopy(_full);
         Opened += (_, _) => Fill();
+        ShowHiddenBox.IsCheckedChanged += (_, _) => Fill();
     }
 
     /// <summary>A sample to show templates on: a sky over a field.</summary>
@@ -65,14 +78,19 @@ public partial class TemplatePickerWindow : Window
     {
         int generation = ++_generation;
         TilesPanel.Children.Clear();
-        TilesPanel.Children.Add(Tile(null, _current is null or ""));
-        var templates = TemplateStore.All();
+        var settings = AppSettings.Current;
+        var ordered = TemplateArrangement.Ordered(settings);
+        var favourites = TemplateArrangement.FavouritesOf(ordered, settings);
+        bool showHidden = ShowHiddenBox.IsChecked == true;
+        var shown = ordered.Where(t => showHidden || !TemplateArrangement.IsHidden(settings, t.Name)).ToList();
         var images = new List<(OverlayTemplate, Image)>();
-        foreach (var t in templates)
+        for (int n = 0; n < shown.Count; n++)
         {
-            var tile = Tile(t, t.Name == _current);
+            var t = shown[n];
+            int favourite = favourites.IndexOf(t);
+            var (tile, image) = Tile(t, t.Name == _current, favourite, n, shown.Count, TemplateArrangement.IsHidden(settings, t.Name));
             TilesPanel.Children.Add(tile);
-            images.Add((t, (Image)((StackPanel)((Button)((StackPanel)tile).Children[0]).Content!).Children[0]));
+            images.Add((t, image));
         }
         // The thumbnails, drawn in the background one by one.
         foreach (var (t, image) in images)
@@ -83,14 +101,16 @@ public partial class TemplatePickerWindow : Window
         }
     }
 
-    private Control Tile(OverlayTemplate? t, bool current)
+    private (Control, Image) Tile(OverlayTemplate t, bool current, int favourite, int place, int count, bool hidden)
     {
+        var settings = AppSettings.Current;
         var image = new Image { Width = ThumbnailWidth, Height = ThumbnailWidth * _sample.Height / (double)_sample.Width, Stretch = Stretch.Uniform };
         RenderOptions.SetBitmapInterpolationMode(image, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality);
-        if (t is null) image.Source = Bitmaps.From(_sample);
+        string caption = favourite >= 0 ? $"★ {t.Name}  ·  {TemplateArrangement.Label(settings, t)}" : t.Name;
         var button = new Button
         {
             Padding = new Thickness(6),
+            Opacity = hidden ? 0.5 : 1,
             BorderThickness = new Thickness(current ? 2 : 1),
             BorderBrush = current ? (IBrush?)Application.Current?.FindResource("SystemControlHighlightAccentBrush") ?? Brushes.DodgerBlue : null,
             Content = new StackPanel
@@ -99,27 +119,91 @@ public partial class TemplatePickerWindow : Window
                 Children =
                 {
                     image,
-                    new TextBlock { Text = t?.Name ?? "None", FontWeight = FontWeight.SemiBold },
+                    new TextBlock { Text = hidden ? caption + "  (hidden)" : caption, FontWeight = FontWeight.SemiBold,
+                                    MaxWidth = ThumbnailWidth, TextTrimming = TextTrimming.CharacterEllipsis },
                 },
             },
         };
-        ToolTip.SetTip(button, t is null ? "Send the picture as it is" : $"Use \"{t.Name}\"" + (t.BuiltIn ? " (comes with RFpix)" : ""));
-        button.Click += (_, _) => Close(t?.Name ?? "");
-        var tile = new StackPanel { Spacing = 2, Margin = new Thickness(0, 0, 12, 12) };
-        tile.Children.Add(button);
-        if (t is not null)
+        ToolTip.SetTip(button, $"Use \"{t.Name}\"" + (t.BuiltIn ? " (comes with RFpix)" : "")
+                               + (favourite >= 0 ? $". Favourite {favourite + 1} on the Send tab, labelled \"{TemplateArrangement.Label(settings, t)}\"." : "")
+                               + " Drag it to move it.");
+        button.Click += (_, _) => { if (!_dragged) Close(t.Name); };
+
+        // Dragging: a press on the tile, then a move of a few pixels, starts it.
+        button.AddHandler(PointerPressedEvent, (_, e) =>
         {
-            var edit = new Button
-            {
-                Content = t.BuiltIn ? "Copy and edit…" : "Edit…",
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Padding = new Thickness(8, 2),
-                FontSize = 12,
-            };
-            edit.Click += async (_, _) => await EditAsync(t);
-            tile.Children.Add(edit);
-        }
-        return tile;
+            _dragged = false;
+            if (!e.GetCurrentPoint(button).Properties.IsLeftButtonPressed) return;
+            _pressedOn = t.Name;
+            _pressedAt = e.GetPosition(this);
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        button.AddHandler(PointerReleasedEvent, (_, _) => _pressedOn = null, RoutingStrategies.Tunnel, handledEventsToo: true);
+        button.AddHandler(PointerMovedEvent, async (_, e) =>
+        {
+            if (_pressedOn != t.Name) return;
+            var at = e.GetPosition(this);
+            if (Math.Abs(at.X - _pressedAt.X) + Math.Abs(at.Y - _pressedAt.Y) < 8) return;
+            _pressedOn = null;
+            _dragged = true;
+            var data = new DataObject();
+            data.Set(DragFormat, t.Name);
+            await DragDrop.DoDragDrop(e, data, DragDropEffects.Move);
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+
+        var tile = new StackPanel { Spacing = 2, Margin = new Thickness(0, 0, 12, 12), Background = Brushes.Transparent };
+        DragDrop.SetAllowDrop(tile, true);
+        tile.AddHandler(DragDrop.DragOverEvent, (_, e) => e.DragEffects = e.Data.Contains(DragFormat) ? DragDropEffects.Move : DragDropEffects.None);
+        tile.AddHandler(DragDrop.DropEvent, (_, e) =>
+        {
+            if (e.Data.Get(DragFormat) is not string dragged || dragged == t.Name) return;
+            MoveTo(dragged, t.Name);
+        });
+        tile.Children.Add(button);
+
+        var left = SmallButton("◀", "Move it one place earlier", place > 0);
+        left.Click += (_, _) => MoveBy(t.Name, -1);
+        var right = SmallButton("▶", "Move it one place later", place < count - 1);
+        right.Click += (_, _) => MoveBy(t.Name, +1);
+        var edit = SmallButton(t.BuiltIn ? "Copy and edit…" : "Edit…", null, true);
+        edit.Click += async (_, _) => await EditAsync(t);
+        var hide = SmallButton(hidden ? "Show" : "Hide", hidden ? "Show it in the list again" : "Take it out of the list (and the favourites); Show hidden brings it back", true);
+        hide.Click += (_, _) =>
+        {
+            TemplateArrangement.SetHidden(AppSettings.Current, t.Name, !hidden);
+            AppSettings.Current.Save();
+            Fill();
+        };
+        tile.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { left, right, edit, hide } });
+        return (tile, image);
+    }
+
+    private static Button SmallButton(string text, string? tip, bool enabled)
+    {
+        var b = new Button { Content = text, Padding = new Thickness(8, 2), FontSize = 12, IsEnabled = enabled };
+        if (tip is not null) ToolTip.SetTip(b, tip);
+        return b;
+    }
+
+    // One place earlier or later, among all the templates (hidden ones keep their places).
+    private void MoveBy(string name, int step)
+    {
+        var settings = AppSettings.Current;
+        var ordered = TemplateArrangement.Ordered(settings);
+        bool showHidden = ShowHiddenBox.IsChecked == true;
+        var shown = ordered.Where(t => showHidden || !TemplateArrangement.IsHidden(settings, t.Name)).ToList();
+        int i = shown.FindIndex(t => t.Name == name), j = i + step;
+        if (i < 0 || j < 0 || j >= shown.Count) return;
+        MoveTo(name, shown[j].Name);
+    }
+
+    // Puts a template where another is now (the others shift along).
+    private void MoveTo(string name, string target)
+    {
+        var settings = AppSettings.Current;
+        var ordered = TemplateArrangement.Ordered(settings);
+        TemplateArrangement.Move(settings, ordered, name, ordered.FindIndex(t => t.Name == target));
+        settings.Save();
+        Fill();
     }
 
     private async Task EditAsync(OverlayTemplate? t)
@@ -142,4 +226,6 @@ public partial class TemplatePickerWindow : Window
     }
 
     private void OnCancelClick(object? sender, RoutedEventArgs e) => Close(null);
+
+    private void OnNoneClick(object? sender, RoutedEventArgs e) => Close("");
 }
