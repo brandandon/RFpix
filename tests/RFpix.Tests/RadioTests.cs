@@ -333,6 +333,19 @@ public class RadioTests
     }
 
     [Fact]
+    public void Data_bits_and_stop_bits_start_on_the_radios_usual_and_Hamlib_takes_them()
+    {
+        // 0.9.0 (Dan, Dec 8, 2026): as WSJT-X offers beside its handshake, for "Other radio" on a COM port.
+        Assert.Equal(("Default", "Default"), (new RadioSettings().DataBits, new RadioSettings().StopBits));
+        var radio = Dummy();
+        radio.DataBits = "7";
+        radio.StopBits = "2";
+        using var open = RadioConnection.Open(radio);   // Hamlib accepts both names (data_bits, stop_bits)
+        open.SetFrequency(7_171_000);
+        Assert.Equal(7_171_000, open.ReadFrequency());
+    }
+
+    [Fact]
     public void A_network_address_in_the_COM_port_box_is_caught_before_Hamlib()
     {
         var ex = Assert.Throws<RadioException>(() => RadioConnection.Open(new RadioSettings { Choice = "other", OtherModel = 2014, Port = "localhost:5002" }));

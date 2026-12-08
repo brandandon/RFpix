@@ -66,6 +66,8 @@ public static class LogSummary
                       (portName is { Length: > 0 } ? $" ({portName})" : "") + $", {r.BaudRate} baud, {ptt}";
         if (!string.IsNullOrWhiteSpace(r.CivAddress)) text += $", CI-V address {r.CivAddress.Trim()}";
         if (r.Choice == "other" && r.Handshake is "None" or "Hardware") text += $", handshake {r.Handshake}";
+        if (r.Choice == "other" && r.DataBits is "7" or "8") text += $", {r.DataBits} data bits";
+        if (r.Choice == "other" && r.StopBits is "1" or "2") text += $", {r.StopBits} stop bit{(r.StopBits == "1" ? "" : "s")}";
         if (RadioChoices.CanSwitchDataMode(r.Choice)) text += r.DataModeForTransmit ? ", data mode while transmitting" : ", data mode not switched";
         return text;
     }

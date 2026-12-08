@@ -41,6 +41,13 @@ public sealed class RadioSettings
     /// (FlexRadio) need None. Since 0.8.3.</summary>
     public string Handshake { get; set; } = "Default";
 
+    /// <summary>"Other radio" on a COM port: data bits, "Default" (the radio's own, from Hamlib), "7" or "8". As WSJT-X
+    /// offers beside its handshake, for a nearby Hamlib model or a serial box whose framing differs. Since 0.9.0.</summary>
+    public string DataBits { get; set; } = "Default";
+
+    /// <summary>"Other radio" on a COM port: stop bits, "Default" (the radio's own, from Hamlib), "1" or "2". Since 0.9.0.</summary>
+    public string StopBits { get; set; } = "Default";
+
     /// <summary>Switch the radio into data mode while transmitting (USB → USB-D) and back afterwards.</summary>
     public bool DataModeForTransmit { get; set; }
 
