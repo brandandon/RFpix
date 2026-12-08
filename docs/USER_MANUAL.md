@@ -237,6 +237,8 @@ The **Settings** page has five tabs: **Radio**, **Operator**, **Misc**, **Loggin
 
 Don't pick the same port in two programs at once: add a port in SmartSDR CAT for each program.
 
+Tested by a beta tester on a **FLEX-8400M** with SmartSDR CAT (RFpix 0.8.3 beta, December 2026): ways 1, 2 and 3 all worked, with DAX for the sound. VOX hasn't been reported yet.
+
 #### Operator tab
 
 ![Settings, Operator tab: callsign, grid square, waterfall text and the repeater box](images/settings-operator.png)
