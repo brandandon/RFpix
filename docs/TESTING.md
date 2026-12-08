@@ -30,7 +30,7 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   as usual (ALC barely moving). Only RFpix 0.9.0 or newer receives them.
 - **Tests 22 and 23** on the Beta Testing page send DD20W and DD60W (listen with RF-Hybrid picked).
 - **Data bits and Stop bits** beside Handshake, for an "other" radio on a COM port, as WSJT-X offers. Leave them on
-  "The radio's usual" unless your radio or interface box is set to something else.
+  **Default** unless your radio or interface box is set to something else (Handshake, Data bits and Stop bits all start on **Default**, called "The radio's usual" in the first 0.9.0 builds).
 - **Fixed on the way:** the RF-Hybrid receiver kept only the last 100 seconds of sound, shorter than DD60W.
 - **Templates in your own order:** in the **Template…** window, drag a tile or use its ◀ ▶ arrows to arrange them
   (RFpix's own included), and **Hide** the ones you never use (**Show hidden** brings them back). The first five are
@@ -39,6 +39,10 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   and tell us how the labels look.
 - **Change a template's words on the Send tab:** in the editor, tick **Change on the Send tab** for a text item and name
   its box; the box then shows below the favourites. What you type is remembered; ↺ puts the template's text back.
+- **RF-FM+ profiles keep the Transmit level:** set the level (or find it with the **Level check** and click **Use this
+  level**), then **Save as profile…**: picking that profile later puts the slider back there. After a level check, with
+  a profile picked, **Save to this profile** keeps the new level in it. Moving the slider by hand shows a note under it
+  (*Profile: −24 dB*) until you pick the profile again. Please check it with two profiles at different levels.
 
 ## FlexRadio and other virtual-port radios, bitmaps and dropping pictures (new in v0.8.3 beta)
 

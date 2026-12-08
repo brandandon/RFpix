@@ -5,8 +5,10 @@
 // If this station hears its own check back (a second radio, or the repeater's output), its own result is
 // shown and its best step picked to start with.
 
+using Avalonia.Controls;
 using Avalonia.Interactivity;
 using RFpix.FmSignal;
+using RFpix.Send;
 
 namespace RFpix.Views;
 
@@ -59,7 +61,15 @@ public partial class SendPage
         int step = LevelStepBox.SelectedIndex;
         LevelSlider.Value = Math.Clamp(_levelBaseDb + offsets[step], LevelSlider.Minimum, 0);   // saved, as when it's moved by hand
         ShowStatus($"Transmit level set to {SendSupport.LevelLabel(LevelSlider.Value)} (step {step + 1} of the level check).", problem: false);
+        // An RF-FM+ profile picked: offer to keep the new level in it (0.9.0; only saved when clicked).
+        bool offer = _fm && ChosenProfile is { } chosen && !SendProfile.BuiltIn.Contains(chosen);
+        SaveLevelToProfileButton.IsVisible = offer;
+        if (offer) ToolTip.SetTip(SaveLevelToProfileButton, $"Keeps {SendSupport.LevelLabel(LevelSlider.Value)} as the Transmit level of the profile \"{ChosenProfile!.Name}\".");
     }
 
-    private void OnCloseLevelCheckClick(object? sender, RoutedEventArgs e) => LevelCheckPanel.IsVisible = false;
+    private void OnCloseLevelCheckClick(object? sender, RoutedEventArgs e)
+    {
+        LevelCheckPanel.IsVisible = false;
+        SaveLevelToProfileButton.IsVisible = false;
+    }
 }
