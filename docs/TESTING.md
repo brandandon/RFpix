@@ -21,6 +21,18 @@ signed. Click **More info**, then **Run anyway**.
 Your settings live in %AppData%\RFpix, and your received pictures, recordings and test results
 in Documents\RFpix. Uninstalling asks whether to remove the settings, and never removes your files.
 
+## RF-Hybrid's weak-path speeds and serial framing (new in v0.9.0 beta)
+
+- **Two new RF-Hybrid speeds for weak signals:** **DD20W** (320 × 240, 40 s) and **DD60W** (640 × 496, 2:00) send
+  the same pictures as DD20 and DD60 in twice the time. On the test bench they get a picture through signals about
+  4 dB weaker, and a cleaner picture wherever both get through. The Speed list now reads DD20, DD20W, DD60, DD60W,
+  DD90. Please try them on a weak or fading band beside DD20 and DD60, and tell us how they compare. Drive the radio
+  as usual (ALC barely moving). Only RFpix 0.9.0 or newer receives them.
+- **Tests 22 and 23** on the Beta Testing page send DD20W and DD60W (listen with RF-Hybrid picked).
+- **Data bits and Stop bits** beside Handshake, for an "other" radio on a COM port, as WSJT-X offers. Leave them on
+  "The radio's usual" unless your radio or interface box is set to something else.
+- **Fixed on the way:** the RF-Hybrid receiver kept only the last 100 seconds of sound, shorter than DD60W.
+
 ## FlexRadio and other virtual-port radios, bitmaps and dropping pictures (new in v0.8.3 beta)
 
 - **Two new choices in the Radio list:** **PTT port only** keys the radio with RTS or DTR on a serial port and

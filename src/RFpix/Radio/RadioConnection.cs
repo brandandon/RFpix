@@ -160,6 +160,12 @@ public sealed partial class RadioConnection : IDisposable
             if (choice.Connection == "serial")
             {
                 if (handshake is not null) Set(rig, "serial_handshake", handshake);
+                if (choice.Id == "other")
+                {
+                    // Data and stop bits (0.9.0): Hamlib's for the model unless set, as the handshake.
+                    if (settings.DataBits is "7" or "8") Set(rig, "data_bits", settings.DataBits);
+                    if (settings.StopBits is "1" or "2") Set(rig, "stop_bits", settings.StopBits);
+                }
                 Set(rig, "serial_speed", settings.BaudRate.ToString());
                 if (!string.IsNullOrWhiteSpace(settings.CivAddress))
                     Set(rig, "civaddr", IcomCiv.Address(settings.CivAddress).ToString());   // Hamlib wants it as a plain number

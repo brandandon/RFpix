@@ -58,11 +58,16 @@ public class HybridSpecTests
             (1, 320, 240, 787, 959424, 6, 105, 1, 28332, 8640),
             (2, 640, 496, 2366, 2879488, 8, 384, 1, 85176, 11520),
             (3, 800, 616, 3550, 4319232, 8, 573, 2, 127800, 23040),
+            (4, 320, 240, 1576, 1918848, 12, 105, 1, 56736, 17280),     // version 2 (0.9.0): DD20W
+            (5, 640, 496, 4734, 5758976, 16, 384, 1, 170424, 23040),    // and DD60W
         };
-        Assert.Equal(expected, HybridMode.Speeds.Select(m => (m.Id, m.Width, m.Height, HybridPicture.DataSymbols(m), HybridPicture.Length(m),
+        var speeds = HybridMode.Speeds.OrderBy(m => m.Id).ToList();
+        Assert.Equal(expected, speeds.Select(m => (m.Id, m.Width, m.Height, HybridPicture.DataSymbols(m), HybridPicture.Length(m),
             m.Repeats, HybridPicture.SpecChunks(m).Count, HybridPicture.SpecDigitalBlocks(m), HybridPicture.SpecDataCells(m),
             HybridPicture.SpecDigitalCells(m))));
-        Assert.Equal(new[] { 153, 153, 333 }, HybridMode.Speeds.Select(HybridPicture.SpecStrengthBytes));
+        Assert.Equal(new[] { 153, 153, 333, 153, 153 }, speeds.Select(HybridPicture.SpecStrengthBytes));
+        // Section 6 and 9.1: the fill, 1 except at the weak-path speeds.
+        Assert.Equal(new[] { 1, 1, 1, 0.75, 0.75 }, speeds.Select(m => m.Fill));
         // Section 4: the tones, and section 5: the steady pilots.
         Assert.Equal((1024, 192, 7, 57, 32), (HybridShape.Normal.FftSize, HybridShape.Normal.Guard, HybridShape.Normal.FirstCarrier,
             HybridShape.Normal.LastCarrier, HybridShape.Normal.MidPilot));
@@ -82,6 +87,8 @@ public class HybridSpecTests
         Assert.Equal("-++-++++--++-++++-+-+-++-+--++-+", Signs(1));
         Assert.Equal("-------++-+-+++----++-+-+-+-----", Signs(2));
         Assert.Equal("-+-++----+++++++-+-++--+++-++++-", Signs(3));
+        Assert.Equal("-+++++---+--++-+-++--++-++--+---", Signs(4));
+        Assert.Equal("+-+---+-++-++---+----++++-+---+-", Signs(5));
         Assert.Equal(new[] { 23817, 4450, 12479, 15886, 14923, 10509, 19512, 21817 },
             HybridPicture.SpecCellOrder(HybridPicture.SpecDataCells(Speed(1)))[..8]);
         Assert.Equal(new[] { 16.935572, 8.534116, 8.534116, 4.300482, 4.183367, 4.183367, 2.079256, 1.996812, 1.996812, 0.967216, 1.011286, 1.011286, 0.520218 },

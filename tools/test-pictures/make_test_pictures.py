@@ -62,6 +62,10 @@ HYBRID = [  # number, width, height, seconds, background
     (18, 320, 240, 20, (70, 40, 110)),
     (19, 640, 496, 60, (20, 90, 110)),
     (20, 800, 616, 90, (110, 60, 20)),
+    # RFpix 0.9.0: the weak-path speeds DD20W and DD60W (Dan, Dec 7-8, 2026): the same sizes as tests 18 and 19,
+    # their own numbers and colours, so a receiver knows which speed it scored.
+    (22, 320, 240, 40, (40, 90, 50)),
+    (23, 640, 496, 120, (90, 40, 70)),
 ]
 
 def draw_hybrid(test, folder):

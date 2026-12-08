@@ -52,6 +52,8 @@ public partial class RadioPage : UserControl, IDisposable
         CivBox.TextChanged += (_, _) => SaveSettings();
         AddressBox.TextChanged += (_, _) => SaveSettings();
         HandshakeBox.SelectionChanged += (_, _) => SaveSettings();
+        DataBitsBox.SelectionChanged += (_, _) => SaveSettings();
+        StopBitsBox.SelectionChanged += (_, _) => SaveSettings();
         foreach (var ptt in new[] { PttCat, PttRts, PttDtr, PttVox })
             ptt.IsCheckedChanged += (_, _) => SaveSettings();
         _ready = true;
@@ -78,6 +80,8 @@ public partial class RadioPage : UserControl, IDisposable
         CivBox.Text = s.CivAddress ?? "";
         HandshakeBox.SelectedItem = HandshakeBox.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string?)i.Tag == s.Handshake)
                                     ?? HandshakeBox.Items.OfType<ComboBoxItem>().First();
+        SelectTag(DataBitsBox, s.DataBits);
+        SelectTag(StopBitsBox, s.StopBits);
         var choice = RadioChoices.Find(s.Choice);
         if (choice.Connection == "network") AddressBox.Text = s.Port ?? "";
         else SelectPort(s.Port);
@@ -99,6 +103,8 @@ public partial class RadioPage : UserControl, IDisposable
             BaudRate = BaudBox.SelectedItem is int baud ? baud : 38400,
             CivAddress = string.IsNullOrWhiteSpace(CivBox.Text) ? null : CivBox.Text.Trim(),
             Handshake = choice.Id == "other" && HandshakeBox.SelectedItem is ComboBoxItem { Tag: string tag } ? tag : "Default",
+            DataBits = choice.Id == "other" && DataBitsBox.SelectedItem is ComboBoxItem { Tag: string bits } ? bits : "Default",
+            StopBits = choice.Id == "other" && StopBitsBox.SelectedItem is ComboBoxItem { Tag: string stops } ? stops : "Default",
             Ptt = PttVox.IsChecked == true ? PttMethod.Vox
                 : PttRts.IsChecked == true ? PttMethod.Rts
                 : PttDtr.IsChecked == true ? PttMethod.Dtr
@@ -158,6 +164,10 @@ public partial class RadioPage : UserControl, IDisposable
         }
     }
 
+    // Picks the item whose Tag is the setting, or the first ("The radio's usual").
+    private static void SelectTag(ComboBox box, string? tag) =>
+        box.SelectedItem = box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string?)i.Tag == tag) ?? box.Items.OfType<ComboBoxItem>().First();
+
     private void UpdateVisibility()
     {
         var choice = (RadioBox.SelectedItem as RadioChoice) ?? RadioChoices.Find("none");
@@ -166,6 +176,7 @@ public partial class RadioPage : UserControl, IDisposable
         SerialPanel.IsVisible = choice.Connection == "serial";
         CivPanel.IsVisible = choice.Id is "ic9700" or "other";
         HandshakePanel.IsVisible = choice.Id == "other";
+        DataBitsPanel.IsVisible = StopBitsPanel.IsVisible = choice.Id == "other";
         BaudPanel.IsVisible = choice.Id != RadioChoices.PttPortId;   // a PTT port only switches a line
         NetworkPanel.IsVisible = choice.Connection == "network";
         // RTS and DTR are lines on a COM port; without radio control only VOX is possible. A PTT port only: RTS or DTR.

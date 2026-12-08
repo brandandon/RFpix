@@ -41,11 +41,21 @@ namespace RFpix.Hybrid;
 /// share of the tones (30% at 6, 41% at 8) and 6 gave most of 8's gain for about half its cost.</param>
 /// <param name="Id">Which speed it is, as the signal itself says (each speed's pilots change sign in their own pattern,
 /// so a receiver can tell the speeds apart). 0: the bench's own variants.</param>
+/// <param name="Fill">The share of the analog numbers' room given to the picture's chunks (strongest first). Below 1, fewer
+/// chunks share the same power, so each comes through stronger: the "weak path" speeds' extra time spent on a cleaner
+/// picture rather than more detail (bench, Dec 6, 2026). 1: as many chunks as fit.</param>
+/// <param name="PeakCut">Lower the peaks before the final clip, this many dB above the average (clip and filter, see
+/// <see cref="HybridPicture.PeakCutDb"/>), so the average power can rise at the same peak: for the weak-path speeds,
+/// 6 dB (bench through an SSB rig model, Dec 7, 2026). 0: off.</param>
 public sealed record HybridMode(string Name, int Width, int Height, double Seconds, bool Wavelets = false, double BaseShare = 0, int Repeats = 8,
-                                HybridShape? Shape = null, int Id = 0)
+                                HybridShape? Shape = null, int Id = 0, double Fill = 1, double PeakCut = 0)
 {
-    /// <summary>The speeds a station can send (RF-Hybrid on the Send tab), and that a receiver listens for.</summary>
-    public static IReadOnlyList<HybridMode> Speeds => [Quick, Everyday, Sharp];
+    /// <summary>The speeds a station can send (RF-Hybrid on the Send tab), and that a receiver listens for. Each weak-path
+    /// speed sits under the speed whose picture it sends (decided by Dan, Dec 8, 2026).</summary>
+    public static IReadOnlyList<HybridMode> Speeds => [Quick, QuickWeak, Everyday, EverydayWeak, Sharp];
+
+    /// <summary>A weak-path speed (DD20W, DD60W): the same picture as its normal speed, sent in twice the time.</summary>
+    public bool WeakPath => Fill < 1;
 
     /// <summary>The signal's shape: the usual one unless the speed says otherwise.</summary>
     public HybridShape Signal => Shape ?? HybridShape.Normal;
@@ -73,6 +83,12 @@ public sealed record HybridMode(string Name, int Width, int Height, double Secon
     public static HybridMode Quick { get; } = new("DD20", 320, 240, 20, Wavelets: true, Repeats: 6, Id: 1);
     public static HybridMode Everyday { get; } = new("DD60", 640, 496, 60, Wavelets: true, Id: 2);
     public static HybridMode Sharp { get; } = new("DD90", 800, 616, 90, Wavelets: true, Id: 3);
+    // The weak-path speeds (0.9.0; decided by Dan, Dec 7, 2026, from RFpix-Fast's bench): the same picture as DD20 and
+    // DD60 in twice the time, with three-quarters of the analog room used (each chunk stronger), the digital part sent
+    // twice as often as the normal speed sends it, and the peaks cut to 6 dB. On the bench through an SSB rig model they
+    // bring a picture through about 4 dB weaker signals than DD20 and DD60, and 1.5-3 dB cleaner wherever both arrive.
+    public static HybridMode QuickWeak { get; } = new("DD20W", 320, 240, 40, Wavelets: true, Repeats: 12, Id: 4, Fill: 0.75, PeakCut: 6);
+    public static HybridMode EverydayWeak { get; } = new("DD60W", 640, 496, 120, Wavelets: true, Repeats: 16, Id: 5, Fill: 0.75, PeakCut: 6);
     public static HybridMode EverydayDct { get; } = new("Hybrid 640 x 496, 60 s, DCT (first prototype)", 640, 496, 60);
     public static HybridMode EverydayDetail { get; } = new("Hybrid 640 x 496, 60 s, + digital detail 20%", 640, 496, 60, Wavelets: true, BaseShare: 0.2);
 }
@@ -127,6 +143,13 @@ public static class HybridPicture
     private static int Early => Shape.Early;
     public const double Level = 0.175;          // RMS, as RFpix's HamDRM and FM signals
     public static double ClipDb { get; set; } = 8;   // peaks clipped this far above the average
+
+    /// <summary>Bench (Dec 6, 2026): lower peaks before the final clip, symbol by symbol: clipped this far above the
+    /// average, then the clipped symbol's tones measured again and everything off the band dropped (so no splatter),
+    /// the pilots put back exactly, <see cref="PeakCutRounds"/> times. 0: each speed's own (<see cref="HybridMode.PeakCut"/>:
+/// 6 dB for DD20W and DD60W, off for the others).</summary>
+    public static double PeakCutDb { get; set; }
+    public static int PeakCutRounds { get; set; } = 3;
     private static double ToneHz => (double)Rate / FftSize;
     private static double SymbolSeconds => (double)SymbolLength / Rate;
 
@@ -523,9 +546,10 @@ public static class HybridPicture
         var order = Enumerable.Range(0, chunks.Count).Where(i => q[i] > 0).OrderByDescending(i => q[i]).ThenBy(i => i).ToList();
         var kept = new List<int>();
         int used = 0;
+        int room = (int)(dims * Math.Clamp(mode.Fill, 0.05, 1));
         foreach (int i in order)
         {
-            if (used + chunks[i].Count > dims) break;
+            if (used + chunks[i].Count > room) break;
             kept.Add(i);
             used += chunks[i].Count;
         }
@@ -690,9 +714,19 @@ public static class HybridPicture
         int total = SyncSymbols + DataSymbols(mode);
         var sound = new float[total * SymbolLength];
         var cellsOf = new Complex[FftSize];
+        double cut = 0, cutDb = PeakCutDb > 0 ? PeakCutDb : mode.PeakCut;   // the bench's setting, if set, over the speed's own
+        if (clip && cutDb > 0)
+        {
+            // The data symbols' average sound level, from their tones: a real symbol's mean square is 2 x sum|c|^2 / N^2.
+            double power = 0;
+            for (int s = 0; s < DataSymbols(mode); s++) foreach (int k in Carriers) power += values[s, k].Real * values[s, k].Real + values[s, k].Imaginary * values[s, k].Imaginary;
+            power /= Math.Max(1, DataSymbols(mode));
+            cut = Math.Sqrt(2 * power) / FftSize * Math.Pow(10, cutDb / 20);
+        }
         for (int s = 0; s < total; s++)
         {
             foreach (int k in Carriers) cellsOf[k] = s < SyncSymbols ? SyncValues[k] : values[s - SyncSymbols, k];
+            if (cut > 0 && s >= SyncSymbols) CutPeaks(cellsOf, s - SyncSymbols, cut);
             WriteSymbol(sound, s * SymbolLength, cellsOf);
         }
         double rms = Math.Sqrt(sound.Average(v => (double)v * v));
@@ -745,6 +779,35 @@ public static class HybridPicture
         var planes = new double[3][];
         for (int p = 0; p < 3; p++) planes[p] = Inverse(keep[p], dc[p], sizes[p].W, sizes[p].H, mode);
         return FromPlanes(planes, mode.Width, mode.Height);
+    }
+
+    /// <summary>Clip and filter (PeakCutDb): the symbol's sound clipped at +-limit, its tones measured again (the FFT of
+    /// the sound gives each tone back at its own bin), off-band ones dropped, pilots put back; a few rounds.</summary>
+    private static void CutPeaks(Complex[] cells, int s, double limit)
+    {
+        var re = new double[FftSize];
+        var im = new double[FftSize];
+        for (int round = 0; round < PeakCutRounds; round++)
+        {
+            Array.Clear(re); Array.Clear(im);
+            foreach (int k in Carriers)
+            {
+                re[k] = cells[k].Real; im[k] = -cells[k].Imaginary;
+                re[FftSize - k] = cells[k].Real; im[FftSize - k] = cells[k].Imaginary;
+            }
+            RFpix.Dsp.Fft.Transform(re, im);
+            bool any = false;
+            for (int n = 0; n < FftSize; n++)
+            {
+                double v = re[n] / FftSize;
+                if (Math.Abs(v) > limit) { v = Math.Sign(v) * limit; any = true; }
+                re[n] = v; im[n] = 0;
+            }
+            if (!any) return;
+            RFpix.Dsp.Fft.Transform(re, im);
+            foreach (int k in Carriers)
+                cells[k] = IsPilot(k, s) ? Pilot(k, s) : new Complex(re[k], im[k]);
+        }
     }
 
     private static void WriteSymbol(float[] sound, int at, Complex[] cells, bool quarterTurn = false)

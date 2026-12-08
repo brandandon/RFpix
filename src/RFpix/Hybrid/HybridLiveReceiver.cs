@@ -2,7 +2,7 @@
 // HamDRM, RFpix FM and analog receivers.
 //
 // It does what HybridPicture.Receive does for a whole recording, as the sound arrives:
-//   - the sound goes into a store of the last 100 seconds or so (longer than the longest speed);
+//   - the sound goes into a store of the last 20 seconds or so more than the longest speed (DD60W, 2:00);
 //   - every 2 seconds, while nothing is arriving, a quick look over the last 8 seconds for the hybrid's
 //     symbols (the guard at the start of each symbol repeats its end: the match comes round every symbol);
 //     when it's there, HybridPicture.Find says which speed it is and where it started;
@@ -28,7 +28,8 @@ public sealed class HybridLiveReceiver
     private const int Margin = Rate / 2;                       // sound kept either side of a transmission
 
     private readonly object _lock = new();
-    private float[] _sound = new float[100 * Rate];
+    // The longest speed plus 20 s (the look back and the margins). Was a fixed 100 s, shorter than DD60W (0.9.0).
+    private float[] _sound = new float[HybridMode.Speeds.Max(HybridPicture.Length) + 20 * Rate];
     private long _soundStart;                                 // the sample number of _sound[0]
     private int _soundCount;
     private long End => _soundStart + _soundCount;

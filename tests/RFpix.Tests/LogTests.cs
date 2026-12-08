@@ -178,6 +178,10 @@ public sealed class LogTests : IDisposable
             LogSummary.Radio(new RadioSettings { Choice = "ic9700", Port = "COM5", BaudRate = 19200, Ptt = PttMethod.Rts, CivAddress = "A2", DataModeForTransmit = true }, null, null));
         Assert.Equal("Radio: Icom IC-7300 (Hamlib model 3073), port /dev/ttyUSB0, 115200 baud, PTT by CAT command",
             LogSummary.Radio(new RadioSettings { Choice = "other", OtherModel = 3073, Port = "/dev/ttyUSB0", BaudRate = 115200 }, null, "Icom IC-7300"));
+        Assert.EndsWith(", PTT by CAT command, handshake None, 7 data bits, 2 stop bits",
+            LogSummary.Radio(new RadioSettings { Choice = "other", OtherModel = 3073, Port = "COM3", BaudRate = 4800, Handshake = "None", DataBits = "7", StopBits = "2" }, null, "Icom IC-7300"));
+        Assert.DoesNotContain("data bits",   // the FT-991A is picked by name: Hamlib's framing, whatever was saved
+            LogSummary.Radio(new RadioSettings { Choice = "ft991a", Port = "COM4", BaudRate = 38400, DataBits = "7" }, null, null));
         Assert.Equal("Radio: Shared through flrig, at localhost:12345, PTT by CAT command",
             LogSummary.Radio(new RadioSettings { Choice = "flrig", Port = "localhost:12345" }, null, null));
         Assert.Equal("Radio: PTT port only (no radio control), port COM5, PTT by RTS",

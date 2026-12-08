@@ -25,6 +25,8 @@
 // RF-Hybrid (built in RFpix-Fast, Nov 2026; public from RFpix 0.8.0): tests 18 to 20 send RF-Hybrid (Hybrid/) at its three speeds, each with its own picture
 // drawn at the speed's size (a PNG: the hybrid sends pixels, not a file). They're in TestTransmissions.Hybrid,
 // not All (the HamDRM and FM tests' list), and the receiver scores what arrives against its own copy.
+//
+// RFpix 0.9.0 (Dec 2026): tests 22 and 23 send the weak-path speeds DD20W and DD60W (21 is FM 6).
 
 using System.Reflection;
 using RFpix.FmSignal;
@@ -162,12 +164,14 @@ public static class TestTransmissions
         new TestTransmission(21, FmSettings, "RF-FM+ FM 6: the fastest, very clean signal only (Quality near 30 dB)", RepairPercent: 20, FmSpeed: 6),
     };
 
-    /// <summary>The RF-Hybrid tests: one for each speed.</summary>
+    /// <summary>The RF-Hybrid tests: one for each speed (18-20, then 22-23 for the weak-path speeds).</summary>
     public static IReadOnlyList<TestTransmission> Hybrid { get; } = new[]
     {
         new TestTransmission(18, FmSettings, "RF-Hybrid DD20 (320 × 240): the quickest, for a weak band", HybridSpeed: 1),
         new TestTransmission(19, FmSettings, "RF-Hybrid DD60 (640 × 496): the everyday speed", HybridSpeed: 2),
         new TestTransmission(20, FmSettings, "RF-Hybrid DD90 (800 × 616): sharper, for a fair band", HybridSpeed: 3),
+        new TestTransmission(22, FmSettings, "RF-Hybrid DD20W (320 × 240, 40 s): weak-path, for the weakest band", HybridSpeed: 4),
+        new TestTransmission(23, FmSettings, "RF-Hybrid DD60W (640 × 496, 2:00): weak-path, for a weak band", HybridSpeed: 5),
     };
 
     /// <summary>Every test, for the Beta Testing page: All and the RF-Hybrid ones, in number order.</summary>

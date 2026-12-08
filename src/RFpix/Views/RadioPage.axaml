@@ -52,6 +52,25 @@
               <ComboBoxItem Content="Hardware (RTS/CTS)" Tag="Hardware" />
             </ComboBox>
           </StackPanel>
+          <!-- Only for "Other radio" too (0.9.0): as WSJT-X offers beside its handshake -->
+          <StackPanel x:Name="DataBitsPanel" Spacing="6">
+            <TextBlock Text="Data bits" />
+            <ComboBox x:Name="DataBitsBox" Width="150"
+                      ToolTip.Tip="The radio's usual: Hamlib's setting for this radio. Change it only if the radio, or a box between it and the computer, is set to something else.">
+              <ComboBoxItem Content="The radio's usual" Tag="Default" />
+              <ComboBoxItem Content="7" Tag="7" />
+              <ComboBoxItem Content="8" Tag="8" />
+            </ComboBox>
+          </StackPanel>
+          <StackPanel x:Name="StopBitsPanel" Spacing="6">
+            <TextBlock Text="Stop bits" />
+            <ComboBox x:Name="StopBitsBox" Width="150"
+                      ToolTip.Tip="The radio's usual: Hamlib's setting for this radio. Change it only if the radio, or a box between it and the computer, is set to something else.">
+              <ComboBoxItem Content="The radio's usual" Tag="Default" />
+              <ComboBoxItem Content="1" Tag="1" />
+              <ComboBoxItem Content="2" Tag="2" />
+            </ComboBox>
+          </StackPanel>
         </StackPanel>
       </StackPanel>
 
