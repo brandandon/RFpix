@@ -14,6 +14,9 @@
     <WrapPanel Grid.Row="0">
       <TextBlock Text="Name" VerticalAlignment="Center" Margin="0,0,8,6" FontWeight="SemiBold" />
       <TextBox x:Name="NameBox" Width="240" MaxLength="40" Margin="0,0,12,6" />
+      <TextBlock Text="Short label" VerticalAlignment="Center" Margin="0,0,8,6" />
+      <TextBox x:Name="LabelBox" Width="100" MaxLength="8" Margin="0,0,12,6" Watermark="e.g. CQ"
+               ToolTip.Tip="Up to 8 characters, shown on its button on the Send tab when it's one of your five favourites (the first five in the Template window)." />
       <Button x:Name="SaveButton" Content="Save" Classes="accent" MinWidth="80" Click="OnSaveClick" Margin="0,0,8,6" />
       <Button x:Name="SaveAsButton" Content="Save as new" Click="OnSaveAsClick" Margin="0,0,8,6"
               ToolTip.Tip="Saves a copy under the name in the box, keeping the one you opened." />

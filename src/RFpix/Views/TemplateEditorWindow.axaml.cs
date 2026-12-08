@@ -56,6 +56,13 @@ public partial class TemplateEditorWindow : Window
         _fields = fields with { Preview = true };   // a received-picture box shows even with none chosen
         NameBox.Text = _template.Name;
         NameBox.TextChanged += (_, _) => _dirty = true;
+        LabelBox.Text = _template.ShortLabel;
+        LabelBox.TextChanged += (_, _) =>
+        {
+            string label = (LabelBox.Text ?? "").Trim();
+            _template.ShortLabel = label.Length == 0 ? null : label;
+            _dirty = true;
+        };
         DeleteButton.IsEnabled = _template.Path is not null;
         AnalogSizeButton.IsChecked = true;
         AnalogSizeButton.IsCheckedChanged += (_, _) => { _background = null; Redraw(); };
@@ -351,6 +358,17 @@ public partial class TemplateEditorWindow : Window
                     panel.Add(SliderRow("Outline thickness", item.Outline, 0.02, 0.25, v => item.Outline = v, v => $"{v * 100:0}%"));
                 }
                 panel.Add(Check("Make it smaller if it's too long to fit", item.ShrinkToFit, v => item.ShrinkToFit = v));
+                // 0.9.0: its words can be changed on the Send tab before sending (remembered there; this stays as it is).
+                var onSendTab = Check("Change on the Send tab", item.OnSendTab, v => { item.OnSendTab = v; BuildProperties(); });
+                ToolTip.SetTip(onSendTab, "Shows this text in a box on the Send tab, to change it before sending. What you type there is remembered; the template keeps this text.");
+                panel.Add(onSendTab);
+                if (item.OnSendTab)
+                {
+                    panel.Add(Label("Its box's name on the Send tab"));
+                    var boxName = new TextBox { Text = item.SendTabName, MaxLength = 16, Watermark = "e.g. Message" };
+                    boxName.TextChanged += (_, _) => { item.SendTabName = string.IsNullOrWhiteSpace(boxName.Text) ? null : boxName.Text.Trim(); Changed(); };
+                    panel.Add(boxName);
+                }
                 break;
 
             case OverlayKind.Box:
@@ -479,10 +497,18 @@ public partial class TemplateEditorWindow : Window
     private void Save(bool asNew)
     {
         var toSave = asNew ? _template.Copy((NameBox.Text ?? "").Trim()) : _template;
+        string before = _template.Name;
+        bool saved = _template.Path is not null;
         toSave.Name = (NameBox.Text ?? "").Trim();
         try
         {
             TemplateStore.Save(toSave);
+            if (!asNew && saved && before != toSave.Name)
+            {
+                // Renamed: it keeps its place in your order, its hiding and its Send tab texts (0.9.0).
+                TemplateArrangement.Renamed(Settings.AppSettings.Current, before, toSave.Name);
+                Settings.AppSettings.Current.Save();
+            }
             if (asNew) Status($"Saved a copy as \"{toSave.Name}\". (You're still changing \"{_template.Name}\".)");
             else
             {

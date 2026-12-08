@@ -59,6 +59,11 @@ public sealed class OverlayItem
     public bool Shadow { get; set; }
     /// <summary>Make the letters smaller if the text is too long for its rectangle.</summary>
     public bool ShrinkToFit { get; set; } = true;
+    /// <summary>Text: shown as a box on the Send tab, so its words can be changed before sending (0.9.0). What's
+    /// typed there is remembered (TemplateArrangement.Texts); the template keeps its own text.</summary>
+    public bool OnSendTab { get; set; }
+    /// <summary>Text on the Send tab: the name beside its box ("Message"; empty: "Text").</summary>
+    public string? SendTabName { get; set; }
 
     // ---- box and border ----
     public string Fill { get; set; } = "#000000";
@@ -109,6 +114,10 @@ public sealed class OverlayTemplate
     /// <summary>Back to front: later items are drawn over earlier ones.</summary>
     public List<OverlayItem> Items { get; set; } = new();
 
+    /// <summary>The short label (up to <see cref="TemplateArrangement.LabelLength"/> characters) on its favourite button
+    /// on the Send tab (0.9.0). Null: the start of its name.</summary>
+    public string? ShortLabel { get; set; }
+
     /// <summary>Comes with RFpix (can't be changed or deleted; "Save as" makes your own copy).</summary>
     [JsonIgnore] public bool BuiltIn { get; init; }
 
@@ -128,6 +137,7 @@ public sealed class OverlayTemplate
     {
         Name = name ?? Name,
         FormatVersion = FormatVersion,
+        ShortLabel = ShortLabel,
         Items = Items.Select(i => i.Copy()).ToList(),
     };
 

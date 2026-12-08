@@ -155,6 +155,16 @@ public sealed class AppSettings
 
     /// <summary>The overlay template in use on the Send tab (null: none), and its fill-in boxes.</summary>
     public string? TemplateName { get; set; }
+
+    /// <summary>The templates' order in the Template window, by name (0.9.0; the first five shown are the Send tab's
+    /// favourites). Templates not in it follow in RFpix's order. See Templates/TemplateArrangement.</summary>
+    public List<string> TemplateOrder { get; set; } = new();
+    /// <summary>Templates hidden from the Template window and the favourites (0.9.0), by name.</summary>
+    public List<string> HiddenTemplates { get; set; } = new();
+    /// <summary>Your short labels for RFpix's built-in templates (which can't be changed), by name (0.9.0).</summary>
+    public Dictionary<string, string> TemplateLabels { get; set; } = new();
+    /// <summary>What's typed in a template's text boxes on the Send tab, by template name and item number (0.9.0).</summary>
+    public Dictionary<string, string> TemplateTexts { get; set; } = new();
     public string TemplateTo { get; set; } = "";
     public string TemplateToName { get; set; } = "";
     public string TemplateRst { get; set; } = "595";

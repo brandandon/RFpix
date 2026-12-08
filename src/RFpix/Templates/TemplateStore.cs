@@ -17,7 +17,7 @@ public static class TemplateStore
     {
         new OverlayTemplate
         {
-            Name = "Callsign bar", BuiltIn = true,
+            Name = "Callsign bar", BuiltIn = true, ShortLabel = "Bar",
             Items =
             {
                 new() { Kind = OverlayKind.Box, X = 0, Y = 0.86, Width = 1, Height = 0.14, Fill = "#000000", Opacity = 0.55 },
@@ -28,7 +28,7 @@ public static class TemplateStore
         },
         new OverlayTemplate
         {
-            Name = "CQ SSTV net", BuiltIn = true,
+            Name = "CQ SSTV net", BuiltIn = true, ShortLabel = "CQ",
             Items =
             {
                 new() { Kind = OverlayKind.Text, X = 0.02, Y = 0.02, Width = 0.96, Height = 0.16, Text = "CQ SSTV NET", Size = 0.13,
@@ -39,7 +39,7 @@ public static class TemplateStore
         },
         new OverlayTemplate
         {
-            Name = "Reply", BuiltIn = true,
+            Name = "Reply", BuiltIn = true, ShortLabel = "Reply",
             Items =
             {
                 new() { Kind = OverlayKind.Text, X = 0.03, Y = 0.8, Width = 0.94, Height = 0.18, Text = "%to de %me", Size = 0.13,
@@ -51,7 +51,7 @@ public static class TemplateStore
         },
         new OverlayTemplate
         {
-            Name = "Reply with their picture", BuiltIn = true,
+            Name = "Reply with their picture", BuiltIn = true, ShortLabel = "Pic",
             Items =
             {
                 new() { Kind = OverlayKind.Received, X = 0.6, Y = 0.04, Width = 0.37, Height = 0.37, Opacity = 1,
@@ -67,7 +67,7 @@ public static class TemplateStore
         {
             // A CQ that says where you'll listen (Dan, Dec 6, 2026: "CQ on 14.230, listening on 14.236"): the
             // frequency comes from the Send tab's Listening on box (%qsy).
-            Name = "Split", BuiltIn = true,
+            Name = "Split", BuiltIn = true, ShortLabel = "Split",
             Items =
             {
                 new() { Kind = OverlayKind.Text, X = 0.02, Y = 0.02, Width = 0.96, Height = 0.16, Text = "CQ de %me", Size = 0.13,
@@ -79,7 +79,7 @@ public static class TemplateStore
         },
         new OverlayTemplate
         {
-            Name = "Framed", BuiltIn = true,
+            Name = "Framed", BuiltIn = true, ShortLabel = "Frame",
             Items =
             {
                 new() { Kind = OverlayKind.Border, X = 0, Y = 0, Width = 1, Height = 1, Fill = "#FFFFFF", Opacity = 1, Thickness = 0.018 },
@@ -91,7 +91,7 @@ public static class TemplateStore
         },
         new OverlayTemplate
         {
-            Name = "Date stamp", BuiltIn = true,
+            Name = "Date stamp", BuiltIn = true, ShortLabel = "Date",
             Items =
             {
                 new() { Kind = OverlayKind.Box, X = 0, Y = 0.94, Width = 0.36, Height = 0.06, Fill = "#000000", Opacity = 1 },
@@ -101,7 +101,8 @@ public static class TemplateStore
         },
     };
 
-    /// <summary>RFpix's templates, then yours (sorted by name). A damaged file is skipped.</summary>
+    /// <summary>RFpix's templates, then yours (sorted by name): the order before you arrange them
+    /// (TemplateArrangement). A damaged file is skipped.</summary>
     public static List<OverlayTemplate> All(string? folder = null)
     {
         var list = BuiltIn.ToList();
