@@ -48,6 +48,8 @@
 
       <!-- Send -->
       <StackPanel Spacing="10">
+        <CheckBox x:Name="CwBox" Content="Send my callsign in CW after the test" IsCheckedChanged="OnCwChanged"
+                  ToolTip.Tip="Half a second after each test ends, your callsign in Morse code (750 Hz, 15 words per minute), as the CW button sends it. For every test, whatever its mode; separate from the Send tab's boxes of the same name." />
         <StackPanel Orientation="Horizontal" Spacing="8">
           <Button x:Name="SendButton" Content="Send" Click="OnSendClick" MinWidth="120" />
           <Button x:Name="SaveButton" Content="Save as sound file…" Click="OnSaveClick"
