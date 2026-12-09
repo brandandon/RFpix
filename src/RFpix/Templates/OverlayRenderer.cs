@@ -24,7 +24,8 @@ public static class OverlayRenderer
         Marshal.Copy(picture.Bgra, 0, bitmap.GetPixels(), picture.Bgra.Length);   // opaque, so premultiplied is the same
         using (var canvas = new SKCanvas(bitmap))
         {
-            foreach (var item in template.Items) DrawItem(canvas, item, w, h, fields);
+            foreach (var item in template.Items)
+                if (!item.Hidden) DrawItem(canvas, item, w, h, fields);
             canvas.Flush();
         }
         var bgra = new byte[picture.Bgra.Length];

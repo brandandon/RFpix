@@ -69,6 +69,13 @@
           <TextBox x:Name="QsyBox" Width="90" MaxLength="12" Watermark="14.236"
                    ToolTip.Tip="The frequency you'll listen on after your CQ (the template's %qsy), for working split." />
         </StackPanel>
+        <!-- 0.9.0: for %freq and %band (a QSL card): filled in from the radio when it can be read; needed to send -->
+        <StackPanel x:Name="FreqField" Orientation="Horizontal" Spacing="6" Margin="0,0,16,6" IsVisible="False">
+          <TextBlock Text="Frequency (MHz)" VerticalAlignment="Center" />
+          <TextBox x:Name="FreqBox" Width="90" MaxLength="14" Watermark="14.230"
+                   ToolTip.Tip="The frequency for the card's %freq and %band, in MHz. Filled in from the radio when RFpix is connected to it; otherwise type it: the card isn't sent without one." />
+          <TextBlock x:Name="FreqBandText" VerticalAlignment="Center" Opacity="0.75" />
+        </StackPanel>
         <!-- For a template with a received-picture box: which picture (the newest to start with) -->
         <StackPanel x:Name="ReceivedField" Orientation="Horizontal" Spacing="6" Margin="0,0,16,6">
           <TextBlock Text="Received picture" VerticalAlignment="Center" />
@@ -200,6 +207,10 @@
                                 PointerMoved="OnPreviewDragged" PointerReleased="OnPreviewReleased">
                     <Image x:Name="SentZoomImage" Stretch="None" RenderOptions.BitmapInterpolationMode="None" />
                   </ScrollViewer>
+                  <!-- 0.9.0: a template's items moved, resized or hidden here, for this picture only (SendPage.Adjust.cs) -->
+                  <Canvas x:Name="SentAdjustCanvas" Background="Transparent" IsVisible="False" Cursor="Hand"
+                          PointerPressed="OnAdjustPressed" PointerMoved="OnAdjustMoved" PointerReleased="OnAdjustReleased"
+                          ToolTip.Tip="Click an item of the template to choose it: drag it to move it, drag a corner to resize it, right-click to hide it. For this picture only: the template itself doesn't change." />
                   <TextBlock x:Name="NoPictureText" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
                              TextAlignment="Center" Text="Open a picture to send" />
                 </Panel>

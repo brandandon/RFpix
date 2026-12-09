@@ -23,6 +23,8 @@
                 ToolTip.Tip="Make a template of your own, starting from a blank one." />
         <Button Content="Open templates folder" Click="OnOpenFolderClick"
                 ToolTip.Tip="Your templates are files here: copy them to back them up, or to share them with the net." />
+        <Button Content="QSL Card Editor" Click="OnQslClick"
+                ToolTip.Tip="Make and change your QSL cards (up to 4), sent with QSL on the Send tab as the last picture of a QSO, filled in with the contact." />
       </StackPanel>
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12">
         <CheckBox x:Name="ShowHiddenBox" Content="Show hidden"

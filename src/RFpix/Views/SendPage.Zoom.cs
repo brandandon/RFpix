@@ -33,6 +33,7 @@ public partial class SendPage
         bool zoom = ZoomBox.IsChecked == true && _fitted is not null && !_analog;
         OriginalImage.IsVisible = SentImage.IsVisible = !zoom;
         OriginalScroll.IsVisible = SentScroll.IsVisible = ZoomHint.IsVisible = zoom;
+        UpdateAdjustCanvas();   // items can be adjusted on As sent only when it isn't zoomed (0.9.0)
         if (!zoom) return;
         OriginalZoomImage.Width = _fitted!.Picture.Width;
         OriginalZoomImage.Height = _fitted.Picture.Height;

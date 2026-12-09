@@ -39,6 +39,16 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   and tell us how the labels look.
 - **Change a template's words on the Send tab:** in the editor, tick **Change on the Send tab** for a text item and name
   its box; the box then shows below the favourites. What you type is remembered; ↺ puts the template's text back.
+- **Template items resize from any corner:** in the template editor, a received picture or circle (they start at the top
+  right) should now grow from its lower-left corner. Try each corner.
+- **Move, resize or hide a template's boxes on As sent:** with a template on, click a box (or the received picture) on the
+  **As sent** picture, drag it, drag a corner, right-click **Hide for this picture**. Check the template itself is
+  unchanged (open it in the editor), and that opening another picture puts the template's own layout back.
+- **QSL cards:** in the template window click **QSL Card Editor**, make a card with **New card…** (try a background picture,
+  **Zoom** and **Move the background**), and save it. On the Send tab pick **QSL**: the card should replace the picture,
+  filled in, in each mode (check the trimming in Martin 1 and Robot 36: nothing inside the dashed line should be cut).
+  With the radio connected the Frequency box fills in by itself; without it, Send should ask you to type it. After
+  sending, Log QSO should open, filled in. Please try sending a card to another station and tell us how it looks.
 - **A CW ID after the tests:** on the Beta Testing page, tick **Send my callsign in CW after the test** and your callsign
   follows each test in Morse code, half a second after it (any mode). Please check it's heard after a DRM, an RF-FM+
   and an RF-Hybrid test, and that the receiving station still scores the test.
