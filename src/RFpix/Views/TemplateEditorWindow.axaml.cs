@@ -4,16 +4,21 @@
 //   1. The template is drawn on a picture (yours, or a sample) at an analog or a digital
 //      picture's size, exactly as it would go out (OverlayRenderer), and shown on the left.
 //   2. Clicking the picture chooses the topmost item there; dragging moves it; dragging the
-//      square at its lower right corner resizes it. Positions are kept as shares of the
-//      picture, so the template fits any size.
+//      square at any of its four corners resizes it (0.9.0: all four, so an item against an edge
+//      grows from the side with room). Positions are kept as shares of the picture, so the
+//      template fits any size.
 //   3. The chosen item's settings are made on the right, for its kind: text, box, logo, border,
 //      received picture.
 //      Every change draws the preview again.
 //   4. Save keeps it in Documents\RFpix\Templates. RFpix's own templates can't be changed:
 //      they open as a copy ("Copy of ...") to save under a name of your own.
+//   5. A QSL card (0.9.0) opens in a QSL mode: shown on its own background at 1280 x 992 (QslCards), with a
+//      dashed line marking the safe area, the background's picture, colour and zoom on the right, and
+//      "Move the background" to drag the picture into place. Saved in Templates\QSL cards (up to four).
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -36,7 +41,9 @@ public partial class TemplateEditorWindow : Window
     };
 
     private readonly OverlayTemplate _template;   // the one being edited (a copy for RFpix's own)
-    private readonly DecodedPicture _source;      // the picture it's shown on
+    private DecodedPicture _source;               // the picture it's shown on (a QSL card: its own background)
+    private readonly bool _qsl;                   // a QSL card (0.9.0)
+    private ToggleButton? _moveBackground;        // QSL: dragging moves the background picture instead of the items
     private readonly TemplateFields _fields;
     private DecodedPicture? _background;          // _source at the preview size
     private OverlayItem? _selected;
@@ -52,7 +59,8 @@ public partial class TemplateEditorWindow : Window
         _template = template is null ? new OverlayTemplate { Name = "My template" }
                   : template.BuiltIn ? template.Copy($"Copy of {template.Name}")
                   : template;
-        _source = picture;
+        _qsl = _template.Qsl;
+        _source = _qsl ? QslCards.Background(_template) : picture;
         _fields = fields with { Preview = true };   // a received-picture box shows even with none chosen
         NameBox.Text = _template.Name;
         NameBox.TextChanged += (_, _) => _dirty = true;
@@ -64,7 +72,17 @@ public partial class TemplateEditorWindow : Window
             _dirty = true;
         };
         DeleteButton.IsEnabled = _template.Path is not null;
-        AnalogSizeButton.IsChecked = true;
+        if (_qsl)
+        {
+            Title = "QSL card editor";
+            LabelText.IsVisible = LabelBox.IsVisible = false;   // a card has no favourite button
+            DigitalSizeButton.Content = $"Card ({QslCards.Width} × {QslCards.Height})";
+            AnalogSizeButton.Content = "As a 320 × 256 analog frame";
+            DigitalSizeButton.IsChecked = true;
+            QslPanel.IsVisible = true;
+            BuildQslPanel();
+        }
+        else AnalogSizeButton.IsChecked = true;
         AnalogSizeButton.IsCheckedChanged += (_, _) => { _background = null; Redraw(); };
         ItemsList.SelectionChanged += (_, _) =>
         {
@@ -84,7 +102,8 @@ public partial class TemplateEditorWindow : Window
 
     // ---- the preview ----
 
-    private (int W, int H) PreviewSize => AnalogSizeButton.IsChecked == true ? (320, 256) : (1280, 960);
+    private (int W, int H) PreviewSize => AnalogSizeButton.IsChecked == true ? (320, 256)
+                                        : _qsl ? (QslCards.Width, QslCards.Height) : (1280, 960);
 
     private void Redraw()
     {
@@ -116,9 +135,22 @@ public partial class TemplateEditorWindow : Window
     private void ShowSelection()
     {
         SelectionCanvas.Children.Clear();
-        if (_selected is not { } item || item.Kind == OverlayKind.Border) return;
         var area = PictureArea();
         if (area.Width <= 0) return;
+        if (_qsl)
+        {
+            // The safe area: text inside it shows in every mode (each trims at most about 3% of the card).
+            double m = QslCards.SafeMargin;
+            var safe = new Rectangle
+            {
+                Width = area.Width * (1 - 2 * m), Height = area.Height * (1 - 2 * m),
+                Stroke = Brushes.Orange, StrokeThickness = 1, StrokeDashArray = new Avalonia.Collections.AvaloniaList<double> { 6, 4 },
+            };
+            Canvas.SetLeft(safe, area.X + area.Width * m);
+            Canvas.SetTop(safe, area.Y + area.Height * m);
+            SelectionCanvas.Children.Add(safe);
+        }
+        if (_selected is not { } item || item.Kind == OverlayKind.Border) return;
         double x = area.X + item.X * area.Width, y = area.Y + item.Y * area.Height;
         double w = item.Width * area.Width, h = item.Height * area.Height;
         var outline = new Rectangle
@@ -128,17 +160,21 @@ public partial class TemplateEditorWindow : Window
         };
         Canvas.SetLeft(outline, x);
         Canvas.SetTop(outline, y);
-        var handle = new Rectangle { Width = HandleSize, Height = HandleSize, Fill = Brushes.DeepSkyBlue, Stroke = Brushes.White, StrokeThickness = 1 };
-        Canvas.SetLeft(handle, x + w - HandleSize / 2);
-        Canvas.SetTop(handle, y + h - HandleSize / 2);
         SelectionCanvas.Children.Add(outline);
-        SelectionCanvas.Children.Add(handle);
+        foreach (var (cx, cy) in OverlayGeometry.Corners(x, y, w, h))
+        {
+            var handle = new Rectangle { Width = HandleSize, Height = HandleSize, Fill = Brushes.DeepSkyBlue, Stroke = Brushes.White, StrokeThickness = 1 };
+            Canvas.SetLeft(handle, cx - HandleSize / 2);
+            Canvas.SetTop(handle, cy - HandleSize / 2);
+            SelectionCanvas.Children.Add(handle);
+        }
     }
 
     // ---- choosing, moving and resizing with the mouse ----
 
-    private enum DragKind { None, Move, Resize }
+    private enum DragKind { None, Move, Resize, Pan }
     private DragKind _drag;
+    private OverlayCorner _corner;   // the corner being dragged, when resizing
     private Point _dragFrom;
     private (double X, double Y, double W, double H) _dragStart;
 
@@ -149,15 +185,23 @@ public partial class TemplateEditorWindow : Window
         var p = e.GetPosition(PreviewHost);
         double fx = (p.X - area.X) / area.Width, fy = (p.Y - area.Y) / area.Height;
 
-        // The selected item's corner handle: resize.
-        if (_selected is { Kind: not OverlayKind.Border } s)
+        // QSL card, Move the background on: dragging places the background picture.
+        if (_qsl && _moveBackground?.IsChecked == true)
         {
-            double cx = area.X + (s.X + s.Width) * area.Width, cy = area.Y + (s.Y + s.Height) * area.Height;
-            if (Math.Abs(p.X - cx) <= HandleSize && Math.Abs(p.Y - cy) <= HandleSize)
-            {
-                Begin(DragKind.Resize, p, s, e);
-                return;
-            }
+            _drag = DragKind.Pan;
+            _dragFrom = p;
+            e.Pointer.Capture(PreviewHost);
+            e.Handled = true;
+            return;
+        }
+        // One of the selected item's corner squares: resize from that corner.
+        if (_selected is { Kind: not OverlayKind.Border } s &&
+            OverlayGeometry.CornerAt(p.X, p.Y, area.X + s.X * area.Width, area.Y + s.Y * area.Height,
+                                     s.Width * area.Width, s.Height * area.Height, HandleSize) is { } corner)
+        {
+            _corner = corner;
+            Begin(DragKind.Resize, p, s, e);
+            return;
         }
         // Otherwise the topmost item under the pointer: choose it, and move it.
         var hit = _template.Items.LastOrDefault(i => i.Kind != OverlayKind.Border &&
@@ -177,21 +221,23 @@ public partial class TemplateEditorWindow : Window
 
     private void OnPreviewMoved(object? sender, PointerEventArgs e)
     {
+        if (_drag == DragKind.Pan)
+        {
+            var a = PictureArea();
+            var q = e.GetPosition(PreviewHost);
+            if (a.Width <= 0) return;
+            QslCards.Pan(_template, (q.X - _dragFrom.X) / a.Width, (q.Y - _dragFrom.Y) / a.Height);
+            _dragFrom = q;
+            _dirty = true;
+            RefreshBackground();
+            return;
+        }
         if (_drag == DragKind.None || _selected is not { } item) return;
         var area = PictureArea();
         var p = e.GetPosition(PreviewHost);
         double dx = (p.X - _dragFrom.X) / area.Width, dy = (p.Y - _dragFrom.Y) / area.Height;
-        var (x, y, w, h) = _dragStart;
-        if (_drag == DragKind.Move)
-        {
-            item.X = Math.Clamp(x + dx, 0, Math.Max(0, 1 - w));
-            item.Y = Math.Clamp(y + dy, 0, Math.Max(0, 1 - h));
-        }
-        else
-        {
-            item.Width = Math.Clamp(w + dx, 0.02, 1 - x);
-            item.Height = Math.Clamp(h + dy, 0.02, 1 - y);
-        }
+        if (_drag == DragKind.Move) (item.X, item.Y) = OverlayGeometry.Moved(_dragStart, dx, dy);
+        else (item.X, item.Y, item.Width, item.Height) = OverlayGeometry.Resized(_dragStart, _corner, dx, dy);
         _dirty = true;
         Redraw();
     }
@@ -275,6 +321,7 @@ public partial class TemplateEditorWindow : Window
             return Convert.ToBase64String(bytes);
         }
         catch (IOException ex) { Status($"Couldn't read it: {ex.Message}"); return null; }
+        catch (ArgumentException) { Status($"{System.IO.Path.GetFileName(path)} isn't a picture RFpix can use as a logo."); return null; }   // SkiaSharp throws for a file it can't read
     }
 
     private void Move(int by)
@@ -337,7 +384,7 @@ public partial class TemplateEditorWindow : Window
                 var text = new TextBox { Text = item.Text, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60 };
                 text.TextChanged += (_, _) => { item.Text = text.Text ?? ""; Changed(relist: true); };
                 panel.Add(text);
-                panel.Add(Hint("Codes: %me your callsign, %to their callsign, %name their name, %rst the report, %date, %time, %utc, %qth your grid square, %qsy the frequency you're listening on."));
+                panel.Add(Hint("Codes: %me your callsign, %to their callsign, %name their name, %rst the report, %date, %time, %utc, %qth your grid square, %qsy the frequency you're listening on, %freq the frequency (MHz), %band its band, %mode the mode it goes out in."));
                 panel.Add(Label("Font"));
                 var font = new ComboBox { ItemsSource = Fonts, SelectedItem = Fonts.Contains(item.Font) ? item.Font : null, HorizontalAlignment = HorizontalAlignment.Stretch };
                 font.SelectionChanged += (_, _) => { if (font.SelectedItem is string f) { item.Font = f; Changed(); } };
@@ -489,6 +536,78 @@ public partial class TemplateEditorWindow : Window
         return new StackPanel { Spacing = 4, Children = { Label(label), line, swatches } };
     }
 
+    // ---- a QSL card's background (0.9.0) ----
+
+    /// <summary>The background as now set, drawn again (after its picture, colour, zoom or place changes).</summary>
+    private void RefreshBackground()
+    {
+        _source = QslCards.Background(_template);
+        _background = null;
+        Redraw();
+    }
+
+    private void UseBackground() => _source = QslCards.Background(_template);
+
+    private void BuildQslPanel()
+    {
+        var panel = QslPanel.Children;
+        panel.Clear();
+        panel.Add(new TextBlock { Text = "Card background", FontWeight = FontWeight.SemiBold });
+        var choose = new Button { Content = _template.BackgroundData is null ? "Background picture…" : "Another picture…" };
+        choose.Click += async (_, _) =>
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Choose the QSL card's background picture",
+                AllowMultiple = false,
+                FileTypeFilter = new[] { new FilePickerFileType("Pictures") { Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif", "*.webp" } } },
+            });
+            if (files.Count == 0 || files[0].TryGetLocalPath() is not { } path) return;
+            try
+            {
+                var bytes = await File.ReadAllBytesAsync(path);
+                var data = await Task.Run(() => QslCards.ImportBackground(bytes));
+                if (data is null) { Status($"{System.IO.Path.GetFileName(path)} isn't a picture RFpix can use."); return; }
+                _template.BackgroundData = data;
+                (_template.BackgroundZoom, _template.BackgroundX, _template.BackgroundY) = (1, 0.5, 0.5);
+                _dirty = true;
+                BuildQslPanel();
+                RefreshBackground();
+                Status("Drag the picture into place with Move the background, and zoom in if you like. Keep text inside the dashed line.");
+            }
+            catch (IOException ex) { Status($"Couldn't read it: {ex.Message}"); }
+        };
+        var row = new WrapPanel();
+        choose.Margin = new Thickness(0, 0, 8, 4);
+        row.Children.Add(choose);
+        if (_template.BackgroundData is not null)
+        {
+            var plain = new Button { Content = "Plain colour", Margin = new Thickness(0, 0, 8, 4) };
+            ToolTip.SetTip(plain, "Take the picture away and use a plain colour.");
+            plain.Click += (_, _) =>
+            {
+                _template.BackgroundData = null;
+                _dirty = true;
+                if (_moveBackground is not null) _moveBackground.IsChecked = false;
+                BuildQslPanel();
+                RefreshBackground();
+            };
+            row.Children.Add(plain);
+            _moveBackground = new ToggleButton { Content = "Move the background", Margin = new Thickness(0, 0, 8, 4) };
+            ToolTip.SetTip(_moveBackground, "While this is on, dragging the card moves its background picture instead of the items.");
+            row.Children.Add(_moveBackground);
+        }
+        else _moveBackground = null;
+        panel.Add(row);
+        if (_template.BackgroundData is not null)
+            panel.Add(SliderRow("Zoom", _template.BackgroundZoom, 1, QslCards.MaxZoom,
+                                v => { _template.BackgroundZoom = v; UseBackground(); _background = null; }, v => $"{v:0.0}×"));
+        else
+            panel.Add(ColorRow("Colour", _template.BackgroundColor, v => { _template.BackgroundColor = v; UseBackground(); _background = null; }));
+        panel.Add(Hint($"The card is {QslCards.Width} × {QslCards.Height}. Each mode trims at most about 3% of it, so keep text inside the " +
+                       "dashed line. Codes for the contact: %to %name %rst %date %utc %freq %band %mode (and %me, %qth)."));
+    }
+
     // ---- saving ----
 
     private void OnSaveClick(object? sender, RoutedEventArgs e) => Save(asNew: false);
@@ -502,8 +621,16 @@ public partial class TemplateEditorWindow : Window
         toSave.Name = (NameBox.Text ?? "").Trim();
         try
         {
-            TemplateStore.Save(toSave);
-            if (!asNew && saved && before != toSave.Name)
+            if (_qsl)
+            {
+                QslCards.Save(toSave);
+                var settings = Settings.AppSettings.Current;
+                if (!asNew && saved && before != toSave.Name && settings.QslCard == before) settings.QslCard = toSave.Name;
+                settings.QslCard ??= toSave.Name;   // the first card saved is the one the Send tab's QSL sends
+                settings.Save();
+            }
+            else TemplateStore.Save(toSave);
+            if (!_qsl && !asNew && saved && before != toSave.Name)
             {
                 // Renamed: it keeps its place in your order, its hiding and its Send tab texts (0.9.0).
                 TemplateArrangement.Renamed(Settings.AppSettings.Current, before, toSave.Name);
@@ -531,7 +658,8 @@ public partial class TemplateEditorWindow : Window
         if (!_deleteArmed) { _deleteArmed = true; DeleteButton.Content = "Click again to delete"; return; }
         try
         {
-            TemplateStore.Delete(_template);
+            if (_qsl) QslCards.Delete(_template);
+            else TemplateStore.Delete(_template);
             _dirty = false;
             Close();
         }

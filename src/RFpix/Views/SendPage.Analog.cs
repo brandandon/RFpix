@@ -107,18 +107,19 @@ public partial class SendPage
         if (_hybrid) { ShowHybrid(); return; }
         _fitting?.Cancel();
         ++_fitNumber;   // a HamDRM fit still running is no longer wanted
-        if (_original is not { } original)
+        if (Source is not { } original)   // the picture opened, or a QSL card (0.9.0)
         {
             SendButton.IsEnabled = _sending is not null;
             return;
         }
         var mode = AnalogMode;
-        _analogPicture = SstvEncoder.Fit(original, mode, whole: WholeButton.IsChecked == true);
+        _analogPicture = SstvEncoder.Fit(original, mode, whole: FitWhole);
         if (Decorator() is { } decorate) _analogPicture = decorate(_analogPicture);
         var old = SentImage.Source as IDisposable;
         SentImage.Source = SentZoomImage.Source = Bitmaps.From(_analogPicture);
         old?.Dispose();
         NoPictureText.IsVisible = false;
+        SentShown(_analogPicture.Width, _analogPicture.Height);
         SentLabel.Text = $"As sent: {mode.Width} × {mode.Height}  ·  {mode.Name}";
         ApplyZoom();
 

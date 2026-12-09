@@ -32,6 +32,7 @@ public partial class TxRxPage : UserControl, IDisposable
         ReceiveTab.BsrHeard += OnBsrHeard;
         ReceiveTab.FmRequestHeard += OnFmRequestHeard;
         ReceiveTab.LevelCheckHeard += result => SendTab.ShowOwnLevelCheck(result);   // a level check this station heard back
+        SendTab.QslSent += mhz => _ = LogQsoAsync(mhz is double m ? m * 1e6 : null);   // after a QSL card: offer Log QSO (0.9.0)
         _noteTimer.Tick += (_, _) => { _noteTimer.Stop(); NoteBar.IsVisible = false; };
         // Popped out when RFpix last closed: pop out again once the main window is up.
         Loaded += (_, _) => { if (AppSettings.Current.ReceivePoppedOut && _receiveWindow is null) PopOut(); };
@@ -39,12 +40,15 @@ public partial class TxRxPage : UserControl, IDisposable
 
     // ---- Log QSO ----
 
-    private async void OnLogQsoClick(object? sender, RoutedEventArgs e)
+    private void OnLogQsoClick(object? sender, RoutedEventArgs e) => _ = LogQsoAsync(null);
+
+    /// <param name="knownHz">The frequency already known (a QSL card's), else it's read from the radio if connected.</param>
+    private async Task LogQsoAsync(double? knownHz)
     {
         var s = AppSettings.Current;
         // The frequency, if a radio is connected (read in the background: it asks the radio).
-        double? hz = null;
-        if (RFpix.Radio.RadioService.Current is { } radio)
+        double? hz = knownHz;
+        if (hz is null && RFpix.Radio.RadioService.Current is { } radio)
         {
             try { hz = await Task.Run(() => radio.ReadFrequency()); }
             catch (Exception) { /* not answering: the box is left for typing */ }

@@ -1,6 +1,6 @@
 <!--
   TemplateEditorWindow.axaml - making and changing overlay templates. Left: the template on
-  a picture (click an item to choose it, drag it to move it, drag its corner handle to
+  a picture (click an item to choose it, drag it to move it, drag any corner square to
   resize it), shown at an analog or a digital picture's size. Right: the items, back to
   front, and the chosen item's settings (made in the code, for the kind of item).
 -->
@@ -14,7 +14,7 @@
     <WrapPanel Grid.Row="0">
       <TextBlock Text="Name" VerticalAlignment="Center" Margin="0,0,8,6" FontWeight="SemiBold" />
       <TextBox x:Name="NameBox" Width="240" MaxLength="40" Margin="0,0,12,6" />
-      <TextBlock Text="Short label" VerticalAlignment="Center" Margin="0,0,8,6" />
+      <TextBlock x:Name="LabelText" Text="Short label" VerticalAlignment="Center" Margin="0,0,8,6" />
       <TextBox x:Name="LabelBox" Width="100" MaxLength="8" Margin="0,0,12,6" Watermark="e.g. CQ"
                ToolTip.Tip="Up to 8 characters, shown on its button on the Send tab when it's one of your five favourites (the first five in the Template window)." />
       <Button x:Name="SaveButton" Content="Save" Classes="accent" MinWidth="80" Click="OnSaveClick" Margin="0,0,8,6" />
@@ -37,9 +37,11 @@
       </Border>
 
       <!-- The items, and the chosen one's settings -->
-      <Grid Grid.Column="1" RowDefinitions="Auto,Auto,140,Auto,*" RowSpacing="8">
-        <TextBlock Grid.Row="0" Text="Items (later ones are drawn on top)" FontWeight="SemiBold" />
-        <WrapPanel Grid.Row="1">
+      <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,140,Auto,*" RowSpacing="8">
+        <!-- QSL cards (0.9.0): the card's background picture or colour, its zoom, and dragging it into place -->
+        <StackPanel Grid.Row="0" x:Name="QslPanel" Spacing="6" IsVisible="False" />
+        <TextBlock Grid.Row="1" Text="Items (later ones are drawn on top)" FontWeight="SemiBold" />
+        <WrapPanel Grid.Row="2">
           <Button Content="+ Text" Click="OnAddTextClick" Margin="0,0,6,6" />
           <Button Content="+ Box" Click="OnAddBoxClick" Margin="0,0,6,6" />
           <Button Content="+ Circle" Click="OnAddCircleClick" Margin="0,0,6,6"
@@ -49,14 +51,14 @@
           <Button Content="+ Received picture" Click="OnAddReceivedClick" Margin="0,0,6,6"
                   ToolTip.Tip="A box showing a picture you received (chosen on the Send tab), to send it back with your report." />
         </WrapPanel>
-        <ListBox Grid.Row="2" x:Name="ItemsList" />
-        <WrapPanel Grid.Row="3">
+        <ListBox Grid.Row="3" x:Name="ItemsList" />
+        <WrapPanel Grid.Row="4">
           <Button Content="Up" Click="OnUpClick" Margin="0,0,6,6" ToolTip.Tip="Draw it later (on top of more)." />
           <Button Content="Down" Click="OnDownClick" Margin="0,0,6,6" ToolTip.Tip="Draw it earlier (under more)." />
           <Button Content="Copy" Click="OnCopyItemClick" Margin="0,0,6,6" />
           <Button Content="Remove" Click="OnRemoveItemClick" Margin="0,0,6,6" />
         </WrapPanel>
-        <ScrollViewer Grid.Row="4">
+        <ScrollViewer Grid.Row="5">
           <StackPanel x:Name="PropertiesPanel" Spacing="8" Margin="0,0,12,0" />
         </ScrollViewer>
       </Grid>
@@ -64,7 +66,7 @@
 
     <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
       <TextBlock Grid.Column="0" x:Name="StatusText" TextWrapping="Wrap" VerticalAlignment="Center"
-                 Text="Click an item to choose it, drag it to move it, drag the corner square to resize it. Codes in text: %me %to %name %rst %date %time %utc %qth." />
+                 Text="Click an item to choose it, drag it to move it, drag a corner square to resize it. Codes in text: %me %to %name %rst %date %time %utc %qth %qsy %freq %band %mode." />
       <Button Grid.Column="1" Content="Close" MinWidth="90" Click="OnCloseClick" IsCancel="True" />
     </Grid>
   </Grid>

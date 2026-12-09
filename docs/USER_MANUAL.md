@@ -740,7 +740,7 @@ A template draws text, boxes, circles, a logo or a border on your picture as it 
 
 #### Choosing a template
 
-**The quickest way:** beside the **Template…** button are **None** and your **five favourites** (new in 0.9.0), shown by their short labels (hover over one for its full name). Click one to use it. Your favourites are the first five templates in the template window (see *Your own order* below).
+**The quickest way:** beside the **Template…** button are **None** and your **five favourites** (new in 0.9.0), shown by their short labels (hover over one for its full name). Click one to use it. Once you've made a QSL card, **QSL** comes last (see *QSL cards* below). Your favourites are the first five templates in the template window (see *Your own order* below).
 
 To use any template:
 
@@ -751,6 +751,17 @@ To use any template:
 5. If the template shows a received picture (such as **Reply with their picture**), a **Received picture** list appears too, with your newest received picture chosen. Pick the one you're replying to: its sender's callsign goes in the **To** box for you (you can still change it).
 
 The **As sent** picture shows the result. Templates are drawn again just before sending, so the date and time on them are the sending time.
+
+#### Moving a template's boxes for this picture (new in 0.9.0)
+
+When a box covers an important part of your picture, change it right on the **As sent** picture, for this picture only:
+
+- **Click an item** of the template (a box, circle, text, logo or the received picture; not a border) to choose it: a dashed outline with a square at each corner appears.
+- **Drag it** to move it, or **drag any corner square** to resize it from that corner. The picture is drawn again when you let go.
+- **Right-click an item** and choose **Hide for this picture** to take it away; **Show the hidden items** (right-click again) brings them back.
+- It lasts for **this picture only**: open another picture or pick another template, and the template's own layout is back. Sending the same picture again keeps your changes. The template itself is never changed (for that, use the editor).
+
+This works while **Zoom to full size** is off.
 
 #### Your own order, favourites and hiding (new in 0.9.0)
 
@@ -790,6 +801,9 @@ Text in a template can hold codes, filled in when the picture is sent:
 | %time | The time, such as 21:30 |
 | %utc | The time in UTC, such as 0230Z |
 | %qsy | The frequency you'll listen on (the **Listening on** box), such as 14.236 |
+| %freq | The frequency in MHz, such as 14.230 (new in 0.9.0): read from the radio when RFpix is connected to it, otherwise typed in the **Frequency** box |
+| %band | The frequency's band, such as 20m |
+| %mode | The mode it goes out in, such as Scottie 2, DRM, RF-FM+ FM 3 or RF-Hybrid DD60 |
 
 A code left empty leaves no gap: "%to de %me" with no To callsign becomes "de N0CALL".
 
@@ -806,7 +820,7 @@ In the editor:
 - Add items with **+ Text**, **+ Box**, **+ Circle**, **+ Logo** (a picture file, such as your club's logo), **+ Border** and **+ Received picture** (a box for a picture you received, chosen on the Send tab; it can have a frame round it). In the editor, a received-picture box shows as a grey "Received picture" placeholder.
 - **A circle** is a round box: a colour (or a fade between two), how solid it is, and a **Ring round it** if you like. For text in a circle, add a text item and move it **Up** over the circle. It stays round as you resize it; untick **Keep it round** to stretch it into an oval.
 - **A received picture can be round:** tick **Round (cut to a circle)** and the picture fills a circle, its frame becoming a ring. **Keep it round** works as for a circle.
-- Click an item to choose it, drag it to move it, and drag its corner square to resize it. Its settings (text, font, colour, size, see-through) are on the right.
+- Click an item to choose it, drag it to move it, and drag **any of its four corner squares** to resize it (new in 0.9.0: before, only the lower-right one, so an item against the right edge couldn't grow). Its settings (text, font, colour, size, see-through) are on the right.
 - **Up** and **Down** change which items are drawn on top; **Copy** and **Remove** do as they say.
 - **Preview** switches between an analog-sized (320 × 256) and a digital-sized (1280 × 960) picture, to check it works for both.
 - **Change on the Send tab** (for text, new in 0.9.0): tick it, and give its box a name (such as **Message**), to change the words on the Send tab before sending without editing the template.
@@ -814,6 +828,24 @@ In the editor:
 - Give it a **Name** and click **Save** (or **Save as new** to keep the old one too). **Delete** removes it, after a second click to be sure.
 
 Templates are kept as files in **Documents\RFpix\Templates**, logos included, so you can copy them to another computer or share them with the net. **Open templates folder** in the template window opens it.
+
+#### QSL cards (new in 0.9.0)
+
+A QSL card is sent as the last picture of a QSO, filled in with the contact: their call, the time (UTC), frequency, band, mode and report. You can have up to **four**.
+
+**Making one:** in the template window, click **QSL Card Editor** (at the bottom, beside **Open templates folder**). Your cards are shown filled in with a made-up contact. Click **New card…**, or **Edit…** under one, and the template editor opens in its QSL mode:
+
+- **The card is 1280 × 992**, the shape of PD 120 and DD60. Every mode's frame is close to that shape, so a card is never stretched: in a fixed mode it's filled to the frame and trimmed, centred, by at most about 3% (the sides for Martin, Scottie and PD 50/90; the top and bottom for Robot, DD20 and B/W). **Keep text inside the dashed orange line** and it shows in every mode. **Preview** shows the card at its own size or as a 320 × 256 analog frame.
+- **Card background:** **Background picture…** (any picture; it's kept in the card), or **Plain colour**. A picture of another shape covers the card and its overhang is trimmed: **Zoom** in if you like, and turn on **Move the background** to drag the picture into place (dragging then moves the picture, not the items).
+- The card starts with your callsign, your grid, and the contact's details in a box; change it as you like, as for any template. The codes **%to %name %rst %date %utc %freq %band %mode** fill in the contact.
+- **Save** keeps it in **Documents\RFpix\Templates\QSL cards**.
+
+In the QSL cards window, **★** marks the card the Send tab sends; **Send this one** makes another the one. **Delete** removes a card, after a second click.
+
+**Sending one:** once you have a card, **QSL** is the last choice beside **Template…** on the Send tab. Click it and the card takes the picture's place (the picture you opened is set aside, and comes back when you pick anything else), filled in from the **To**, **Name** and **RST** boxes, the time, and the mode you're sending in. Right-click **QSL** to choose another card, or to open the QSL Card Editor.
+
+- **The frequency:** a **Frequency (MHz)** box appears, filled in from the radio when RFpix is connected to it. If RFpix can't read it, type it: the card isn't sent without one. The band shows beside it.
+- **After the card goes out, Log QSO opens**, filled in, so the log matches the card. Check it and click **Log**, or **Cancel** if you don't want to log it.
 
 ## Part 4: Gallery, website and logging
 

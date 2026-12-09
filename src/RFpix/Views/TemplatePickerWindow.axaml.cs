@@ -215,6 +215,10 @@ public partial class TemplatePickerWindow : Window
 
     private async void OnNewClick(object? sender, RoutedEventArgs e) => await EditAsync(null);
 
+    // QSL cards (0.9.0): their own window, with the template editor in its QSL mode.
+    private async void OnQslClick(object? sender, RoutedEventArgs e) =>
+        await new QslCardsWindow(_fields).ShowDialog(this);
+
     private async void OnOpenFolderClick(object? sender, RoutedEventArgs e)
     {
         try

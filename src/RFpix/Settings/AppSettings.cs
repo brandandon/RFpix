@@ -173,6 +173,10 @@ public sealed class AppSettings
     public string TemplateRst { get; set; } = "595";
     /// <summary>The Listening on box (a template's %qsy, e.g. the Split template), since 0.8.2.</summary>
     public string TemplateQsy { get; set; } = "";
+    /// <summary>The Send tab's Frequency box (MHz, for %freq and %band; 0.9.0): filled in from the radio when it can be read.</summary>
+    public string TemplateFreq { get; set; } = "";
+    /// <summary>The QSL card the Send tab's QSL choice sends (0.9.0; QslCards). Null: the first one.</summary>
+    public string? QslCard { get; set; }
 
     /// <summary>Keep analog pictures found without their VIS code (they start partway down) in the
     /// Gallery... (Settings, Misc tab; separate from the website rule on the FTP server tab).</summary>

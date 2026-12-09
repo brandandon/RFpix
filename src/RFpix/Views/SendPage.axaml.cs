@@ -141,8 +141,11 @@ public partial class SendPage : UserControl, IDisposable
         NameBox.Text = settings.TemplateToName;
         RstBox.Text = settings.TemplateRst;
         QsyBox.Text = settings.TemplateQsy;
+        FreqBox.Text = settings.TemplateFreq;
+        ShowBandText();
+        FreqBox.TextChanged += (_, _) => ShowBandText();
         ShowTemplate();
-        foreach (var box in new[] { ToBox, NameBox, RstBox, QsyBox })
+        foreach (var box in new[] { ToBox, NameBox, RstBox, QsyBox, FreqBox })
             box.TextChanged += (_, _) => { if (!_updating) { _fieldsTimer.Stop(); _fieldsTimer.Start(); } };
         ReceivedBox.SelectionChanged += (_, _) => OnReceivedPicked();
         SendSupport.GalleryChanged += () => Dispatcher.UIThread.Post(() => { if (ReceivedField.IsVisible) FillReceivedChoices(); });
@@ -170,6 +173,7 @@ public partial class SendPage : UserControl, IDisposable
         };
 
         _refitTimer.Tick += (_, _) => { _refitTimer.Stop(); Refit(auto: false); };
+        SentAdjustCanvas.SizeChanged += (_, _) => ShowAdjustSelection();
         // handledEventsToo: a box on the page (a text box takes dragged text) mustn't keep a
         // dropped picture from reaching the page.
         AddHandler(DragDrop.DragOverEvent, OnDragOver, handledEventsToo: true);
@@ -187,12 +191,14 @@ public partial class SendPage : UserControl, IDisposable
     private TemplateFields Fields() => new(SendSupport.Callsign, (ToBox.Text ?? "").Trim().ToUpperInvariant(),
                                            (NameBox.Text ?? "").Trim(), (RstBox.Text ?? "").Trim(), DateTime.Now,
                                            AppSettings.Current.GridSquare ?? "", _template?.UsesReceivedPicture == true ? _received : null,
-                                           Qsy: (QsyBox.Text ?? "").Trim());
+                                           Qsy: (QsyBox.Text ?? "").Trim(),
+                                           Freq: FrequencyMHz is double mhz ? TemplateFields.FreqText(mhz) : "",
+                                           Band: FrequencyMHz is double m ? RFpix.Logbook.Bands.For(m) ?? "" : "", Mode: ModeName());
 
     /// <summary>Draws the template on a picture (null if there's no template).</summary>
     private Func<DecodedPicture, DecodedPicture>? Decorator()
     {
-        if (_template is not { } chosen) return null;
+        if (Layout is not { } chosen) return null;   // as adjusted on As sent for this picture, if it was (0.9.0)
         var t = TemplateArrangement.WithTexts(AppSettings.Current, chosen);   // with the Send tab's texts (0.9.0)
         var fields = Fields();
         return p => OverlayRenderer.Draw(p, t, fields);
@@ -204,7 +210,7 @@ public partial class SendPage : UserControl, IDisposable
         var favourites = TemplateArrangement.FavouritesOf(TemplateArrangement.Ordered(settings), settings);
         BuildFavourites(favourites);
         // The name only for a template that isn't one of the favourites (they show which is ticked).
-        TemplateText.IsVisible = _template is not null && !favourites.Any(f => f.Name == _template.Name);
+        TemplateText.IsVisible = !_qsl && _template is not null && !favourites.Any(f => f.Name == _template.Name);
         TemplateText.Text = _template is null ? "" : $"Template: {_template.Name}";
         BuildTexts();
         var codes = _template is null ? new HashSet<string>() : TemplateArrangement.WithTexts(settings, _template).Codes();
@@ -212,8 +218,12 @@ public partial class SendPage : UserControl, IDisposable
         NameField.IsVisible = codes.Contains("%name");
         RstField.IsVisible = codes.Contains("%rst");
         QsyField.IsVisible = codes.Contains("%qsy");
+        bool wasFreq = FreqField.IsVisible;
+        FreqField.IsVisible = codes.Overlaps(TemplateFields.FrequencyCodes);
+        if (FreqField.IsVisible && !wasFreq) _ = FillFrequencyAsync();
         ReceivedField.IsVisible = _template?.UsesReceivedPicture == true;
         if (ReceivedField.IsVisible) FillReceivedChoices();
+        UpdateAdjustCanvas();
     }
 
     // ---- a template's received picture ----
@@ -277,6 +287,12 @@ public partial class SendPage : UserControl, IDisposable
         if (TopLevel.GetTopLevel(this) is not Window owner) return;
         var picker = new TemplatePickerWindow(_original, _template?.Name, Fields());
         var chosen = await picker.ShowDialog<string?>(owner);
+        // Cancelled while sending a QSL card: the card, read again (it may have been changed in the QSL Card Editor).
+        if (chosen is null && _qsl)
+        {
+            if (QslCards.All().Count > 0) UseQsl(); else UseTemplate(null);
+            return;
+        }
         // Cancelled: the same template, read again (it may have been changed in the editor, or deleted).
         chosen ??= AppSettings.Current.TemplateName ?? "";   // (the editor may have renamed it)
         UseTemplate(chosen.Length == 0 ? null : TemplateStore.Find(chosen));
@@ -284,7 +300,10 @@ public partial class SendPage : UserControl, IDisposable
 
     private void UseTemplate(OverlayTemplate? template)
     {
+        _qsl = false;          // a template (or none): the picture opened again, not the QSL card
+        _qslPicture = null;
         _template = template;
+        ResetAdjustments();
         AppSettings.Current.TemplateName = _template?.Name;
         AppSettings.Current.Save();
         ShowTemplate();
@@ -301,16 +320,17 @@ public partial class SendPage : UserControl, IDisposable
         foreach (var t in favourites)
             FavouritesPanel.Children.Add(FavouriteButton(t, TemplateArrangement.Label(AppSettings.Current, t),
                 $"{t.Name}. Right-click to change its label; put your favourites in order with Template…"));
+        AddQslButton();   // 0.9.0
     }
 
     private RadioButton FavouriteButton(OverlayTemplate? t, string label, string tip)
     {
-        var button = new RadioButton { Content = label, GroupName = "TemplateFavourites", IsChecked = t?.Name == _template?.Name };
+        var button = new RadioButton { Content = label, GroupName = "TemplateFavourites", IsChecked = !_qsl && t?.Name == _template?.Name };
         ToolTip.SetTip(button, tip);
         button.IsCheckedChanged += (_, _) =>
         {
             // After this event: choosing rebuilds the row, this button included.
-            if (button.IsChecked == true && t?.Name != _template?.Name)
+            if (button.IsChecked == true && (_qsl || t?.Name != _template?.Name))
                 Avalonia.Threading.Dispatcher.UIThread.Post(() => UseTemplate(t is null ? null : TemplateStore.Find(t.Name)));
         };
         if (t is not null)
@@ -366,6 +386,7 @@ public partial class SendPage : UserControl, IDisposable
         AppSettings.Current.TemplateToName = (NameBox.Text ?? "").Trim();
         AppSettings.Current.TemplateRst = (RstBox.Text ?? "").Trim();
         AppSettings.Current.TemplateQsy = (QsyBox.Text ?? "").Trim();
+        AppSettings.Current.TemplateFreq = (FreqBox.Text ?? "").Trim();
         AppSettings.Current.Save();
         if (_template is not null) Refit(auto: true);
     }
@@ -507,6 +528,7 @@ public partial class SendPage : UserControl, IDisposable
 
         _original = picture;
         _baseName = PictureFitter.BaseName(path);
+        ResetAdjustments();   // a new picture: the template's own layout again
         AppSettings.Current.LastPictureFolder = Path.GetDirectoryName(path);
         AppSettings.Current.Save();
 
@@ -540,7 +562,7 @@ public partial class SendPage : UserControl, IDisposable
     {
         _refitTimer.Stop();
         if (_analog) { ShowAnalog(); return; }
-        if (_original is not { } original) return;
+        if (Source is not { } original) return;   // the picture opened, or a QSL card (0.9.0)
         _fitting?.Cancel();
         var cancel = new CancellationTokenSource();
         _fitting = cancel;
@@ -551,7 +573,7 @@ public partial class SendPage : UserControl, IDisposable
         var profile = chosen with { TargetSeconds = chosen.FittingSeconds(ExtraTime) };
         var format = CurrentFormat;
         int side = (int)Math.Round(SizeSlider.Value), quality = (int)Math.Round(QualitySlider.Value);
-        string name = _baseName;
+        string name = PictureName;
         var decorate = Decorator();
         SendButton.IsEnabled = _sending is not null;   // Stop stays usable while sending
         SaveButton.IsEnabled = false;
@@ -606,6 +628,7 @@ public partial class SendPage : UserControl, IDisposable
         SentImage.Source = SentZoomImage.Source = Bitmaps.From(preview);
         old?.Dispose();
         NoPictureText.IsVisible = false;
+        SentShown(preview.Width, preview.Height);
         SentLabel.Text = $"As sent: {fitted.Picture.Width} × {fitted.Picture.Height}  ·  {Kilobytes(fitted.File.Length)}  ·  {fitted.Format.DisplayName()}";
         ApplyZoom();
 
@@ -702,6 +725,7 @@ public partial class SendPage : UserControl, IDisposable
             ShowStatus("Stopping…", problem: false);
             return;
         }
+        if (!FrequencyReady()) return;   // a card showing the frequency needs one (0.9.0)
         if (_hybrid)
         {
             SendHybrid();
@@ -730,7 +754,7 @@ public partial class SendPage : UserControl, IDisposable
         bool cw = DigitalCw;
         Transmit(() => DigitalSound(fitted, call, cw), fitted.FileName,
                  $"Sent {fitted.FileName} as {call}." + (notSaved is null ? "" : $" ({notSaved})"),
-                 TimeSpan.FromSeconds(profile.LeadInSeconds), hamDrm: true);
+                 TimeSpan.FromSeconds(profile.LeadInSeconds), hamDrm: true, after: AfterSending);
     }
 
     private void SendAnalog()
@@ -748,10 +772,10 @@ public partial class SendPage : UserControl, IDisposable
         string call = SendSupport.Callsign;
         if (SendSupport.Problem(_output, call) is { } problem) { ShowStatus(problem, problem: true); return; }
         if (SendSupport.IsSending) { ShowStatus(AlreadySending, problem: true); return; }
-        string? notSaved = SendSupport.RecordSentAnalog(picture, $"{_baseName}.jpg", mode, call);
-        Transmit(AnalogSound(picture, mode), $"{_baseName} in {mode.Name}",
-                 $"Sent {_baseName} in {mode.Name}." + (notSaved is null ? "" : $" ({notSaved})"),
-                 TimeSpan.FromSeconds(profile.LeadInSeconds));
+        string? notSaved = SendSupport.RecordSentAnalog(picture, $"{PictureName}.jpg", mode, call);
+        Transmit(AnalogSound(picture, mode), $"{PictureName} in {mode.Name}",
+                 $"Sent {PictureName} in {mode.Name}." + (notSaved is null ? "" : $" ({notSaved})"),
+                 TimeSpan.FromSeconds(profile.LeadInSeconds), after: AfterSending);
     }
 
     // CW: the callsign in Morse code, 750 Hz at 15 words per minute.
@@ -804,7 +828,9 @@ public partial class SendPage : UserControl, IDisposable
         return cw ? MorseCode.AfterPicture(sound, call) : sound;
     }
 
-    private async void Transmit(Func<float[]> makeSound, string what, string done, TimeSpan? leadIn = null, bool hamDrm = false)
+    /// <param name="after">Run once it has gone out (not if it was stopped): a QSL card offers Log QSO.</param>
+    private async void Transmit(Func<float[]> makeSound, string what, string done, TimeSpan? leadIn = null, bool hamDrm = false,
+                                Action? after = null)
     {
         if (_sending is not null) return;
         if (SendSupport.Problem(_output, SendSupport.Callsign) is { } problem) { ShowStatus(problem, problem: true); return; }
@@ -825,6 +851,7 @@ public partial class SendPage : UserControl, IDisposable
                 () => Volatile.Read(ref _gain), m => ShowStatus(m, problem: false),
                 new Progress<double>(f => Progress.Value = f), cancel, leadIn, hamDrm);
             ShowStatus(done, problem: false);
+            after?.Invoke();
         }
         catch (OperationCanceledException)
         {
@@ -864,7 +891,7 @@ public partial class SendPage : UserControl, IDisposable
         var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = "Save the transmission as a sound file",
-            SuggestedFileName = $"{_baseName}.wav",
+            SuggestedFileName = $"{PictureName}.wav",
             DefaultExtension = "wav",
             FileTypeChoices = new[] { new FilePickerFileType("WAV sound file") { Patterns = new[] { "*.wav" } } },
         });

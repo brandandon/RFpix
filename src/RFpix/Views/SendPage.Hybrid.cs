@@ -29,18 +29,19 @@ public partial class SendPage
     {
         _fitting?.Cancel();
         ++_fitNumber;   // a HamDRM fit still running is no longer wanted
-        if (_original is not { } original)
+        if (Source is not { } original)   // the picture opened, or a QSL card (0.9.0)
         {
             SendButton.IsEnabled = _sending is not null;
             return;
         }
         var mode = HybridSpeed;
-        _analogPicture = RFpix.Analog.SstvEncoder.Fit(original, mode.Width, mode.Height, whole: WholeButton.IsChecked == true);
+        _analogPicture = RFpix.Analog.SstvEncoder.Fit(original, mode.Width, mode.Height, whole: FitWhole);
         if (Decorator() is { } decorate) _analogPicture = decorate(_analogPicture);
         var old = SentImage.Source as IDisposable;
         SentImage.Source = SentZoomImage.Source = Bitmaps.From(_analogPicture);
         old?.Dispose();
         NoPictureText.IsVisible = false;
+        SentShown(_analogPicture.Width, _analogPicture.Height);
         SentLabel.Text = $"As sent: {mode.Width} × {mode.Height}  ·  RF-Hybrid";
         ApplyZoom();
 
@@ -68,7 +69,7 @@ public partial class SendPage
     private Func<float[]> HybridSound(DecodedPicture picture, HybridMode mode)
     {
         string call = SendSupport.Callsign;
-        string name = _baseName;
+        string name = PictureName;
         bool cw = HybridCwBox.IsChecked == true && call.Length > 0;
         return () =>
         {
@@ -85,9 +86,9 @@ public partial class SendPage
         string call = SendSupport.Callsign;
         if (SendSupport.Problem(_output, call) is { } problem) { ShowStatus(problem, problem: true); return; }
         if (SendSupport.IsSending) { ShowStatus(AlreadySending, problem: true); return; }
-        string? notSaved = SendSupport.RecordSentPicture(picture, $"{_baseName}.jpg", $"RF-Hybrid  ·  {mode.Name}", call, analog: false);
-        Transmit(HybridSound(picture, mode), $"{_baseName} in RF-Hybrid",
-                 $"Sent {_baseName} in RF-Hybrid ({mode.Name})." + (notSaved is null ? "" : $" ({notSaved})"),
-                 TimeSpan.Zero);   // HF: no repeater lead-in
+        string? notSaved = SendSupport.RecordSentPicture(picture, $"{PictureName}.jpg", $"RF-Hybrid  ·  {mode.Name}", call, analog: false);
+        Transmit(HybridSound(picture, mode), $"{PictureName} in RF-Hybrid",
+                 $"Sent {PictureName} in RF-Hybrid ({mode.Name})." + (notSaved is null ? "" : $" ({notSaved})"),
+                 TimeSpan.Zero, after: AfterSending);   // HF: no repeater lead-in
     }
 }

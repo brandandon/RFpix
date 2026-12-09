@@ -13,6 +13,8 @@
 //   %date today's date         %time  the time (local), %utc the time in UTC
 //   %qth  your grid square (Settings, Operator tab)
 //   %qsy  the frequency you're listening on (the Send tab's Listening on box; since 0.8.2)
+//   %freq the frequency (MHz, from the radio or the Send tab's Frequency box), %band its band (20m),
+//   %mode the mode it goes out in (Scottie 2, DRM, RF-FM+ FM 3, RF-Hybrid DD60); since 0.9.0, for QSL cards
 //
 // A "received picture" item is a box showing a picture you received (picked on the Send tab,
 // the newest to start with), to send it back with your report; it can be cut to a circle.
@@ -21,6 +23,9 @@
 //
 // Templates are saved as small files (one each) in Documents\RFpix\Templates, logos and all,
 // so they can be copied or shared.
+//
+// A QSL card (0.9.0, Dan, Dec 8, 2026) is a template with its own background (a picture, or a plain colour), kept in
+// Templates\QSL cards (QslCards): the background replaces the picture being sent, at 1280 x 992.
 
 using System.Globalization;
 using System.Text.Json;
@@ -93,6 +98,9 @@ public sealed class OverlayItem
     /// <summary>Cut to a circle (its frame then a ring round it).</summary>
     public bool Round { get; set; }
 
+    /// <summary>Hidden on the Send tab for the picture being sent (0.9.0): not drawn. Never saved.</summary>
+    [JsonIgnore] public bool Hidden { get; set; }
+
     public OverlayItem Copy() => (OverlayItem)MemberwiseClone();
 
     /// <summary>For lists: what the item is.</summary>
@@ -118,6 +126,18 @@ public sealed class OverlayTemplate
     /// on the Send tab (0.9.0). Null: the start of its name.</summary>
     public string? ShortLabel { get; set; }
 
+    // ---- a QSL card's background (0.9.0) ----
+    /// <summary>A QSL card (QslCards), not an overlay template.</summary>
+    public bool Qsl { get; set; }
+    /// <summary>The card's background picture (PNG, JPEG...), kept in the card; null: a plain <see cref="BackgroundColor"/>.</summary>
+    public string? BackgroundData { get; set; }
+    public string BackgroundColor { get; set; } = "#1E3A5F";
+    /// <summary>How far the background is zoomed in (1: it just covers the card), and the point of it at the card's
+    /// centre, in shares of the background picture (dragged in the QSL card editor).</summary>
+    public double BackgroundZoom { get; set; } = 1;
+    public double BackgroundX { get; set; } = 0.5;
+    public double BackgroundY { get; set; } = 0.5;
+
     /// <summary>Comes with RFpix (can't be changed or deleted; "Save as" makes your own copy).</summary>
     [JsonIgnore] public bool BuiltIn { get; init; }
 
@@ -138,6 +158,12 @@ public sealed class OverlayTemplate
         Name = name ?? Name,
         FormatVersion = FormatVersion,
         ShortLabel = ShortLabel,
+        Qsl = Qsl,
+        BackgroundData = BackgroundData,
+        BackgroundColor = BackgroundColor,
+        BackgroundZoom = BackgroundZoom,
+        BackgroundX = BackgroundX,
+        BackgroundY = BackgroundY,
         Items = Items.Select(i => i.Copy()).ToList(),
     };
 
@@ -158,15 +184,24 @@ public sealed class OverlayTemplate
 /// <param name="Received">The received picture for a "received picture" item (null: none chosen).</param>
 /// <param name="Preview">For the template picker and editor: a "received picture" item with no
 /// picture shows where it goes, instead of nothing.</param>
+/// <param name="Freq">The frequency in MHz as shown ("14.230"), for %freq; <paramref name="Band"/> its band ("20m"), for %band;
+/// <paramref name="Mode"/> the mode it goes out in, for %mode (0.9.0, for QSL cards).</param>
 public sealed record TemplateFields(string MyCall, string To, string Name, string Rst, DateTime When, string Qth = "",
-                                    RFpix.Imaging.DecodedPicture? Received = null, bool Preview = false, string Qsy = "")
+                                    RFpix.Imaging.DecodedPicture? Received = null, bool Preview = false, string Qsy = "",
+                                    string Freq = "", string Band = "", string Mode = "")
 {
-    public static readonly string[] Codes = { "%me", "%to", "%name", "%rst", "%date", "%time", "%utc", "%qth", "%qsy" };
+    public static readonly string[] Codes = { "%me", "%to", "%name", "%rst", "%date", "%time", "%utc", "%qth", "%qsy", "%freq", "%band", "%mode" };
+
+    /// <summary>The codes that need a frequency (the Send tab then shows its Frequency box, and won't send without one).</summary>
+    public static readonly string[] FrequencyCodes = { "%freq", "%band" };
 
     /// <summary>For previews: your own callsign and grid square if they're set, and a made-up contact.</summary>
     public static TemplateFields Sample(string? myCall, string? qth) =>
         new(string.IsNullOrWhiteSpace(myCall) ? "N0CALL" : myCall.Trim().ToUpperInvariant(), "N0ABC", "Op", "595", DateTime.Now,
-            string.IsNullOrWhiteSpace(qth) ? "AA00aa" : qth.Trim(), Preview: true, Qsy: "14.236");
+            string.IsNullOrWhiteSpace(qth) ? "AA00aa" : qth.Trim(), Preview: true, Qsy: "14.236", Freq: "14.230", Band: "20m", Mode: "Scottie 2");
+
+    /// <summary>A frequency in MHz as a card shows it ("14.230", "432.100").</summary>
+    public static string FreqText(double mhz) => mhz.ToString("0.000", CultureInfo.InvariantCulture);
 
     /// <summary>The text with its codes filled in. A line left empty by them is dropped, and spaces
     /// tidied ("%to de %me" with no To callsign becomes "de N0CALL").</summary>
@@ -174,6 +209,9 @@ public sealed record TemplateFields(string MyCall, string To, string Name, strin
     {
         var utc = When.ToUniversalTime();
         string filled = text
+            .Replace("%mode", Mode, StringComparison.OrdinalIgnoreCase)
+            .Replace("%freq", Freq, StringComparison.OrdinalIgnoreCase)
+            .Replace("%band", Band, StringComparison.OrdinalIgnoreCase)
             .Replace("%name", Name, StringComparison.OrdinalIgnoreCase)
             .Replace("%me", MyCall, StringComparison.OrdinalIgnoreCase)
             .Replace("%to", To, StringComparison.OrdinalIgnoreCase)
