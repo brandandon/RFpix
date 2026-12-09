@@ -216,6 +216,9 @@
                             ToolTip.Tip="0 dB is QSSTV's level; each 6 dB down halves it. Raise it until the radio's ALC barely moves. Works while sending." />
                     <TextBlock Grid.Column="1" x:Name="LevelText" VerticalAlignment="Center" Width="52" />
                   </Grid>
+                  <!-- RF-FM+ (0.9.0): the chosen profile's saved level, while the slider isn't at it -->
+                  <TextBlock x:Name="ProfileLevelNote" FontSize="12" Opacity="0.75" IsVisible="False"
+                             ToolTip.Tip="The Transmit level saved with the RF-FM+ profile picked. Pick the profile again to go back to it, or save the profile again to keep the new level." />
                 </StackPanel>
                 <WrapPanel>
                   <Button x:Name="SendButton" Content="Send" Click="OnSendClick" MinWidth="110" IsEnabled="False" Margin="0,0,8,6" />
@@ -233,6 +236,8 @@
                     <ComboBox x:Name="LevelStepBox" MinWidth="200" Margin="0,0,8,4" />
                     <Button Content="Use this level" Click="OnUseLevelClick" Margin="0,0,8,4"
                             ToolTip.Tip="Sets the Transmit level to the step picked." />
+                    <Button x:Name="SaveLevelToProfileButton" Content="Save to this profile" Click="OnSaveLevelToProfileClick"
+                            Margin="0,0,8,4" IsVisible="False" />
                     <Button Content="Close" Click="OnCloseLevelCheckClick" Margin="0,0,0,4" />
                   </WrapPanel>
                 </StackPanel>

@@ -677,6 +677,7 @@ public partial class SendPage : UserControl, IDisposable
         LevelText.Text = SendSupport.LevelLabel(LevelSlider.Value);
         _gain = SendSupport.Gain(LevelSlider.Value);
         _updating = false;
+        ShowProfileLevel();
     }
 
     private void OnLevelChanged(object? sender, Avalonia.Controls.Primitives.RangeBaseValueChangedEventArgs e)
@@ -684,6 +685,7 @@ public partial class SendPage : UserControl, IDisposable
         if (LevelText is null) return;   // still being built
         LevelText.Text = SendSupport.LevelLabel(LevelSlider.Value);
         Volatile.Write(ref _gain, SendSupport.Gain(LevelSlider.Value));   // a transmission in progress follows at once
+        ShowProfileLevel();
         if (_updating) return;
         AppSettings.Current.TransmitLevelDb = LevelSlider.Value;
         AppSettings.Current.Save();

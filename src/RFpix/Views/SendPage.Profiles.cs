@@ -138,6 +138,19 @@ public partial class SendPage
         ProfileBox.SelectedItem = match?.Name;
         DeleteProfileButton.IsEnabled = match is not null && !SendProfile.BuiltIn.Contains(match);
         _updating = was;
+        ShowProfileLevel();
+    }
+
+    /// <summary>The profile picked in the Profile list (for the kind picked), if any.</summary>
+    private SendProfile? ChosenProfile => AllProfiles.FirstOrDefault(p => p.Name == ProfileBox.SelectedItem as string);
+
+    /// <summary>RF-FM+ (0.9.0): the note under the Transmit level slider while it isn't at the chosen profile's saved level.</summary>
+    private void ShowProfileLevel()
+    {
+        if (ProfileLevelNote is null) return;   // still being built
+        string? note = _fm && !_analog ? SendProfile.LevelNote(ChosenProfile, LevelSlider.Value) : null;
+        ProfileLevelNote.Text = note ?? "";
+        ProfileLevelNote.IsVisible = note is not null;
     }
 
     private void OnProfileChanged(object? sender, SelectionChangedEventArgs e)
@@ -150,6 +163,10 @@ public partial class SendPage
         ShowSendSettings(profile);
         _updating = false;
         SaveSendSettings();
+        // An RF-FM+ profile with a saved level puts the slider there (saved and shared, as when it's moved by hand).
+        if (_fm && profile.TransmitLevelDb is { } level)
+            LevelSlider.Value = Math.Clamp(Math.Round(level), LevelSlider.Minimum, 0);
+        ShowProfileLevel();
         Refit(auto: true);
     }
 
@@ -185,7 +202,8 @@ public partial class SendPage
         }
         var saved = AppSettings.Current.SendProfiles;
         saved.RemoveAll(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));   // saving again replaces it
-        var profile = CurrentSettings() with { Name = name };
+        // RF-FM+ profiles keep the Transmit level too (0.9.0); DRM profiles don't.
+        var profile = CurrentSettings() with { Name = name, TransmitLevelDb = _fm ? LevelSlider.Value : null };
         saved.Add(profile);
         AppSettings.Current.SendSettings = profile;
         AppSettings.Current.Save();
@@ -193,7 +211,21 @@ public partial class SendPage
         ProfileNameProblem.Text = "";
         ProfileNameBox.Text = "";
         SaveProfileButton.Flyout?.Hide();
-        ShowStatus($"Saved the profile \"{name}\".", problem: false);
+        ShowStatus($"Saved the profile \"{name}\"" + (_fm ? $", with the Transmit level at {SendSupport.LevelLabel(LevelSlider.Value)}." : "."), problem: false);
+    }
+
+    /// <summary>After a level check's Use this level: keeps the new level in the chosen RF-FM+ profile.</summary>
+    private void OnSaveLevelToProfileClick(object? sender, RoutedEventArgs e)
+    {
+        SaveLevelToProfileButton.IsVisible = false;
+        if (!_fm || ChosenProfile is not { } chosen || SendProfile.BuiltIn.Contains(chosen)) return;
+        var saved = AppSettings.Current.SendProfiles;
+        int at = saved.FindIndex(p => p.Name == chosen.Name);
+        if (at < 0) return;
+        saved[at] = chosen with { TransmitLevelDb = LevelSlider.Value };
+        AppSettings.Current.Save();
+        ShowProfileLevel();
+        ShowStatus($"Saved the Transmit level {SendSupport.LevelLabel(LevelSlider.Value)} to the profile \"{chosen.Name}\".", problem: false);
     }
 
     private void OnDeleteProfileClick(object? sender, RoutedEventArgs e)

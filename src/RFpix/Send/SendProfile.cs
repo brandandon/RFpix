@@ -4,6 +4,7 @@
 // settings (mode, bandwidth, QAM, interleave, protection), Reed-Solomon, the target
 // transmit time the picture is fitted to, and for a repeater its time-out and how long
 // to wait after keying before the data starts (the "lead-in", while the repeater opens).
+// An RF-FM+ profile can also keep the transmit level (0.9.0), found with the level check for that repeater.
 // Pick one on the Send tab and the drop-downs fill in; change them and save the result
 // as a new profile.
 
@@ -22,10 +23,13 @@ namespace RFpix.Send;
 /// <param name="FmSpeed">0 to send HamDRM; 1 to 5 to send RFpix's own FM signal at that speed
 /// (FM 1 to FM 5), which always carries the fountain code (RepairPercent). The HamDRM settings are kept
 /// but not used then.</param>
+/// <param name="TransmitLevelDb">RF-FM+ profiles only (0.9.0): the Transmit level saved with the profile (Save as
+/// profile…), set on the slider when the profile is picked; null for DRM profiles and ones saved before 0.9.0, which
+/// leave the slider where it is (decided by Dan, Dec 8, 2026).</param>
 public sealed record SendProfile(
     string Name, HamDrmMode Mode, HamDrmBandwidth Bandwidth, int Qam, HamDrmInterleave Interleave,
     HamDrmProtection Protection, int ReedSolomon, int TargetSeconds, int TimeoutSeconds = 0, double LeadInSeconds = 0.3,
-    int RepairPercent = 0, int FmSpeed = 0)
+    int RepairPercent = 0, int FmSpeed = 0, double? TransmitLevelDb = null)
 {
     /// <summary>RFpix's FM signal at the chosen speed, or null for HamDRM.</summary>
     [JsonIgnore]
@@ -52,8 +56,15 @@ public sealed record SendProfile(
     [JsonIgnore]
     public TransmitSettings Settings => new(Mode, Bandwidth, Qam, Interleave, Protection);
 
-    /// <summary>True if the two send the same way, whatever they're called.</summary>
-    public bool SameAs(SendProfile other) => this with { Name = other.Name } == other;
+    /// <summary>True if the two send the same way, whatever they're called. The saved transmit level doesn't count:
+    /// moving the slider keeps the profile picked (Dan, Dec 8, 2026), with <see cref="LevelNote"/> beside it.</summary>
+    public bool SameAs(SendProfile other) => this with { Name = other.Name, TransmitLevelDb = other.TransmitLevelDb } == other;
+
+    /// <summary>The note beside the Transmit level slider while it isn't at the chosen profile's saved level, such as
+    /// "Profile: −24 dB"; null when there's no profile, it keeps no level, or the slider is at it.</summary>
+    public static string? LevelNote(SendProfile? chosen, double sliderDb) =>
+        chosen?.TransmitLevelDb is { } saved && Math.Abs(Math.Round(saved) - Math.Round(sliderDb)) >= 1
+            ? $"Profile: {(Math.Round(saved) == 0 ? "0 dB" : $"{Math.Round(saved):0} dB".Replace('-', '−'))}" : null;   // as SendSupport.LevelLabel
 
     /// <summary>The net's proven repeater settings (Oct 2026: every test came through on the
     /// 70 cm repeater with these, after 0.3 s of lead-in), fitted to 2 minutes, with a

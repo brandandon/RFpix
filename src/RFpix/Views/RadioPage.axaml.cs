@@ -164,7 +164,7 @@ public partial class RadioPage : UserControl, IDisposable
         }
     }
 
-    // Picks the item whose Tag is the setting, or the first ("The radio's usual").
+    // Picks the item whose Tag is the setting, or the first ("Default").
     private static void SelectTag(ComboBox box, string? tag) =>
         box.SelectedItem = box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string?)i.Tag == tag) ?? box.Items.OfType<ComboBoxItem>().First();
 
