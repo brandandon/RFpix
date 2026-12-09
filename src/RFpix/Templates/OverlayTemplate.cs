@@ -208,10 +208,13 @@ public sealed record TemplateFields(string MyCall, string To, string Name, strin
     public string Fill(string text)
     {
         var utc = When.ToUniversalTime();
+        // A preview (the template window, the editor, the QSL cards window) with no frequency yet shows a sample one,
+        // so a QSL card doesn't read "MHz" with nothing before it there (0.9.0). Sending always uses the real one.
+        bool sample = Preview && Freq.Length == 0;
         string filled = text
             .Replace("%mode", Mode, StringComparison.OrdinalIgnoreCase)
-            .Replace("%freq", Freq, StringComparison.OrdinalIgnoreCase)
-            .Replace("%band", Band, StringComparison.OrdinalIgnoreCase)
+            .Replace("%freq", sample ? "14.230" : Freq, StringComparison.OrdinalIgnoreCase)
+            .Replace("%band", sample ? "20m" : Band, StringComparison.OrdinalIgnoreCase)
             .Replace("%name", Name, StringComparison.OrdinalIgnoreCase)
             .Replace("%me", MyCall, StringComparison.OrdinalIgnoreCase)
             .Replace("%to", To, StringComparison.OrdinalIgnoreCase)
