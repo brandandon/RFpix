@@ -846,6 +846,10 @@ A QSL card is sent as the last picture of a QSO, filled in with the contact: the
 - The card starts with your callsign, your grid, and the contact's details in a box; change it as you like, as for any template. The codes **%to %name %rst %date %utc %freq %band %mode** fill in the contact.
 - **Save** keeps it in **Documents\RFpix\Templates\QSL cards**.
 
+![The QSL card editor](images/qsl-editor.png)
+
+*The QSL card editor with the card RFpix starts you with, on a plain colour: the dashed orange line is the safe area, and the card's background (a picture, or its colour) is set at the top right. The RST line is chosen, with a square at each corner.*
+
 In the QSL cards window, **★** marks the card the Send tab sends; **Send this one** makes another the one. **Delete** removes a card, after a second click.
 
 **Sending one:** once you have a card, **QSL** is the last choice beside **Template…** on the Send tab. Click it and the card takes the picture's place (the picture you opened is set aside, and comes back when you pick anything else), filled in from the **To**, **Name** and **RST** boxes, the time, and the mode you're sending in. Right-click **QSL** to choose another card, or to open the QSL Card Editor.
