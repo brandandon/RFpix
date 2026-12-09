@@ -551,9 +551,9 @@ The **Template…** button above the pictures draws your callsign, a CQ card or 
 
 On the **Send** tab, choose **Analog SSTV**, open a picture, pick a **Mode**, and click **Send**. Each analog mode has its own picture size and time, so there's no transmit time to choose: RFpix makes the picture fit the mode.
 
-![The Send tab in Analog, with the mode list and Fit the picture](images/send-analog.png)
+![The Send tab in Analog, with the mode list open, the Reply template, and Fit the picture](images/send-analog.png)
 
-*A photo in Martin 2: filled to the mode's 320 × 256 frame, 1:02 on the air.*
+*A photo in Martin 2 with the Reply template and Whole picture: all of the photo in the mode's 320 × 256 frame, with black bars above and below.*
 
 In analog, only the analog parts of the tab show: the mode and how the picture is fitted (and the Repeater time-out and Lead-in, if they're turned on for DRM and analog on **Settings > Operator**). The rest (profiles, the DRM and RF-FM+ settings, transmit time, size, quality and format, and the ID, WF TXT and WF PIC buttons) come back, as you left them, when you switch to **DRM** or **RF-FM+**.
 
@@ -606,9 +606,9 @@ Analog pictures go out without waterfall text. Overlay templates (section 15) wo
 
 On the **Send** tab, choose **DRM** under **Send as**, open a picture, pick how long it should take (**Transmit time**, 0:30 to 4:00), and click **Send**. RFpix works out the size and quality that fit that time, and shows the picture exactly as it will go out. EasyPal, QSSTV and other RFpix stations receive it.
 
-![The Send tab in DRM, with a picture open and the green time box](images/send-digital.png)
+![The Send tab in DRM, with a picture open, the Reply template picked from the favourites row, and the green time box](images/send-digital.png)
 
-*A 1024 × 680 photo fitted to 2:00: sent as 865 × 574 in AVIF, 27.8 kB, 2:02 on the air with the waterfall text.*
+*A 4000 × 3000 photo fitted to 2:00 with the Reply template: sent as 1280 × 960 in AVIF, 71.9 kB, 2:03 on the air with the waterfall text. The template's callsign line is chosen on As sent (the dashed outline with corner squares), ready to be moved or resized for this picture (section 15).*
 
 #### The time box
 
@@ -661,7 +661,9 @@ A profile is a saved set of send settings and transmit time, for DRM or for RF-F
 
 RF-FM+ (called RFpix FM before 0.8.0) is RFpix's own signal, made for FM radios (simplex or through a repeater). On the **Send** tab, pick **RF-FM+** under **Send as**, then a **Speed** and a **Transmit time**, open a picture and click **Send**. For the same signal, it's about twice as fast as DRM's settings that come through it. Only stations running RFpix 0.7.1 or newer receive it (not EasyPal or QSSTV); since 0.8.0 they need **RF-FM+** picked (before, Digital received it alongside HamDRM). It's for FM: on SSB, use DRM or RF-Hybrid.
 
-![The Send tab with RF-FM+ picked, its Speed list open, and the Level check button](images/send-rf-fm.png)
+![The Send tab with RF-FM+ picked, a profile chosen, and the Level check button](images/send-rf-fm.png)
+
+*FM 6 with the profile "My Profile", saved with the Transmit level at −20 dB. The slider has been moved to −28 dB, so the note under it shows the profile's level (see Profiles, below).*
 
 | Speed | Picture data | What it's for |
 | --- | --- | --- |
@@ -697,7 +699,7 @@ RF-Hybrid is RFpix's own picture mode for HF (new in the public RFpix in 0.8.0; 
 
 On the **Send** tab, choose **RF-Hybrid** under **Send as**, pick a **Speed**, open a picture and click **Send**.
 
-![The Send tab with RF-Hybrid picked, its Speed list open: DD20, DD60 and DD90, each with its size and time](images/send-rf-hybrid.png)
+![The Send tab with RF-Hybrid picked, its Speed list open: DD20, DD20W, DD60, DD60W and DD90, each with its size and time](images/send-rf-hybrid.png)
 
 Each speed is named for its time on the air; the list shows its size and time too (*DD60  ·  640 × 496  ·  1:00*):
 
@@ -767,6 +769,10 @@ This works while **Zoom to full size** is off.
 
 The template window shows the templates in **your own order**, RFpix's included:
 
+![The template window, in your own order](images/template-window.png)
+
+*The template window: the first five (★) are the favourites on the Send tab, each with its short label after the name. ◀ ▶ and Hide are under each tile; New template…, Open templates folder and QSL Card Editor are at the bottom.*
+
 - **Drag a tile** onto another's place to move it there, or use the **◀ ▶** arrows under it to move it one place at a time.
 - **The first five are your favourites**, marked **★** with their short label: they're the buttons beside **Template…** on the Send tab.
 - **Hide** under a tile takes it out of the list and the favourites (the next one moves up). Tick **Show hidden** at the bottom to see hidden ones again, and **Show** to bring one back.
@@ -813,7 +819,7 @@ In the template window, click **New template…** to start from a sample, or **E
 
 ![The template editor with a text item chosen](images/template-editor.png)
 
-*The template editor with a text item chosen: "Grid %QTH" shows as "Grid EM48" on the analog-sized preview, with its dashed outline and corner square, and its settings (text, font, size, colour, outline) on the right.*
+*A copy of Framed in the editor, on the analog-sized preview: the date and time text is chosen, with its dashed outline and a square at each corner to resize it from, and its settings (text, font, size) on the right.*
 
 In the editor:
 
@@ -840,9 +846,17 @@ A QSL card is sent as the last picture of a QSO, filled in with the contact: the
 - The card starts with your callsign, your grid, and the contact's details in a box; change it as you like, as for any template. The codes **%to %name %rst %date %utc %freq %band %mode** fill in the contact.
 - **Save** keeps it in **Documents\RFpix\Templates\QSL cards**.
 
+![The QSL card editor](images/qsl-editor.png)
+
+*The QSL card editor with the card RFpix starts you with, on a plain colour: the dashed orange line is the safe area, and the card's background (a picture, or its colour) is set at the top right. The RST line is chosen, with a square at each corner.*
+
 In the QSL cards window, **★** marks the card the Send tab sends; **Send this one** makes another the one. **Delete** removes a card, after a second click.
 
 **Sending one:** once you have a card, **QSL** is the last choice beside **Template…** on the Send tab. Click it and the card takes the picture's place (the picture you opened is set aside, and comes back when you pick anything else), filled in from the **To**, **Name** and **RST** boxes, the time, and the mode you're sending in. Right-click **QSL** to choose another card, or to open the QSL Card Editor.
+
+![The Send tab with QSL picked](images/send-qsl.png)
+
+*QSL picked in RF-Hybrid DD90: the card takes the picture's place (the photo opened stays on the left), filled in from the To, Name and RST boxes, the frequency (14.233 MHz, 20m) and the mode.*
 
 - **The frequency:** a **Frequency (MHz)** box appears, filled in from the radio when RFpix is connected to it. If RFpix can't read it, type it: the card isn't sent without one. The band shows beside it.
 - **After the card goes out, Log QSO opens**, filled in, so the log matches the card. Check it and click **Log**, or **Cancel** if you don't want to log it.
