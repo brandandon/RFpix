@@ -537,7 +537,7 @@ The buttons under the time box send short extras on their own (**CW** in every m
 
 To write text on the waterfall before and after *every* picture ("CQ SSTV NET" and "73 de N0CALL", say), type it in **Settings > Operator > Waterfall text**. It's added to DRM and RF-FM+ pictures only.
 
-To identify in CW after every DRM or RF-FM+ picture, tick **Send my callsign in CW after the picture** (under **Transmit time**). Half a second after the picture (and its waterfall text) ends, RFpix sends your callsign in Morse code, at the same tone and speed as the **CW** button; the time box counts it. It's only for pictures sent from the Send tab (not the tests, or missing pieces sent again), and it's separate from the analog and RF-Hybrid boxes of the same name (sections 11 and 14). It starts unticked.
+To identify in CW after every DRM or RF-FM+ picture, tick **Send my callsign in CW after the picture** (under **Transmit time**). Half a second after the picture (and its waterfall text) ends, RFpix sends your callsign in Morse code, at the same tone and speed as the **CW** button; the time box counts it. It's only for pictures sent from the Send tab (not missing pieces sent again; the tests have their own box, section 19), and it's separate from the analog and RF-Hybrid boxes of the same name (sections 11 and 14). It starts unticked.
 
 #### Overlay templates
 
@@ -930,6 +930,8 @@ The **Beta Testing** page sends seventeen fixed test transmissions. Each sends i
 1. Pick a test from the list. Its picture is shown beside the list.
 2. Set the **Transmit level** (it's the same slider as on the Send tab).
 3. Click **Send**. **Stop** ends it early, and always releases the radio. **Save as sound file…** saves it as a WAV file instead.
+
+To identify after every test, tick **Send my callsign in CW after the test** (above **Send**; new in 0.9.0). Half a second after each test ends, whatever its mode, RFpix sends your callsign in Morse code at the same tone and speed as the **CW** button. It's separate from the Send tab's boxes of the same name, and starts unticked.
 
 | Test | Settings | What it tests |
 | --- | --- | --- |

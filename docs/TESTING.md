@@ -39,6 +39,9 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   and tell us how the labels look.
 - **Change a template's words on the Send tab:** in the editor, tick **Change on the Send tab** for a text item and name
   its box; the box then shows below the favourites. What you type is remembered; ↺ puts the template's text back.
+- **A CW ID after the tests:** on the Beta Testing page, tick **Send my callsign in CW after the test** and your callsign
+  follows each test in Morse code, half a second after it (any mode). Please check it's heard after a DRM, an RF-FM+
+  and an RF-Hybrid test, and that the receiving station still scores the test.
 - **RF-FM+ profiles keep the Transmit level:** set the level (or find it with the **Level check** and click **Use this
   level**), then **Save as profile…**: picking that profile later puts the slider back there. After a level check, with
   a profile picked, **Save to this profile** keeps the new level in it. Moving the slider by hand shows a note under it

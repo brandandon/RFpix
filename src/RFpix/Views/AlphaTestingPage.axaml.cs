@@ -46,10 +46,22 @@ public partial class AlphaTestingPage : UserControl, IDisposable
         LevelSlider.Value = Math.Clamp(Math.Round(AppSettings.Current.TransmitLevelDb), LevelSlider.Minimum, 0);
         LevelText.Text = LevelLabel;
         _gain = Gain;
+        CwBox.IsChecked = AppSettings.Current.TestCw;
         _loading = false;
         // The sound output and keying are set on other pages: show them whenever this tab appears.
         AppSettings.TransmitLevelChanged += ShowShared;   // the level moved on the other page
         TestList.SelectedIndex = 0;
+    }
+
+    /// <summary>The test's sound, with the CW ID after it if ticked (0.9.0).</summary>
+    private static float[] TestSound(TestTransmission test, string call) =>
+        AppSettings.Current.TestCw ? MorseCode.AfterPicture(test.Audio(call), call) : test.Audio(call);
+
+    private void OnCwChanged(object? sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        AppSettings.Current.TestCw = CwBox.IsChecked == true;
+        AppSettings.Current.Save();
     }
 
     /// <summary>How long a test takes on the air, e.g. "41 s".</summary>
@@ -79,6 +91,7 @@ public partial class AlphaTestingPage : UserControl, IDisposable
         LevelSlider.Value = Math.Clamp(Math.Round(AppSettings.Current.TransmitLevelDb), LevelSlider.Minimum, 0);
         LevelText.Text = LevelLabel;
         _gain = Gain;
+        CwBox.IsChecked = AppSettings.Current.TestCw;
         _loading = false;
     }
 
@@ -123,10 +136,10 @@ public partial class AlphaTestingPage : UserControl, IDisposable
             // Noted as sent, so a request for its missing pieces (BSR) can be answered from here.
             // (RF-Hybrid has no missing pieces to ask for, and no FM treble boost: it's for HF.)
             if (test.Hybrid is null) test.RecordSent(SentLog.Current);
-            await SendSupport.SendSoundAsync(() => test.Audio(call), $"test {test.Number}", _output,
+            await SendSupport.SendSoundAsync(() => TestSound(test, call), $"test {test.Number}", _output,
                 () => Volatile.Read(ref _gain), m => ShowStatus(m, problem: false),
                 new Progress<double>(f => Progress.Value = f), cancel, hamDrm: test.Hybrid is null);
-            ShowStatus($"Sent test {test.Number} as {call}.", problem: false);
+            ShowStatus($"Sent test {test.Number} as {call}" + (AppSettings.Current.TestCw ? ", with your callsign in CW after it." : "."), problem: false);
         }
         catch (OperationCanceledException)
         {
@@ -164,7 +177,7 @@ public partial class AlphaTestingPage : UserControl, IDisposable
         try
         {
             ShowStatus("Making the sound file…", problem: false);
-            await SendSupport.SaveSoundAsync(() => test.Audio(call), path, Gain);
+            await SendSupport.SaveSoundAsync(() => TestSound(test, call), path, Gain);
             ShowStatus($"Saved {Path.GetFileName(path)}.", problem: false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
