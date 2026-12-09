@@ -100,6 +100,16 @@ public class TemplateQslTests : IDisposable
         Assert.True(card.Codes().Overlaps(TemplateFields.FrequencyCodes));   // the starter card needs a frequency
     }
 
+    [Fact]
+    public void A_preview_with_no_frequency_shows_a_sample_but_sending_never_does()
+    {
+        var empty = new TemplateFields("N0CALL", "N0ABC", "", "595", DateTime.UtcNow, Mode: "RF-FM+ FM 6");
+        Assert.Equal("MHz RF-FM+ FM 6", empty.Fill("%freq MHz %band %mode"));                                  // sending: nothing made up
+        Assert.Equal("14.230 MHz 20m RF-FM+ FM 6", (empty with { Preview = true }).Fill("%freq MHz %band %mode"));   // a preview
+        var real = empty with { Preview = true, Freq = "7.171", Band = "40m" };
+        Assert.Equal("7.171 MHz 40m", real.Fill("%freq MHz %band"));                                            // a real one wins
+    }
+
     // ---- QSL cards ----
 
     [Fact]
