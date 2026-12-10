@@ -34,13 +34,19 @@ public sealed record GalleryEntry(string File, DateTime When, string? Name = nul
     [System.Text.Json.Serialization.JsonIgnore]
     public string FullPath => System.IO.Path.Combine(Folder ?? "", File);
 
-    /// <summary>An analog SSTV picture (else HamDRM): it's in an Analog folder, or was noted as analog
-    /// (the pictures from before they were kept apart), or has the name RFpix gives analog pictures.</summary>
+    /// <summary>Kept with the analog pictures (else with the digital ones: HamDRM and RF-FM+): analog SSTV or
+    /// RF-Hybrid (mostly analog; Dan, Dec 10, 2026). It's in an Analog folder, or was noted as analog SSTV or
+    /// RF-Hybrid (the Sent folder, and pictures from before they were kept apart), or has the name RFpix gives
+    /// analog pictures.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsAnalog =>
         System.IO.Path.GetFileName((Folder ?? "").TrimEnd('/', '\\')).Equals(RFpix.Receive.ReceivedFileSaver.AnalogSubfolder, StringComparison.OrdinalIgnoreCase)
-        || Settings?.StartsWith("Analog SSTV", StringComparison.Ordinal) == true
+        || Settings?.StartsWith("Analog SSTV", StringComparison.Ordinal) == true || IsHybrid
         || Settings is null && Name is { } n && n.StartsWith("SSTV ", StringComparison.Ordinal) && n.EndsWith(".png", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>An RF-Hybrid picture (its settings, as noted when it was received or sent, say so).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsHybrid => Settings?.StartsWith("RF-Hybrid", StringComparison.Ordinal) == true;
 }
 
 public static class GalleryIndex

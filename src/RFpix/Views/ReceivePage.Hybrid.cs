@@ -108,13 +108,14 @@ public partial class ReceivePage
         string aboutP = $"about {HybridEstimate.P(mode, r.SnrDb)}";   // estimated from the Quality (HybridEstimate)
         string caption = $"RF-Hybrid {mode.Name}  ·  {when:HH:mm}" + (from is null ? "" : $"  ·  from {from}") +
                          $"  ·  quality {r.SnrDb:0} dB, {aboutP}";
-        if (from is not null) LastPicture = new(from, when.ToUniversalTime(), Digital: true, "RF-Hybrid");
-        _ = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(picture, when, analog: false));
+        if (from is not null) LastPicture = new(from, when.ToUniversalTime(), Digital: false, "RF-Hybrid");
+        // Kept with the analog pictures: RF-Hybrid is mostly analog (Dan, Dec 10, 2026).
+        _ = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(picture, when, analog: true));
         try
         {
             var png = await Task.Run(() => Pictures.EncodePng(picture));
-            string savedAs = Path.GetFileName(ReceivedFileSaver.Save(new ReceivedFile(name, png, 0), DigitalFolder, from, when));
-            GalleryIndex.Add(DigitalFolder, new GalleryEntry(savedAs, when, name, from, $"RF-Hybrid  ·  {mode.Name}  ·  {aboutP}", null, r.SnrDb));
+            string savedAs = Path.GetFileName(ReceivedFileSaver.Save(new ReceivedFile(name, png, 0), AnalogFolder, from, when));
+            GalleryIndex.Add(AnalogFolder, new GalleryEntry(savedAs, when, name, from, $"RF-Hybrid  ·  {mode.Name}  ·  {aboutP}", null, r.SnrDb));
             SendSupport.RaiseGalleryChanged();
             LiveCaption = $"{caption}\nSaved as \"{savedAs}\"";
             AppLog.Info("Receive", $"RF-Hybrid {mode.Name}" + (from is null ? "" : $" from {from}") +
@@ -122,7 +123,7 @@ public partial class ReceivePage
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PictureException)
         {
-            ShowError($"Received an RF-Hybrid picture ({mode.Name}), but couldn't save it to {DigitalFolder}: {ex.Message}");
+            ShowError($"Received an RF-Hybrid picture ({mode.Name}), but couldn't save it to {AnalogFolder}: {ex.Message}");
         }
     }
 }

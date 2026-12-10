@@ -38,7 +38,25 @@ public partial class MainWindow : Window
         RestorePlacement();
         GalleryPage.SendRequested += OnGallerySend;
         RFpix.Upload.UploadService.Restart();   // uploading pictures to a website, if that's set up
+        _ = Task.Run(MoveHybridPictures);
         _ = CheckForUpdateAsync(version);
+    }
+
+    /// <summary>RF-Hybrid pictures saved with the digital ones by 0.9.0 and earlier move to the Analog folder
+    /// (RFpix.Gallery.PictureFolders.MoveHybridToAnalog), in the background; the Gallery is told if any did.</summary>
+    private static void MoveHybridPictures()
+    {
+        try
+        {
+            int moved = RFpix.Gallery.PictureFolders.MoveHybridToAnalog();
+            if (moved == 0) return;
+            RFpix.Diagnostics.AppLog.Info("Gallery", $"Moved {moved} RF-Hybrid picture{(moved == 1 ? "" : "s")} from the Received folder's Digital folder to its Analog folder.");
+            Avalonia.Threading.Dispatcher.UIThread.Post(RFpix.Views.SendSupport.RaiseGalleryChanged);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            RFpix.Diagnostics.AppLog.Info("Gallery", $"Couldn't move the RF-Hybrid pictures to the Analog folder: {ex.Message}");
+        }
     }
 
     // ---- the Mac: sound devices saved garbled by 0.5.2 to 0.6.0 (see Audio/DeviceIdRepair.cs) ----

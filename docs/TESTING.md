@@ -21,6 +21,21 @@ signed. Click **More info**, then **Run anyway**.
 Your settings live in %AppData%\RFpix, and your received pictures, recordings and test results
 in Documents\RFpix. Uninstalling asks whether to remove the settings, and never removes your files.
 
+## Since v0.9.0 beta (for the next release)
+
+- **RF-Hybrid pictures are kept with the analog ones:** received RF-Hybrid pictures now go to `Received\Analog` and the
+  Gallery's analog list (it's mostly analog), and sent ones are marked Analog; website copies and uploads go to the
+  Analog folders too. RF-Hybrid pictures that 0.9.0 saved in `Received\Digital` move to `Received\Analog` when RFpix
+  starts. Please check yours moved, with their details, and that a new one lands in Analog.
+- **Received picture thumbnails on the Send tab:** with a template that shows a received picture (such as **Reply with
+  their picture**), the **Received picture** button shows the chosen one small; click it for the last 5 as thumbnails,
+  or **Older…** to pick an earlier one. The newest is chosen until you pick another, and a new arrival takes over until
+  then. Please check that picking one fills in **To**, and that a picture arriving doesn't change a hand-picked one.
+- **RF-FM+ shows only its own boxes on the Receive tab:** Offset, Clock and Strength (DRM's readings) no longer show for
+  RF-FM+, and the Reed-Solomon box is now **Repair**, with the sender's choice (*Fountain 20%*, 50% or 75%). That needs
+  the sender on this version too (one more byte in the details RF-FM+ already sends, in version 1.1 of its spec);
+  from 0.9.0 or earlier it reads just *Fountain*. Please check both.
+
 ## RF-Hybrid's weak-path speeds, serial framing and template favourites (new in v0.9.0 beta)
 
 - **Two new RF-Hybrid speeds for weak signals:** **DD20W** (320 × 240, 40 s) and **DD60W** (640 × 496, 2:00) send

@@ -1,7 +1,9 @@
 # RF-FM+ (RFpix FM): technical specification
 
-**Version 1, for RFpix 0.7.1 and newer (November 2026).** Called RFpix FM until RFpix 0.8.0, which renamed it
-RF-FM+ (December 2026); the signal is unchanged, and "RFpix FM" below means the same thing.
+**Version 1.1, for RFpix 0.7.1 and newer (November 2026; 1.1 December 2026).** Called RFpix FM until RFpix 0.8.0,
+which renamed it RF-FM+ (December 2026); the signal is unchanged, and "RFpix FM" below means the same thing.
+Version 1.1 adds one byte to the details block, the sender's fountain extra (section 8.3); a version 1 receiver
+reads the details exactly as before.
 
 RFpix FM is the digital picture signal RFpix uses on FM radios, simplex or through a repeater. This
 document describes it completely, so that anyone can recognize it on the air, see who is sending, and
@@ -308,16 +310,21 @@ already sent, filling its frames in the same way.
 
 ### 8.3 The details block (piece number 0xFFFF)
 
-Its piece holds the sender's callsign and the file's name:
+Its piece holds the sender's callsign, the file's name and the sender's fountain extra:
 
 | Bytes | What |
 | --- | --- |
 | 0 | 1 (the format) |
 | 1 | Length of the callsign, *c* (at most 12) |
 | 2 to 1 + *c* | The callsign, ASCII |
-| 2 + *c* | Length of the name, *m* (at most 255, and cut to fit the piece) |
-| 3 + *c* on | The name, UTF-8 (e.g. `tower.jpg`) |
+| 2 + *c* | Length of the name, *m* (at most 255, and cut to fit the piece with one byte to spare) |
+| 3 + *c* to 2 + *c* + *m* | The name, UTF-8 (e.g. `tower.jpg`) |
+| 3 + *c* + *m* | The fountain extra the sender chose, in percent (e.g. 20 for Fountain 20%), so a receiver can show it; 0 if not said (added in version 1.1) |
 | the rest | Zeros |
+
+Senders before version 1.1 (RFpix 0.9.0 and earlier) leave the byte after the name at zero, so it reads as
+"not said". A version 1 receiver reads the callsign and the name and passes over the rest, so the format byte
+stays 1.
 
 Its label (7.1) carries the file's number and *k*, like the file's pieces.
 

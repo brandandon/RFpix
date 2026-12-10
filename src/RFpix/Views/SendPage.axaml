@@ -14,6 +14,12 @@
              xmlns:controls="using:RFpix.Controls"
              x:Class="RFpix.Views.SendPage"
              DragDrop.AllowDrop="True" Background="Transparent">
+  <UserControl.Styles>
+    <!-- The received pictures' pop-up: wide enough for its six tiles in one row (a flyout is narrow to start with) -->
+    <Style Selector="FlyoutPresenter.ReceivedPopup">
+      <Setter Property="MaxWidth" Value="900" />
+    </Style>
+  </UserControl.Styles>
   <!-- The see-through background makes the whole page a place to drop a picture: without one,
        only the parts that draw something (the buttons, the choices) could take the drop, and the
        empty picture boxes showed the "no" cursor. -->
@@ -79,8 +85,38 @@
         <!-- For a template with a received-picture box: which picture (the newest to start with) -->
         <StackPanel x:Name="ReceivedField" Orientation="Horizontal" Spacing="6" Margin="0,0,16,6">
           <TextBlock Text="Received picture" VerticalAlignment="Center" />
-          <ComboBox x:Name="ReceivedBox" Width="280"
-                    ToolTip.Tip="The received picture shown in the template's box, to send it back with your report. Picking one puts its sender's callsign in the To box." />
+          <!-- The chosen picture, small; clicking shows the last 5 received as thumbnails, and Older… (Dan, Dec 10, 2026) -->
+          <Button x:Name="ReceivedButton" Width="280" Padding="4,2" HorizontalContentAlignment="Stretch"
+                  ToolTip.Tip="The received picture shown in the template's box, to send it back with your report. Click to pick from the last 5 received, or an older one. Picking one puts its sender's callsign in the To box.">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+              <Image x:Name="ReceivedThumb" Width="40" Height="30" Stretch="Uniform" />
+              <TextBlock x:Name="ReceivedText" Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="2" Text="▾" VerticalAlignment="Center" Opacity="0.75" />
+            </Grid>
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="ReceivedPopup">
+                <StackPanel Spacing="6">
+                  <StackPanel.Styles>
+                    <Style Selector="Button.ReceivedTile">
+                      <Setter Property="Padding" Value="6" />
+                      <Setter Property="Width" Value="128" />
+                      <Setter Property="HorizontalContentAlignment" Value="Center" />
+                      <Setter Property="VerticalContentAlignment" Value="Top" />
+                      <Setter Property="BorderThickness" Value="1" />
+                      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+                      <Setter Property="Background" Value="Transparent" />
+                    </Style>
+                    <Style Selector="Button.ReceivedTile.Selected">
+                      <Setter Property="BorderThickness" Value="2" />
+                      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+                    </Style>
+                  </StackPanel.Styles>
+                  <TextBlock Text="The last 5 pictures received" Opacity="0.75" FontSize="12" />
+                  <StackPanel x:Name="ReceivedTiles" Orientation="Horizontal" Spacing="6" />
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
         </StackPanel>
         <!-- The template's text marked "Change on the Send tab" in the editor (0.9.0) -->
         <StackPanel x:Name="TextsPanel" Orientation="Horizontal" Spacing="16" Margin="0,0,0,6" />

@@ -166,6 +166,44 @@ public class FmSignalTests
     }
 
     [Fact]
+    public void The_details_carry_the_senders_fountain_extra_and_older_details_read_as_not_said()
+    {
+        // Version 1.1 of the spec (Dan, Dec 10, 2026): one byte after the name.
+        var info = FmFileInfo.FromPayload(new FmFileInfo("N0CALL", "tower.jpg", 50).ToPayload(60))!;
+        Assert.Equal(("N0CALL", "tower.jpg", 50), (info.Callsign, info.Name, info.RepairPercent));
+        var payload = new FmFileInfo("N0CALL", "tower.jpg", 20).ToPayload(60);
+        Assert.Equal(1, payload[0]);                       // the format stays 1, for older receivers
+        Assert.Equal(20, payload[3 + 6 + 9]);              // right after the name
+
+        // From RFpix 0.9.0 and earlier: zeros after the name.
+        var old = new byte[60];
+        old[0] = 1; old[1] = 6; "N0CALL"u8.ToArray().CopyTo(old, 2); old[8] = 9; "tower.jpg"u8.ToArray().CopyTo(old, 9);
+        Assert.Equal(("N0CALL", "tower.jpg", 0), FmFileInfo.FromPayload(old) is { } o ? (o.Callsign, o.Name, o.RepairPercent) : default);
+
+        // A long name is cut one byte shorter, leaving room for the percent.
+        var longName = FmFileInfo.FromPayload(new FmFileInfo("N0CALL", new string('x', 100), 75).ToPayload(40))!;
+        Assert.Equal(40 - 4 - 6, longName.Name.Length);
+        Assert.Equal(75, longName.RepairPercent);
+    }
+
+    [Fact]
+    public void The_live_receiver_tells_the_senders_fountain_extra()
+    {
+        var mode = FmSignalMode.All[2];
+        var (data, k) = FmSignalTransmitter.Wrap(File(3000), "jpg", mode, 50);
+        var signal = FmSignalTransmitter.Audio(data, k, mode, fileNumber: 9, new FmFileInfo("N0CALL", "fountain.jpg", 50));
+        var audio = new float[48000].Concat(signal).ToArray();
+        var rx = new FmSignalLiveReceiver();
+        int heard = 0;
+        for (int i = 0; i < audio.Length; i += 4800)
+        {
+            rx.AddSamples(audio[i..Math.Min(audio.Length, i + 4800)], Math.Min(4800, audio.Length - i), 48000);
+            if (rx.Heard is { } h) heard = Math.Max(heard, h.RepairPercent);
+        }
+        Assert.Equal(50, heard);
+    }
+
+    [Fact]
     public void The_same_file_from_two_stations_is_complete_both_times_each_from_its_own_sender()
     {
         // Nov 27, 2026: every station's test 17 is the same file; once one had come through, the next station's

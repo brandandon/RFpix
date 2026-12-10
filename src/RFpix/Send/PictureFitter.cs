@@ -64,7 +64,8 @@ public sealed record FittedPicture(
 
     /// <summary>The sound of the picture going out from <paramref name="callsign"/>: HamDRM, or RFpix's FM signal.</summary>
     public float[] Audio(string callsign) => Profile.FmMode is { } mode
-        ? FmSignalTransmitter.Audio(SendData, FmSourcePieces, mode, FmFileNumber, new FmFileInfo(callsign, FileName))
+        ? FmSignalTransmitter.Audio(SendData, FmSourcePieces, mode, FmFileNumber,
+                                    new FmFileInfo(callsign, FileName, Math.Max(Profile.RepairPercent, SendProfile.FountainChoices[0])))
         : Transmitter(callsign).Audio();
 }
 

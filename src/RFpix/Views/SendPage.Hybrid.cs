@@ -86,7 +86,7 @@ public partial class SendPage
         string call = SendSupport.Callsign;
         if (SendSupport.Problem(_output, call) is { } problem) { ShowStatus(problem, problem: true); return; }
         if (SendSupport.IsSending) { ShowStatus(AlreadySending, problem: true); return; }
-        string? notSaved = SendSupport.RecordSentPicture(picture, $"{PictureName}.jpg", $"RF-Hybrid  ·  {mode.Name}", call, analog: false);
+        string? notSaved = SendSupport.RecordSentPicture(picture, $"{PictureName}.jpg", $"RF-Hybrid  ·  {mode.Name}", call, analog: true);   // with the analog pictures (Dan, Dec 10)
         Transmit(HybridSound(picture, mode), $"{PictureName} in RF-Hybrid",
                  $"Sent {PictureName} in RF-Hybrid ({mode.Name})." + (notSaved is null ? "" : $" ({notSaved})"),
                  TimeSpan.Zero, after: AfterSending);   // HF: no repeater lead-in

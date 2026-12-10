@@ -317,7 +317,7 @@ This section covers what's the same in every mode; sections 6 to 9 cover what's 
 | **Level** | How loud the radio's audio is, in dB. Yellow means too quiet for pictures to decode; orange means too loud. |
 | **Receive level** | Sets the radio's recording level: adjust it for the best image reception. See [Setting the receive level](#setting-the-receive-level). |
 | **Listening for** | The mode RFpix decodes: **Analog SSTV**, **DRM**, **RF-FM+** or **RF-Hybrid**. The same choice as **Send as** on the Send tab: change it on either and both follow (see What RFpix listens for, below). |
-| **Signal boxes** | Offset, Clock, Strength and Quality of a DRM or RF-FM+ signal (sections 7 and 8); for analog, the mode, the line and who it's from (section 6); for RF-Hybrid (section 9), its speed, how much has arrived, its Quality, the **Picture** it should give (*about P3*, say) and who it's From. |
+| **Signal boxes** | Offset, Clock, Strength and Quality of a DRM signal, or just the Quality of an RF-FM+ one (sections 7 and 8); for analog, the mode, the line and who it's from (section 6); for RF-Hybrid (section 9), its speed, how much has arrived, its Quality, the **Picture** it should give (*about P3*, say) and who it's From. |
 | **Settings boxes** | How a DRM or RF-FM+ picture was sent: Mode, Bandwidth, QAM, Interleave, Protection, Reed-Solomon, and who it's From. |
 | **Waterfall** (left) | The sound the radio hears, as a picture that scrolls down. Each signal shows as a coloured trace. |
 | **Picture** (right) | The last picture received, with its name, who sent it, and where it was saved. **Double-click it** to show pictures in a window of their own (below). |
@@ -361,7 +361,7 @@ On SSB, a signal sitting off its marks means the two stations are off frequency 
 
 #### Where pictures are saved
 
-DRM, RF-FM+ and RF-Hybrid pictures go to **Documents\RFpix\Received\Digital**, and analog pictures to **Documents\RFpix\Received\Analog**. Each file is named with the date, time and sender, for example *2026-10-22 2130 N0ABC tower.jpg*. (If you've moved your pictures with **Change folder…** on the Gallery page, they go to that folder's Received instead.) Every picture also appears in the **Gallery** (section 16), and can be copied to your website (section 17).
+DRM and RF-FM+ pictures go to **Documents\RFpix\Received\Digital**, and analog and RF-Hybrid pictures to **Documents\RFpix\Received\Analog** (RF-Hybrid is mostly analog; RFpix 0.9.0 and earlier put it with the digital pictures, and RFpix moves those to Analog when it starts). Each file is named with the date, time and sender, for example *2026-10-22 2130 N0ABC tower.jpg*. (If you've moved your pictures with **Change folder…** on the Gallery page, they go to that folder's Received instead.) Every picture also appears in the **Gallery** (section 16), and can be copied to your website (section 17).
 
 #### Recording each picture
 
@@ -468,7 +468,7 @@ When someone asks *you* for pieces of one of your pictures, a bar appears at the
 
 Pick **RF-FM+** under **Listening for**. RF-FM+ (called RFpix FM before 0.8.0) is RFpix's own digital signal for FM radios, simplex or through a repeater; only RFpix 0.7.1 or newer sends and receives it. Like DRM, a picture arrives as a file, and when it's complete it's an exact copy of the file sent.
 
-- **On the Receive tab,** while an RF-FM+ signal arrives, the digital boxes show its speed (**Mode** reads FM 1 to FM 6, **QAM** the QAM in the middle of the band, **Protection** the error correction), the sender's callsign, and the **Quality** (green when it's enough for that speed). The line under the picture says how many of the pieces needed have arrived.
+- **On the Receive tab,** while an RF-FM+ signal arrives, the digital boxes show its speed (**Mode** reads FM 1 to FM 6, **QAM** the QAM in the middle of the band, **Protection** the error correction), **Repair** (the sender's choice, such as *Fountain 20%*; just *Fountain* from RFpix 0.9.0 or earlier), the sender's callsign, and the **Quality** (green when it's enough for that speed). Offset, Clock and Strength are DRM's readings, so they don't show for RF-FM+. The line under the picture says how many of the pieces needed have arrived.
 - **It goes out in frames of about 3 seconds.** A station that tunes in late, or loses the repeater for a few seconds, picks up at the next frame. The sender's callsign and the picture's name go out every few frames, so a late station still gets them.
 - **It always carries the fountain code,** so a station that misses part of a picture can catch the rest when it's sent again, and **missing pieces** are asked for as for DRM's Fountain pictures (section 7, Missing pieces): the request goes out in RF-FM+ itself, one frame of about 3 seconds, and the sender's RFpix answers with new repair pieces at the picture's own speed.
 
@@ -750,7 +750,7 @@ To use any template:
 2. Each template is shown on your own picture. Click one to use it, or **No template** for none.
 3. If the template has codes such as %to, boxes appear below the Template button: type the other station's callsign in **To**, their name in **Name**, the report in **RST**, and, for **Split**, the frequency you'll listen on in **Listening on** (14.236, say).
 4. If any of the template's text is marked **Change on the Send tab** (in the editor), a box for it appears too, with its name (such as **Message**). Change the words before sending. What you type is remembered for next time; the **↺** button beside the box puts the template's own text back. The template itself isn't changed.
-5. If the template shows a received picture (such as **Reply with their picture**), a **Received picture** list appears too, with your newest received picture chosen. Pick the one you're replying to: its sender's callsign goes in the **To** box for you (you can still change it).
+5. If the template shows a received picture (such as **Reply with their picture**), a **Received picture** button appears too, showing your newest received picture small with its sender's callsign and time. Click it to see the last 5 pictures received as thumbnails (each with its callsign, and its time, or its date if it isn't from today), and click the one you're replying to: its sender's callsign goes in the **To** box for you (you can still change it). **Older…** opens your Received folder to pick an earlier picture. Until you pick one, the newest stays chosen and each new picture takes over as it arrives.
 
 The **As sent** picture shows the result. Templates are drawn again just before sending, so the date and time on them are the sending time.
 
@@ -871,7 +871,7 @@ The **Gallery** page shows every picture you've received and sent, newest first,
 
 *The Received tab: digital pictures on the left, analog on the right, each grouped by day.*
 
-- **Received** shows digital pictures on the left and analog pictures on the right, each with its own count and scroll bar.
+- **Received** shows digital pictures (DRM and RF-FM+) on the left and analog pictures (analog SSTV and RF-Hybrid) on the right, each with its own count and scroll bar.
 - **Sent** shows the pictures you've sent, each marked **Digital** or **Analog** beside its time.
 - **Find** narrows the list to pictures whose callsign or name contains what you type.
 - **Open folder** opens the folder the pictures are in. The line under the tabs says where that is.
@@ -911,7 +911,7 @@ RFpix can keep your website showing the latest pictures you've received. It work
 #### Setting it up
 
 1. **Copies for the website:** tick **Save a JPEG copy of each picture received**. Leave **Write the date and time on the copy** ticked to stamp each copy in its lower left corner, as MMSSTV does. Tick **Copy the pictures I send too** if your site should show those as well.
-2. **Folder:** where the copies go (C:\FTPIMAGE to start with). Digital and analog copies are kept apart, in its **Digital** and **Analog** folders.
+2. **Folder:** where the copies go (C:\FTPIMAGE to start with). Digital and analog copies are kept apart, in its **Digital** and **Analog** folders (RF-Hybrid pictures go with the analog ones).
 3. **Upload:** tick **Upload new pictures from that folder to my website**. Below it, **Upload analog pictures found without their VIS code, when at least … of the picture arrived** decides what happens to analog pictures that RFpix found partway through (you started listening late, or the VIS code was lost in noise): untick it to never upload them, or choose how much must have arrived (25%, 50%, 75% or 100%). Pictures that came with their VIS code are always uploaded. (Whether they're kept in the Gallery is a separate setting, on **Settings > Misc**.)
 4. **Server:** choose the **Connection** (FTP, FTPS or SFTP, as your web host says), and type the **Server address**, **Port** (21 for FTP and FTPS, 22 for SFTP), **User name** and **Password**. The password is kept encrypted, for your Windows account only.
 5. **Folder on the server** for digital pictures, and for analog pictures: where on the site each kind goes. Leave one blank for the folder you log in to.
@@ -950,7 +950,7 @@ When you've worked a station, click **Log QSO** at the top of the TX/RX page (be
 | **Mode** | SSTV. |
 | **RST sent** | The Send tab's **RST** box. |
 | **RST received**, **Their grid** | Left for you to type. |
-| **Comment** | The analog mode (such as *Scottie 2*), or *HamDRM* for a digital picture. |
+| **Comment** | The analog mode (such as *Scottie 2*), *RF-Hybrid*, or *HamDRM* for a digital picture. |
 
 Check or change any box, then click **Log**. The contact goes to two places:
 

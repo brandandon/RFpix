@@ -541,6 +541,9 @@ public partial class ReceivePage : UserControl, IDisposable
         Show(DigitalBoxes, _boxes == BoxesShow.Digital);
         Show(AnalogBoxes, analog);
         Show(HybridBoxes, _boxes == BoxesShow.Hybrid);
+        // Only the boxes a mode uses: RF-FM+ has no Offset, Clock or Strength (HamDRM's readings; Dan, Dec 10, 2026).
+        bool fmBoxes = fm is not null || _listening == ListenFor.Fm;
+        OffsetBox.IsVisible = ClockBox.IsVisible = StrengthBox.IsVisible = !fmBoxes;
         // The marks follow the kind last received (a HamDRM transmission counts once its FAC, the
         // settings it sends, has been read, so noise doesn't switch them), or the choice when it changes.
         PictureMode? arriving = analogNow ? PictureMode.Analog : hybridNow is not null ? PictureMode.Hybrid
@@ -562,7 +565,7 @@ public partial class ReceivePage : UserControl, IDisposable
 
         if (fm is not null)
         {
-            // RFpix's FM signal: no offset to tune (it's FM) and no strength reading; its quality.
+            // RFpix's FM signal: no offset to tune (it's FM) and no strength reading (those boxes are hidden); its quality.
             SignalOffset.Text = SignalClock.Text = SignalStrength.Text = Empty;
             SignalQuality.Text = $"{fm.QualityDb:0} dB ({fm.Mode.QualityNeededDb:0})";
             ShowQualityColour(fm.QualityDb >= fm.Mode.QualityNeededDb);
@@ -621,7 +624,8 @@ public partial class ReceivePage : UserControl, IDisposable
             HeardInterleave.Text = "3 s";
             var (top, bottom) = Ldpc.Rates[fm.Mode.RateIndex];
             HeardProtection.Text = $"{top}/{bottom}";
-            HeardReedSolomon.Text = "Fountain";
+            ReedSolomonLabel.Text = "Repair";   // RF-FM+ always uses the fountain code, never Reed-Solomon
+            HeardReedSolomon.Text = fm.RepairPercent > 0 ? $"Fountain {fm.RepairPercent}%" : "Fountain";
             HeardCallsign.Text = fm.Callsign ?? "…";
             TransmissionText.Text = $"RF-FM+  ·  {fm.Good} of {fm.Blocks} blocks came through in the last frame";
             return;
@@ -635,6 +639,7 @@ public partial class ReceivePage : UserControl, IDisposable
             HeardQam.Text = fac is null ? "…" : fac.Qam.ToString();
             HeardInterleave.Text = fac?.Interleave.ToString() ?? "…";
             HeardProtection.Text = fac?.Protection.ToString() ?? "…";
+            ReedSolomonLabel.Text = "Reed-Solomon";
             HeardReedSolomon.Text = heard.RepairCode ? "Fountain" : heard.ReedSolomon switch { null => "…", 0 => "None", var rs => $"RS{rs}" };
             HeardCallsign.Text = heard.Callsign switch { null => "…", "" => "(none)", var c => c };
             int good = _receiver.FacGood, total = _receiver.FacGood + _receiver.FacFailed;
