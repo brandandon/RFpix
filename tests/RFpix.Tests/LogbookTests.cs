@@ -135,6 +135,8 @@ public sealed class LogbookTests : IDisposable
 
         // A digital picture: "HamDRM" in the comment.
         Assert.Equal("HamDRM", QsoDraft.Make(heard with { Digital = true }, "", "", "", now, null, "", "").Comment);
+        // RF-Hybrid, kept with the analog pictures: its name in the comment.
+        Assert.Equal("RF-Hybrid", QsoDraft.Make(heard with { Detail = "RF-Hybrid" }, "", "", "", now, null, "", "").Comment);
 
         // Nothing received: the Send tab's To, and now.
         var fromSend = QsoDraft.Make(null, "w9bed", "Ann", "59", now, null, "N0CALL", "");

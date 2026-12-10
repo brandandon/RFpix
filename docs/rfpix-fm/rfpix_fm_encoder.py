@@ -235,16 +235,17 @@ def repair_piece(source, r):
 INFO_NUMBER, REQUEST_NUMBER = 0xFFFF, 0xFFFE
 
 
-def info_payload(callsign, name, size):
+def info_payload(callsign, name, size, percent=0):
     call = callsign[:12].encode('ascii')
     nm = name.encode('utf-8')
-    nm = nm[:min(size - 3 - len(call), 255)]
+    nm = nm[:min(size - 4 - len(call), 255)]
     p = bytearray(size)
     p[0] = 1
     p[1] = len(call)
     p[2:2 + len(call)] = call
     p[2 + len(call)] = len(nm)
     p[3 + len(call):3 + len(call) + len(nm)] = nm
+    p[3 + len(call) + len(nm)] = max(0, min(percent, 255))   # the fountain extra (version 1.1)
     return bytes(p)
 
 
@@ -310,7 +311,7 @@ def transmission(data, extension, speed, percent=20, file_number=1, callsign='N0
     while frames * per - sum(has_info(f, frames) for f in range(frames)) < count:
         frames += 1
     slots = frames * per - sum(has_info(f, frames) for f in range(frames))
-    info = info_payload(callsign, name, size)
+    info = info_payload(callsign, name, size, percent)
     sound, number = [], 0
 
     def piece(n):

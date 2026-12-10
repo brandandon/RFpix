@@ -14,7 +14,8 @@ namespace RFpix.Receive;
 
 public static class ReceivedFileSaver
 {
-    /// <summary>Inside the Received folder, digital (HamDRM) and analog SSTV pictures each have their own.</summary>
+    /// <summary>Inside the Received folder, digital (HamDRM, RF-FM+) and analog (analog SSTV, RF-Hybrid) pictures each
+    /// have their own.</summary>
     public const string DigitalSubfolder = "Digital", AnalogSubfolder = "Analog";
 
     /// <summary>Saves a received file and returns the full path it was saved to.</summary>

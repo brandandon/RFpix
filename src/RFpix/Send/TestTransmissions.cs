@@ -66,7 +66,7 @@ public sealed record TestTransmission(int Number, TransmitSettings Settings, str
         if (Hybrid is { } hybrid) return HybridPicture.Transmit(Pictures.Decode(Picture()), hybrid, callsign, HybridName);
         if (FmMode is not { } mode) return Transmitter(callsign).Audio();
         var (data, k) = FmSignalTransmitter.Wrap(Picture(), "jpg", mode, RepairPercent);
-        return FmSignalTransmitter.Audio(data, k, mode, FmFileNumber, new FmFileInfo(callsign, FileName));
+        return FmSignalTransmitter.Audio(data, k, mode, FmFileNumber, new FmFileInfo(callsign, FileName, RepairPercent));
     }
 
     /// <summary>How long it is on the air.</summary>

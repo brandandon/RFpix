@@ -75,14 +75,15 @@
         <TextBlock x:Name="RecordText" FontSize="12" IsVisible="False" />
         <!-- A problem (otherwise hidden). Then the HamDRM signal's offset, clock, strength and quality,
              one fixed-size box each; quality green when good enough for the settings, red when not.
+             For RF-FM+ only its Quality shows: the other three are HamDRM's readings (Dan, Dec 10, 2026).
              The boxes show only while a picture is arriving; their space stays, empty, otherwise. -->
         <TextBlock x:Name="SignalText" FontWeight="SemiBold" IsVisible="False" />
         <Panel x:Name="BoxesArea">
         <StackPanel x:Name="DigitalBoxes" Opacity="0" IsHitTestVisible="False">
         <WrapPanel x:Name="SignalPanel">
-          <Border Classes="Setting" Width="104"><StackPanel><TextBlock Classes="SettingLabel" Text="Offset" /><TextBlock x:Name="SignalOffset" Classes="SettingValue" /></StackPanel></Border>
-          <Border Classes="Setting" Width="92"><StackPanel><TextBlock Classes="SettingLabel" Text="Clock" /><TextBlock x:Name="SignalClock" Classes="SettingValue" /></StackPanel></Border>
-          <Border Classes="Setting" Width="76"><StackPanel><TextBlock Classes="SettingLabel" Text="Strength" /><TextBlock x:Name="SignalStrength" Classes="SettingValue" /></StackPanel></Border>
+          <Border x:Name="OffsetBox" Classes="Setting" Width="104"><StackPanel><TextBlock Classes="SettingLabel" Text="Offset" /><TextBlock x:Name="SignalOffset" Classes="SettingValue" /></StackPanel></Border>
+          <Border x:Name="ClockBox" Classes="Setting" Width="92"><StackPanel><TextBlock Classes="SettingLabel" Text="Clock" /><TextBlock x:Name="SignalClock" Classes="SettingValue" /></StackPanel></Border>
+          <Border x:Name="StrengthBox" Classes="Setting" Width="76"><StackPanel><TextBlock Classes="SettingLabel" Text="Strength" /><TextBlock x:Name="SignalStrength" Classes="SettingValue" /></StackPanel></Border>
           <Border Classes="Setting" x:Name="QualityBox" Width="110"
                   ToolTip.Tip="Green: good enough for the settings being sent. Red: too weak or noisy for them; pieces will be lost.">
             <StackPanel><TextBlock x:Name="QualityLabel" Classes="SettingLabel" Text="Quality" /><TextBlock x:Name="SignalQuality" Classes="SettingValue" /></StackPanel>
@@ -96,7 +97,8 @@
           <Border Classes="Setting" Width="76"><StackPanel><TextBlock Classes="SettingLabel" Text="QAM" /><TextBlock x:Name="HeardQam" Classes="SettingValue" /></StackPanel></Border>
           <Border Classes="Setting" Width="84"><StackPanel><TextBlock Classes="SettingLabel" Text="Interleave" /><TextBlock x:Name="HeardInterleave" Classes="SettingValue" /></StackPanel></Border>
           <Border Classes="Setting" Width="84"><StackPanel><TextBlock Classes="SettingLabel" Text="Protection" /><TextBlock x:Name="HeardProtection" Classes="SettingValue" /></StackPanel></Border>
-          <Border Classes="Setting" Width="96"><StackPanel><TextBlock Classes="SettingLabel" Text="Reed-Solomon" /><TextBlock x:Name="HeardReedSolomon" Classes="SettingValue" /></StackPanel></Border>
+          <!-- RF-FM+: "Repair", with the sender's fountain extra (Fountain 20%) -->
+          <Border Classes="Setting" Width="112"><StackPanel><TextBlock x:Name="ReedSolomonLabel" Classes="SettingLabel" Text="Reed-Solomon" /><TextBlock x:Name="HeardReedSolomon" Classes="SettingValue" /></StackPanel></Border>
           <Border Classes="Setting" Width="110"><StackPanel><TextBlock Classes="SettingLabel" Text="From" /><TextBlock x:Name="HeardCallsign" Classes="SettingValue" /></StackPanel></Border>
         </WrapPanel>
         <!-- Analog SSTV: the mode, "Line 123 of 256", and the sender's callsign from its FSK ID -->

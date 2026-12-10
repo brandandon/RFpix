@@ -60,8 +60,13 @@ public sealed record FmRequest(int FileNumber, int SourcePieces, int PieceBytes,
     }
 }
 
-/// <summary>A file's details, sent with it: who sent it, and its name.</summary>
-public sealed record FmFileInfo(string Callsign, string Name)
+/// <summary>A file's details, sent with it: who sent it, its name, and the sender's repair-code (fountain) extra
+/// in percent (0: not said; RFpix 0.9.0 and earlier didn't send it).</summary>
+/// <remarks>Laid out as: version (1), the callsign's length and the callsign (ASCII, up to 12), the name's length
+/// and the name (UTF-8), then the repair percent in one byte (added Dec 10, 2026, after the name, so the version
+/// stays 1: RFpix 0.9.0 and earlier read the details as before and pass over it). The rest of the block is zeros,
+/// so details from an older sender read as 0: not said.</remarks>
+public sealed record FmFileInfo(string Callsign, string Name, int RepairPercent = 0)
 {
     private const byte Version = 1;
 
@@ -71,13 +76,14 @@ public sealed record FmFileInfo(string Callsign, string Name)
         var payload = new byte[bytes];
         var call = Encoding.ASCII.GetBytes(Callsign.Length > 12 ? Callsign[..12] : Callsign);
         var name = Encoding.UTF8.GetBytes(Name);
-        int room = bytes - 3 - call.Length;
+        int room = bytes - 4 - call.Length;   // version, two lengths and the repair percent
         if (name.Length > Math.Min(room, 255)) name = name[..Math.Min(room, 255)];
         payload[0] = Version;
         payload[1] = (byte)call.Length;
         call.CopyTo(payload, 2);
         payload[2 + call.Length] = (byte)name.Length;
         name.CopyTo(payload, 3 + call.Length);
+        payload[3 + call.Length + name.Length] = (byte)Math.Clamp(RepairPercent, 0, 255);
         return payload;
     }
 
@@ -91,7 +97,8 @@ public sealed record FmFileInfo(string Callsign, string Name)
         if (3 + callLength + nameLength > payload.Length) return null;
         string call = Encoding.ASCII.GetString(payload, 2, callLength);
         string name = Encoding.UTF8.GetString(payload, 3 + callLength, nameLength);
-        return new FmFileInfo(call, name);
+        int at = 3 + callLength + nameLength;
+        return new FmFileInfo(call, name, at < payload.Length ? payload[at] : 0);
     }
 }
 

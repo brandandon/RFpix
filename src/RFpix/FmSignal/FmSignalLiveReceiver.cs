@@ -20,7 +20,10 @@ namespace RFpix.FmSignal;
 /// <param name="Good">Its blocks that came through.</param>
 /// <param name="Blocks">Its blocks.</param>
 /// <param name="File">The file it was carrying, if any piece of one came through.</param>
-public sealed record FmHeard(FmSignalMode Mode, double QualityDb, int Good, int Blocks, FmUnfinishedFile? File, string? Callsign);
+/// <param name="RepairPercent">The sender's fountain extra in percent, from the file's details (0: not said or not
+/// heard yet; RFpix 0.9.0 and earlier don't send it).</param>
+public sealed record FmHeard(FmSignalMode Mode, double QualityDb, int Good, int Blocks, FmUnfinishedFile? File, string? Callsign,
+                             int RepairPercent = 0);
 
 /// <summary>How one file came through in one transmission (for the test log).</summary>
 /// <param name="Name">Its name, if its details arrived.</param>
@@ -289,7 +292,9 @@ public sealed class FmSignalLiveReceiver
             }
             var current = _collector.Current;
             string? call = current?.Callsign ?? Heard?.Callsign;
-            Heard = new FmHeard(frame.Mode, frame.SnrDb, frame.Good, frame.Blocks, current, call);
+            // The sender's fountain extra, from the file's details (0: not said, or not heard yet).
+            int repair = _thisTransmission.Values.Select(h => h.Info?.RepairPercent ?? 0).LastOrDefault(p => p > 0, Heard?.RepairPercent ?? 0);
+            Heard = new FmHeard(frame.Mode, frame.SnrDb, frame.Good, frame.Blocks, current, call, repair);
         }
     }
 
