@@ -23,10 +23,6 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
 
 ## Since v0.9.0 beta (for the next release)
 
-- **"Signal Detected" on the Receive tab:** while listening for one mode, RFpix notes when it hears another
-  (**⚠ Analog Signal Detected**, **DRM**, **RF-FM+** or **RF-Hybrid Signal Detected**) with a **Switch** button; it
-  never switches by itself. Please check it appears for each mode (a station sending another mode, or Play
-  recording…), that noise and voice don't set it off, and that Switch catches the next picture.
 - **RF-Hybrid pictures are kept with the analog ones:** received RF-Hybrid pictures now go to `Received\Analog` and the
   Gallery's analog list (it's mostly analog), and sent ones are marked Analog; website copies and uploads go to the
   Analog folders too. RF-Hybrid pictures that 0.9.0 saved in `Received\Digital` move to `Received\Analog` when RFpix
@@ -42,6 +38,10 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
 
 ## RF-Hybrid's weak-path speeds, serial framing and template favourites (new in v0.9.0 beta)
 
+- **"Signal Detected" on the Receive tab:** while listening for one mode, RFpix notes when it hears another
+  (**⚠ Analog Signal Detected**, **DRM**, **RF-FM+** or **RF-Hybrid Signal Detected**) with a **Switch** button; it
+  never switches by itself. Please check it appears for each mode (a station sending another mode, or Play
+  recording…), that noise and voice don't set it off, and that Switch catches the next picture.
 - **Two new RF-Hybrid speeds for weak signals:** **DD20W** (320 × 240, 40 s) and **DD60W** (640 × 496, 2:00) send
   the same pictures as DD20 and DD60 in twice the time. On the test bench they get a picture through signals about
   4 dB weaker, and a cleaner picture wherever both get through. The Speed list now reads DD20, DD20W, DD60, DD60W,
