@@ -27,6 +27,9 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   Gallery's analog list (it's mostly analog), and sent ones are marked Analog; website copies and uploads go to the
   Analog folders too. RF-Hybrid pictures that 0.9.0 saved in `Received\Digital` move to `Received\Analog` when RFpix
   starts. Please check yours moved, with their details, and that a new one lands in Analog.
+- **RF-Hybrid on uneven noise:** the receiver now weighs each tone by its own noise when the noise isn't even
+  (a birdie, splatter, a tilted receive filter). Nothing to set. Please note whether weak RF-Hybrid pictures come
+  through more often on a noisy band, and that strong ones look as before.
 - **Received picture thumbnails on the Send tab:** with a template that shows a received picture (such as **Reply with
   their picture**), the **Received picture** button shows the chosen one small; click it for the last 5 as thumbnails,
   or **Older…** to pick an earlier one. The newest is chosen until you pick another, and a new arrival takes over until
@@ -35,9 +38,6 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   RF-FM+, and the Reed-Solomon box is now **Repair**, with the sender's choice (*Fountain 20%*, 50% or 75%). That needs
   the sender on this version too (one more byte in the details RF-FM+ already sends, in version 1.1 of its spec);
   from 0.9.0 or earlier it reads just *Fountain*. Please check both.
-- **RF-Hybrid on uneven noise:** the receiver now weighs each tone by its own noise when the noise isn't even
-  (a birdie, splatter, a tilted receive filter). Nothing to set. Please note whether weak RF-Hybrid pictures come
-  through more often on a noisy band, and that strong ones look as before.
 
 ## RF-Hybrid's weak-path speeds, serial framing and template favourites (new in v0.9.0 beta)
 
