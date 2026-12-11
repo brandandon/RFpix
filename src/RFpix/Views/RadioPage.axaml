@@ -89,8 +89,6 @@
           <RadioButton x:Name="PttDtr" GroupName="Ptt" Content="DTR line" />
           <RadioButton x:Name="PttVox" GroupName="Ptt" Content="VOX" />
         </StackPanel>
-        <TextBlock Classes="Hint" TextWrapping="Wrap"
-                   Text="VOX: the radio keys itself when RFpix's sound starts, so RFpix sends no key command. Turn VOX on in the radio and set its level so RFpix's audio trips it." />
         <!-- The IC-9700, the FT-991A, and radios shared through HRD. Takes effect at once, even while connected. -->
         <CheckBox x:Name="DataModeBox" IsCheckedChanged="OnDataModeChanged"
                   Content="Switch the IC-9700 to data mode while transmitting (FM → FM-D, USB → USB-D), and back afterwards"
@@ -110,7 +108,7 @@
         <TextBlock x:Name="FrequencyText" FontSize="30" FontWeight="SemiBold" />
         <TextBlock x:Name="StatusText" TextWrapping="Wrap" />
         <TextBlock Classes="Hint" TextWrapping="Wrap"
-                   Text="Test PTT puts the radio on the air for 2 seconds (with no audio). Use a dummy load, or low power on a clear frequency. RFpix never leaves the transmitter keyed: a time limit always releases it." />
+                   Text="Test PTT puts the radio on the air for 2 seconds (with no audio)." />
       </StackPanel>
 
       <!-- Filled by the Settings page: the radio's sound devices -->

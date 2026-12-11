@@ -13,7 +13,7 @@
       <StackPanel Spacing="6">
         <TextBlock Text="Copies for the website" FontWeight="SemiBold" />
         <CheckBox x:Name="SaveCopiesBox" Content="Save a JPEG copy of each picture received" />
-        <CheckBox x:Name="StampBox" Content="Write the date and time on the copy (lower left corner, as MMSSTV does)" Margin="26,0,0,0" />
+        <CheckBox x:Name="StampBox" Content="Write the date and time on the copy" Margin="26,0,0,0" />
         <CheckBox x:Name="CopySentBox" Content="Copy the pictures I send too" Margin="26,0,0,0" />
         <StackPanel Orientation="Horizontal" Spacing="8" Margin="26,4,0,0">
           <TextBlock Text="Folder" VerticalAlignment="Center" />
@@ -21,7 +21,7 @@
           <Button Content="Browse…" Click="OnBrowseClick" />
         </StackPanel>
         <TextBlock Classes="Hint" TextWrapping="Wrap" Margin="26,0,0,0"
-                   Text="The pictures in the Received folder stay as they came; these copies are for the website. Digital (HamDRM) and analog SSTV copies are kept apart, in the folder's Digital and Analog subfolders. Another uploader (the SSTV Auto Uploader, say) can watch those instead of RFpix." />
+                   Text="Use this folder to stage files to upload (i.e. pictures for WorldSSTV)" />
       </StackPanel>
 
       <!-- Uploading -->
@@ -33,10 +33,8 @@
           <ComboBox x:Name="NoVisPercentBox" Width="90" VerticalAlignment="Center" />
           <TextBlock Text="of the picture arrived" VerticalAlignment="Center" Margin="8,0,0,0" />
         </WrapPanel>
-        <TextBlock Classes="Hint" TextWrapping="Wrap" Margin="52,0,0,0"
-                   Text="A picture whose VIS code was missed (you started listening partway through, or the code was lost in noise) is found from its sync pulses and starts partway down. Pictures that came with their VIS code are always uploaded." />
-        <TextBlock Classes="Hint" TextWrapping="Wrap" Margin="26,0,0,0"
-                   Text="As the SSTV Auto Uploader does: the newest picture becomes image1.jpg and the others move up (image1 to image2...), so the website shows the latest ones. Digital and analog pictures go to their own folders on the server below, each with its own image1, image2 and so on (as many as Pictures shown, below). Each file is then moved into its folder's Archives subfolder. Don't run both at once." />
+          <TextBlock Classes="Hint" TextWrapping="Wrap" Margin="26,0,0,0"
+                   Text="The newest picture becomes image1.jpg and the others move up (image1 to image2...)" />
       </StackPanel>
 
       <!-- Server -->

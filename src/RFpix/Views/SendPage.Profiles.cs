@@ -59,8 +59,8 @@ public partial class SendPage
     private void ShowSignalChoice()
     {
         bool fm = _fm;
-        if (_analog) { FmHint.IsVisible = false; return; }   // analog SSTV and RF-Hybrid: none of these show (ShowSendAs)
-        SpeedPanel.IsVisible = FmHint.IsVisible = fm;
+        if (_analog) return;   // analog SSTV and RF-Hybrid: none of these show (ShowSendAs)
+        SpeedPanel.IsVisible = fm;
         ModePanel.IsVisible = BandwidthPanel.IsVisible = QamPanel.IsVisible = InterleavePanel.IsVisible = ProtectionPanel.IsVisible = !fm;
         if (fm && ReedSolomonBox.SelectedIndex < FirstFountain)
         {

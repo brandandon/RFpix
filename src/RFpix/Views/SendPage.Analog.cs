@@ -82,7 +82,6 @@ public partial class SendPage
         foreach (var box in SettingsWrap.Children) box.IsVisible = !_analog;
         TimeoutPanel.IsVisible = LeadInPanel.IsVisible = RepeaterShown;
         if (!_analog) ShowSignalChoice();   // only the boxes for DRM or RF-FM+
-        else FmHint.IsVisible = false;
         FitPanel.IsVisible = _analog;
         AnalogPanel.IsVisible = _analog && !_hybrid;
         HybridPanel.IsVisible = _hybrid;

@@ -229,8 +229,6 @@
                               ToolTip.Tip="Quiet after keying, before the picture starts, while a repeater opens. Raise it if the start of your pictures gets lost." />
                   </StackPanel>
                 </WrapPanel>
-                <TextBlock x:Name="FmHint" Classes="Hint" FontSize="13" TextWrapping="Wrap" IsVisible="False"
-                           Text="RF-FM+ is for FM radios, simplex or through a repeater, and only RFpix (0.7.1 or newer) receives it. It always carries the fountain code. The faster speeds like the transmit level a little hotter than for DRM (FM 5 needs it). FM 6 needs a very clean signal: the receiving station's Quality box near 30 dB." />
               </StackPanel>
             </StackPanel>
               <TextBlock Grid.Row="0" Grid.Column="1" x:Name="SentLabel" Classes="Hint" FontSize="13" Text="As sent" />
@@ -305,16 +303,12 @@
               <ComboBox x:Name="AnalogModeBox" HorizontalAlignment="Stretch" />
               <CheckBox x:Name="AnalogCwBox" Content="Send my callsign in CW after the picture"
                         ToolTip.Tip="Half a second after the picture ends, your callsign in Morse code: the same 750 Hz tone at 15 words per minute as the CW button." />
-              <TextBlock Classes="Hint" FontSize="13" TextWrapping="Wrap"
-                         Text="Analog SSTV has a fixed size and time for each mode; the picture is made to fit. MMSSTV, QSSTV and most SSTV programs receive all of these. As MMSSTV does, the picture goes out with a short tone preamble first and your callsign as an FSK ID after it." />
             </StackPanel>
             <StackPanel x:Name="HybridPanel" Spacing="6" IsVisible="False">
               <TextBlock Text="Speed" FontWeight="SemiBold" />
               <ComboBox x:Name="HybridSpeedBox" HorizontalAlignment="Stretch" />
               <CheckBox x:Name="HybridCwBox" Content="Send my callsign in CW after the picture"
                         ToolTip.Tip="Half a second after the picture ends, your callsign in Morse code: the same 750 Hz tone at 15 words per minute as the CW button." />
-              <TextBlock Classes="Hint" FontSize="13" TextWrapping="Wrap"
-                         Text="RF-Hybrid is RFpix's HF picture mode: the picture's outline goes as tough digital data and its detail as analog, so a weak or fading signal gives a grainier picture rather than none. Each speed has a fixed size and time; the picture is made to fit. Your callsign and the picture's name go with it. Only RFpix stations with RF-Hybrid receive it." />
             </StackPanel>
             <Grid x:Name="TargetRow" ColumnDefinitions="*,Auto">
               <TextBlock Text="Transmit time" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -348,7 +342,7 @@
               <RadioButton x:Name="JpegButton" GroupName="Format" Content="JPEG (everyone)" IsCheckedChanged="OnFormatChanged"
                            ToolTip.Tip="Shown by everything, but blurrier and blockier than JPEG 2000 at the same size." />
               <RadioButton x:Name="AvifButton" GroupName="Format" Content="AVIF (RFpix only, smaller)" IsCheckedChanged="OnFormatChanged"
-                           ToolTip.Tip="The best-looking for its size, so pictures go out sharper or faster. Only RFpix shows it: QSSTV and EasyPal stations receive a file they can't open." />
+                           ToolTip.Tip="The best-looking for its size, so pictures go out sharper or faster. Only RFpix shows it." />
             </StackPanel>
             <Border x:Name="EstimateBorder" CornerRadius="4" Padding="10" Background="#40808080">
               <StackPanel Spacing="2">
