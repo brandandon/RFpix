@@ -23,6 +23,9 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
 
 ## Since v0.9.0 beta (for the next release)
 
+- **A template with no picture:** pick a template (CQ, say) with no picture open, and **As sent** shows it on black,
+  ready to send in any mode. Please check it sends, that opening a picture replaces the black, and that **None** with
+  no picture goes back to *Open a picture to send*.
 - **RF-Hybrid pictures are kept with the analog ones:** received RF-Hybrid pictures now go to `Received\Analog` and the
   Gallery's analog list (it's mostly analog), and sent ones are marked Analog; website copies and uploads go to the
   Analog folders too. RF-Hybrid pictures that 0.9.0 saved in `Received\Digital` move to `Received\Analog` when RFpix

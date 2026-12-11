@@ -754,6 +754,8 @@ To use any template:
 
 The **As sent** picture shows the result. Templates are drawn again just before sending, so the date and time on them are the sending time.
 
+**A template with no picture:** you don't need to open a picture first. Pick a template with no picture open and **As sent** shows it on a black background, ready to send: handy for a CQ card or a quick reply. It's sent under the template's name. Open a picture at any time and it takes the black background's place; pick **None** with no picture open and there's nothing to send.
+
 #### Moving a template's boxes for this picture (new in 0.9.0)
 
 When a box covers an important part of your picture, change it right on the **As sent** picture, for this picture only:
