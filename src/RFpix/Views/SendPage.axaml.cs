@@ -727,6 +727,18 @@ public partial class SendPage : UserControl, IDisposable
         Transmit(() => MorseCode.Audio(call), "your callsign in CW", $"Sent {call} in CW.");
     }
 
+    // Tune: a steady 750 Hz tone to tune an antenna, until clicked again (Dan, Dec 11, 2026). The radio's power is the
+    // operator's to set, as with WSJT-X's Tune.
+    private bool _tuning;
+
+    private void OnTuneClick(object? sender, RoutedEventArgs e)
+    {
+        if (_tuning) { _sending?.Cancel(); return; }   // the button says Stop
+        _tuning = true;
+        Transmit(() => MorseCode.Tune(MorseCode.TuneLimit), "a tuning tone",
+                 $"Tune stopped by itself after {MorseCode.TuneLimit.TotalSeconds:0} seconds.");
+    }
+
     // ID: the callsign written on the waterfall.
     private void OnIdClick(object? sender, RoutedEventArgs e)
     {
@@ -774,15 +786,18 @@ public partial class SendPage : UserControl, IDisposable
     private async void Transmit(Func<float[]> makeSound, string what, string done, TimeSpan? leadIn = null, bool hamDrm = false,
                                 Action? after = null)
     {
-        if (_sending is not null) return;
-        if (SendSupport.Problem(_output, SendSupport.Callsign) is { } problem) { ShowStatus(problem, problem: true); return; }
-        if (SendSupport.IsSending) { ShowStatus(AlreadySending, problem: true); return; }
+        if (_sending is not null) { _tuning = false; return; }
+        if (SendSupport.Problem(_output, SendSupport.Callsign) is { } problem) { _tuning = false; ShowStatus(problem, problem: true); return; }
+        if (SendSupport.IsSending) { _tuning = false; ShowStatus(AlreadySending, problem: true); return; }
 
         _sending = new CancellationTokenSource();
         var cancel = _sending.Token;
         SendButton.Content = "Stop";
         SendButton.IsEnabled = true;
         SaveButton.IsEnabled = OpenButton.IsEnabled = CwButton.IsEnabled = IdButton.IsEnabled = LevelCheckButton.IsEnabled = false;
+        // Tune becomes Stop while it tunes; off while anything else is sent.
+        TuneButton.Content = _tuning ? "Stop" : "Tune";
+        TuneButton.IsEnabled = _tuning;
         AnalogButton.IsEnabled = DrmButton.IsEnabled = FmButton.IsEnabled = HybridButton.IsEnabled = false;   // not while sending
         WfTextButton.IsEnabled = WfPicButton.IsEnabled = false;
         Progress.Value = 0;
@@ -797,7 +812,7 @@ public partial class SendPage : UserControl, IDisposable
         }
         catch (OperationCanceledException)
         {
-            ShowStatus("Stopped. The transmitter is released.", problem: false);
+            ShowStatus(_tuning ? "Tune stopped. The transmitter is released." : "Stopped. The transmitter is released.", problem: false);
         }
         catch (Exception ex) when (ex is AudioException or RadioException)
         {
@@ -811,6 +826,9 @@ public partial class SendPage : UserControl, IDisposable
             SendButton.IsEnabled = _analog ? _analogPicture is not null : _fitted is not null && _fitting is null;
             SaveButton.IsEnabled = SendButton.IsEnabled;
             OpenButton.IsEnabled = CwButton.IsEnabled = IdButton.IsEnabled = LevelCheckButton.IsEnabled = true;
+            _tuning = false;
+            TuneButton.Content = "Tune";
+            TuneButton.IsEnabled = true;
             AnalogButton.IsEnabled = DrmButton.IsEnabled = FmButton.IsEnabled = HybridButton.IsEnabled = true;
             WfTextButton.IsEnabled = WfPicButton.IsEnabled = true;
             Progress.IsVisible = false;

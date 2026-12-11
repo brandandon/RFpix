@@ -84,6 +84,26 @@ public static class MorseCode
     }
 
     /// <summary>The pause between the end of a picture and the callsign in CW after it.</summary>
+    /// <summary>The Tune button's longest tone (Dan, Dec 11, 2026: on until clicked again, as WSJT-X's Tune, with a
+    /// safety limit).</summary>
+    public static readonly TimeSpan TuneLimit = TimeSpan.FromSeconds(30);
+
+    /// <summary>A steady tone for tuning an antenna: the CW tone (750 Hz, the same level), held for
+    /// <paramref name="length"/>, with the CW's soft start and end so it doesn't click.</summary>
+    public static float[] Tune(TimeSpan length, double toneHz = DefaultToneHz)
+    {
+        int count = (int)(length.TotalSeconds * SampleRate), ramp = (int)(RampSeconds * SampleRate);
+        var audio = new float[count];
+        for (int n = 0; n < count; n++)
+        {
+            double shape = n < ramp ? 0.5 - 0.5 * Math.Cos(Math.PI * n / ramp)
+                         : n >= count - ramp ? 0.5 - 0.5 * Math.Cos(Math.PI * (count - n) / ramp)
+                         : 1;
+            audio[n] = (float)(Amplitude * shape * Math.Sin(2 * Math.PI * toneHz * n / SampleRate));
+        }
+        return audio;
+    }
+
     public static readonly TimeSpan GapAfterPicture = TimeSpan.FromSeconds(0.5);
 
     /// <summary>How long the CW ID after a picture adds: the pause, then the callsign.</summary>
