@@ -103,7 +103,7 @@ public sealed class LoggingPage : UserControl
                 Children =
                 {
                     Section("Logging program",
-                        Hint("Each contact you log with Log QSO (at the top of the TX/RX page) is sent to a logging program on this computer, Using UDP, Match your port number with your logging software."),
+                        Hint("Each contact you log with Log QSO (at the top of the TX/RX page) is sent to a logging program on this computer using UDP. Match the port number with your logging program's."),
                         _send,
                         new StackPanel
                         {

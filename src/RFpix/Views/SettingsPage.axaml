@@ -51,7 +51,7 @@
             <StackPanel Spacing="6">
               <TextBlock Text="Waterfall text" FontWeight="SemiBold" />
               <TextBlock Classes="Hint" TextWrapping="Wrap"
-                         Text="Written on everyone's waterfall before and after each of your pictures (not the test transmissions). Leave a box empty to send none. " />
+                         Text="Written on everyone's waterfall before and after each of your pictures (not the test transmissions). Leave a box empty to send none." />
               <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="8" MaxWidth="560" HorizontalAlignment="Left">
                 <TextBlock Grid.Row="0" Text="Before the picture" VerticalAlignment="Center" />
                 <TextBox Grid.Row="0" Grid.Column="1" x:Name="WaterfallBeforeBox" Width="360" HorizontalAlignment="Left"
@@ -67,7 +67,7 @@
               <TextBlock Text="Repeaters" FontWeight="SemiBold" />
               <CheckBox x:Name="ShowRepeaterBox" Content="Show the repeater time-out and lead-in for DRM and Analog SSTV" />
               <TextBlock Classes="Hint" TextWrapping="Wrap"
-                         Text="RF-FM+, made for FM repeaters, always on the Send tab" />
+                         Text="RF-FM+ always shows them on the Send tab." />
             </StackPanel>
           </StackPanel>
         </ScrollViewer>
@@ -85,8 +85,6 @@
                 <ComboBox x:Name="KeepNoVisPercentBox" Width="90" VerticalAlignment="Center" />
                 <TextBlock Text="was received" VerticalAlignment="Center" Margin="8,0,0,0" />
               </StackPanel>
-              <TextBlock Classes="Hint" TextWrapping="Wrap"
-                         Text="" />
             </StackPanel>
 
             <!-- Receive tab, "Record each picture": how long and how much is kept (RFpix.Receive.AutoRecordCleanup). -->
@@ -102,7 +100,7 @@
               <TextBlock x:Name="AutoRecordMbProblem" Classes="Hint" Foreground="#C62828" IsVisible="False"
                          Text="Type a whole number of MB, from 10 to 1000000." />
               <TextBlock Classes="Hint" TextWrapping="Wrap"
-                         Text="With Record each picture ticked on the Receive tab, each picture is recorded by itself in Documents\RFpix\Recordings\Automatic. Recordings older than this are deleted.Recordings made with the Record button are never deleted." />
+                         Text="With Record each picture ticked on the Receive tab, each picture is recorded by itself in Documents\RFpix\Recordings\Automatic. Recordings older than this are deleted. Recordings made with the Record button are never deleted." />
             </StackPanel>
 
             <StackPanel Spacing="6">
@@ -141,7 +139,7 @@
             <StackPanel x:Name="CalibrationPanel" Grid.Row="1" IsVisible="False" Spacing="8" Margin="0,8,0,0">
               <TextBlock Text="Sound-card calibration" FontWeight="SemiBold" />
               <TextBlock x:Name="CalibrationHint" Classes="Hint" TextWrapping="Wrap"
-                         Text="Every sound card's clock is a little fast or slow. RFpix measures the radio's sound input and output against the computer's clock for 2 minutes."/>
+                         Text="Every sound card's clock is a little fast or slow. RFpix measures the radio's sound input and output against the computer's clock for 2 minutes." />
               <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="4">
                 <TextBlock Grid.Row="0" Text="Receive (input):" />
                 <TextBlock Grid.Row="0" Grid.Column="1" x:Name="InputClockText" TextWrapping="Wrap" />

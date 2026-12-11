@@ -396,9 +396,6 @@ public partial class SettingsPage : UserControl, IDisposable
     private void UseMacWords()
     {
         FollowSystemItem.Content = "Follow the Mac";
-        CalibrationHint.Text = CalibrationHint.Text?.Replace(
-            "first make sure Windows' clock is set right (Settings > Time & language > Date & time > Sync now)",
-            "first make sure the Mac's clock is set right (System Settings > General > Date & Time > Set time and date automatically)");
         DeviceHint.Text = DeviceHint.Text?.Replace("Renaming them in Windows Sound settings", "Renaming them in Audio MIDI Setup");
     }
 
@@ -406,10 +403,6 @@ public partial class SettingsPage : UserControl, IDisposable
     private void UseLinuxWords()
     {
         FollowSystemItem.Content = "Follow the system";
-        CalibrationHint.Text = CalibrationHint.Text?.Replace(
-            "first make sure Windows' clock is set right (Settings > Time & language > Date & time > Sync now)",
-            "first make sure the computer's clock is set right (most Linux systems set it from the internet: check Date & Time in the system settings)");
-        DeviceHint.Text = "Radios usually appear as \"USB Audio CODEC\" (\"PCM2901 Audio Codec\" on some). Not your computer's own speakers or " +
-                          "microphone. If the radio isn't listed, check it's switched on and plugged in, then click Refresh.";
+        DeviceHint.Text = "Radios usually appear as \"USB Audio CODEC\" (\"PCM2901 Audio Codec\" on some).";
     }
 }

@@ -89,8 +89,6 @@
           <RadioButton x:Name="PttDtr" GroupName="Ptt" Content="DTR line" />
           <RadioButton x:Name="PttVox" GroupName="Ptt" Content="VOX" />
         </StackPanel>
-        <TextBlock Classes="Hint" TextWrapping="Wrap"
-                   Text="" />
         <!-- The IC-9700, the FT-991A, and radios shared through HRD. Takes effect at once, even while connected. -->
         <CheckBox x:Name="DataModeBox" IsCheckedChanged="OnDataModeChanged"
                   Content="Switch the IC-9700 to data mode while transmitting (FM → FM-D, USB → USB-D), and back afterwards"
