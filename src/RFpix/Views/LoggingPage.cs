@@ -103,7 +103,7 @@ public sealed class LoggingPage : UserControl
                 Children =
                 {
                     Section("Logging program",
-                        Hint("Each contact you log with Log QSO (at the top of the TX/RX page) is sent to a logging program on this computer, the way WSJT-X sends them. In HRD Logbook: QSO Forwarding, UDP Receive, port 2237. If no logging program is listening, nothing goes wrong: the contact is still saved in RFpix's log file."),
+                        Hint("Each contact you log with Log QSO (at the top of the TX/RX page) is sent to a logging program on this computer, Using UDP, Match your port number with your logging software."),
                         _send,
                         new StackPanel
                         {
