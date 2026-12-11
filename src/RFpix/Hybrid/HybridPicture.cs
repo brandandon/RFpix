@@ -910,14 +910,33 @@ public static class HybridPicture
     /// <summary>After the first timing and tuning (from the guards), refine both from the pilots (RefineTimed).</summary>
     public static bool RefineTiming { get; set; } = true;
 
-    internal static HybridReception Receive(float[] audio, HybridMode mode, Knowledge? know)
+    /// <summary>Measure the noise tone by tone (from the pilots, and the digital part's tones once they're known), so
+    /// a tone under a birdie, interference or a sloping noise floor counts for less, when the noise is clearly uneven
+    /// (UnevenThreshold). On since Dan's bench runs of Dec 11, 2026 (768 tries a band): 16 to 54 more pictures and
+    /// 0.4-1.4 dB cleaner under a receiver tilt, a birdie or interference; with the safeguard, every try the same as
+    /// one noise figure on even noise and on a sender's rolled-off edges. Off: one noise figure for every tone.</summary>
+    public static bool ToneNoise { get; set; } = true;
+
+    /// <summary>The safeguard: how much more uneven than chance the tones' noise must be before each tone gets its own
+    /// figure (ChannelEstimator.Unevenness). Measured Dec 11, 2026 (DD20, noise only, moderate fading and flutter, -2 to
+    /// 8 dB, 18 tries each): even noise 0.5-1.3, the sender's edges rolled off (noise even) 0.6-2.3; KD9DD's receiver
+    /// tilt 18-37, a birdie 58-223, interference 52-132. So 4: well clear of both.</summary>
+    public static double UnevenThreshold { get; set; } = 4;
+
+    /// <summary>The last reception's unevenness (for the bench and the log; one receiver at a time).</summary>
+    public static double LastUnevenness { get; internal set; }
+
+    internal static HybridReception Receive(float[] audio, HybridMode mode, Knowledge? know) => Receive(audio, mode, know, null);
+
+    /// <param name="toneNoise">Measure the noise tone by tone (null: as <see cref="ToneNoise"/> says).</param>
+    internal static HybridReception Receive(float[] audio, HybridMode mode, Knowledge? know, bool? toneNoise)
     {
         using var shapeScope = Use(mode);
         var heard = Listen(audio, mode);
         if (RefineTiming) for (int pass = 0; pass < 2; pass++) heard = RefineTimed(audio, mode, heard);
         var y = heard.Y;
         int total = SyncSymbols + DataSymbols(mode);
-        var est = new ChannelEstimator(y, total, heard.Present);
+        var est = new ChannelEstimator(y, total, heard.Present) { ByTone = toneNoise ?? ToneNoise };
         est.Fit();
 
         // What the bench lets it know (read with exactly the same timing and tuning as the sound itself).
@@ -947,7 +966,7 @@ public static class HybridPicture
         }
         (Complex H, double Mse) At(int a, int k) => trueH is null ? est.At(a, k) : (trueH[a, k], 0);
         // The noise a tone's value carries (plus how far off the path's measurement may be).
-        double NoiseOf(double mse) => trueNoise >= 0 ? trueNoise + mse : est.NoiseScale * (est.Noise + mse);
+        double NoiseOf(int k, double mse) => trueNoise >= 0 ? trueNoise + mse : est.NoiseScale * (est.NoiseAt(k) + mse);
 
         // The digital part.
         var cells = DataCells(mode);
@@ -968,7 +987,7 @@ public static class HybridPicture
                 if (!heard.Present[s + SyncSymbols]) continue;   // not heard: no say either way
                 var (hh, mse) = At(s + SyncSymbols, k);
                 var z = y[s + SyncSymbols, k] * Complex.Conjugate(hh);
-                double f = 2 * Math.Sqrt(2) / (NoiseOf(mse) + 1e-12);
+                double f = 2 * Math.Sqrt(2) / (NoiseOf(k, mse) + 1e-12);
                 soft[(2 * n) % soft.Length] += f * z.Real;
                 soft[(2 * n + 1) % soft.Length] += f * z.Imaginary;
             }
@@ -984,7 +1003,7 @@ public static class HybridPicture
             if (trueH is not null || (all ? !TrackAnalog || round > TrackRounds : round >= TrackRounds)) break;
             // Following the fading: the digital part's tones it's sure of (all of them once it has come
             // through) join the pilots, and the path is measured again.
-            var again = new ChannelEstimator(y, total, heard.Present);
+            var again = new ChannelEstimator(y, total, heard.Present) { ByTone = est.ByTone };
             for (int n = 0; n < metaCells; n++)
             {
                 var (s, k) = cells[order[n]];
@@ -1024,7 +1043,7 @@ public static class HybridPicture
                 int bi = (2 * n) % again.Count;
                 var x = new Complex(again[bi] == 0 ? hv : -hv, again[bi + 1] == 0 ? hv : -hv);
                 measured += (y[s + SyncSymbols, k] - hh * x).Magnitude * (y[s + SyncSymbols, k] - hh * x).Magnitude;
-                modelled += est.Noise + mse;
+                modelled += est.NoiseAt(k) + mse;
             }
             est.NoiseScale = measured / Math.Max(modelled, 1e-18);
         }
@@ -1069,7 +1088,7 @@ public static class HybridPicture
                 double p2 = hh.Real * hh.Real + hh.Imaginary * hh.Imaginary;
                 if (p2 < 1e-18) continue;
                 var z = y[s + SyncSymbols, k] / hh;   // the point as sent, plus noise
-                Qam.Soft(z, BaseQamBits, NoiseOf(mse) / p2, llr);
+                Qam.Soft(z, BaseQamBits, NoiseOf(k, mse) / p2, llr);
                 for (int b = 0; b < BaseQamBits; b++) baseSoft[(n - metaCells) * BaseQamBits + b] = llr[b];
             }
             var baseBits = new List<byte>();
@@ -1126,7 +1145,7 @@ public static class HybridPicture
             var z = mag < 1e-12 ? Complex.Zero : y[s + SyncSymbols, k] * Complex.Conjugate(hh) / mag;
             heardDim[a] = z.Real; heardDim[a + 1] = z.Imaginary;
             amp[a] = amp[a + 1] = mag;
-            noiseDim[a] = noiseDim[a + 1] = NoiseOf(mse) / 2;
+            noiseDim[a] = noiseDim[a + 1] = NoiseOf(k, mse) / 2;
         }
         var guess = Unmix(heardDim, amp, noiseDim, gain, lam, mean);
 
@@ -1615,6 +1634,13 @@ public static class HybridPicture
         public double ChannelPower { get; private set; }
         public double NoiseScale { get; set; } = 1;   // set from the digital part once it's read
         public double DopplerHz => 2 * _sigma;
+
+        /// <summary>Measure the noise tone by tone (HybridPicture.ToneNoise).</summary>
+        public bool ByTone { get; init; }
+        private double[]? _toneFactor;       // each tone's noise against the average (1: average); null: all alike
+
+        /// <summary>The noise on a tone: the average, or (measured tone by tone) that tone's own.</summary>
+        public double NoiseAt(int k) => _toneFactor is { } f ? Noise * f[k] : Noise;
         private double _spread = 0.004;      // how far apart the echoes are, in seconds (judged from the pilots)
         public static int Nearest { get; set; } = 16;   // pilots used for each tone's path
         private const int WinS = 8, WinK = 12;
@@ -1664,6 +1690,7 @@ public static class HybridPicture
         {
             var pilots = new List<(int S, int K)>();
             for (int s = 0; s < _symbols; s++) foreach (int k in Carriers) if (_pilot[s, k]) pilots.Add((s, k));
+            _toneFactor = null;   // measured again below, after the path (with every tone alike meanwhile)
             double raw = pilots.Average(p => _ls[p.S, p.K].Magnitude * _ls[p.S, p.K].Magnitude);
             var random = new Random(5);
             var sample = Enumerable.Range(0, 1500).Select(_ => pilots[random.Next(pilots.Count)]).ToList();
@@ -1697,7 +1724,80 @@ public static class HybridPicture
                 Noise = Math.Max(raw * 1e-5, (best - bestMse) / 1.0);
                 ChannelPower = Math.Max(raw - Noise, raw * 1e-3);
             }
+            if (ByTone) MeasureToneNoise(pilots);
         }
+
+        /// <summary>Each tone's noise against the average: what's left over at each pilot (and known tone) once the
+        /// path is predicted from the others, less the prediction's own error, by tone, smoothed over the tones
+        /// either side, and pulled toward the average where a tone has few pilots.</summary>
+        private void MeasureToneNoise(List<(int S, int K)> pilots)
+        {
+            const int MostPerTone = 96, Side = 2, Few = 24;
+            var sum = new double[FftSize];
+            var sumSq = new double[FftSize];
+            var count = new int[FftSize];
+            foreach (var group in pilots.Where(p => p.S >= SyncSymbols).GroupBy(p => p.K))
+            {
+                var list = group.ToList();
+                int step = Math.Max(1, list.Count / MostPerTone);
+                for (int i = 0; i < list.Count; i += step)
+                {
+                    var (s, k) = list[i];
+                    var (h, m) = Estimate(s, k, leaveOut: true);
+                    double e = (h - _ls[s, k]).Magnitude * (h - _ls[s, k]).Magnitude - m;
+                    sum[k] += e;
+                    sumSq[k] += e * e;
+                    count[k]++;
+                }
+            }
+            int total = Carriers.Sum(k => count[k]);
+            if (total == 0) return;
+            double average = Math.Max(Carriers.Sum(k => sum[k]) / total, 1e-30);
+
+            // The safeguard (Dan, Dec 11, 2026): is the noise really uneven, or do the tones differ only as much as
+            // chance gives with this many pilots? Each tone's average against the whole band's, in units of how far
+            // chance alone would put it (from how much the pilots spread around their own tone's average): about 1
+            // when the noise is even. Below the threshold every tone keeps the one noise figure, as before.
+            double within = 0;
+            int withinN = 0, tones = 0;
+            foreach (int k in Carriers)
+            {
+                if (count[k] < 2) continue;
+                double mean = sum[k] / count[k];
+                within += sumSq[k] - count[k] * mean * mean;
+                withinN += count[k] - 1;
+            }
+            double spread = withinN > 0 ? Math.Max(within / withinN, 1e-30) : 0;
+            double between = 0;
+            foreach (int k in Carriers)
+            {
+                if (count[k] < 2) continue;
+                double d = sum[k] / count[k] - average;
+                between += count[k] * d * d;
+                tones++;
+            }
+            Unevenness = spread > 0 && tones > 1 ? between / (tones - 1) / spread : 0;
+            LastUnevenness = Unevenness;
+            if (Unevenness < UnevenThreshold) return;
+
+            var factor = new double[FftSize];
+            foreach (int k in Carriers)
+            {
+                double s = 0;
+                int n = 0;
+                for (int j = Math.Max(FirstCarrier, k - Side); j <= Math.Min(LastCarrier, k + Side); j++) { s += sum[j]; n += count[j]; }
+                // Pulled toward the average by a few pilots' worth (so a tone with little to go on stays near it).
+                double own = (s + Few * average) / (n + Few);
+                factor[k] = Math.Clamp(own / average, 0.1, 30);
+            }
+            double mean2 = Carriers.Average(k => factor[k]);
+            foreach (int k in Carriers) factor[k] /= mean2;
+            _toneFactor = factor;
+        }
+
+        /// <summary>How uneven the noise measured across the tones was, against what chance alone gives (about 1 when
+        /// it's even; 0 until measured).</summary>
+        public double Unevenness { get; private set; }
 
         /// <summary>The path at (symbol, tone), and how far off that guess may be (its mean squared error).</summary>
         public (Complex H, double Mse) At(int s, int k) => Estimate(s, k, leaveOut: false);
@@ -1718,7 +1818,7 @@ public static class HybridPicture
             for (int i = 0; i < n; i++)
             {
                 for (int j = 0; j < n; j++)
-                    r[i, j] = ChannelPower * Corr(near[i].S - near[j].S, near[i].K - near[j].K) + (i == j ? Noise : 0);
+                    r[i, j] = ChannelPower * Corr(near[i].S - near[j].S, near[i].K - near[j].K) + (i == j ? NoiseAt(near[i].K) : 0);
                 r[i, n] = ChannelPower * Corr(near[i].S - s, near[i].K - k);   // pilot i with the wanted cell
             }
             var rhs = new Complex[n];
