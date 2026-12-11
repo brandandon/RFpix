@@ -71,6 +71,11 @@
           <RadioButton x:Name="ListenFmButton" GroupName="ListenFor" Content="RF-FM+" FontSize="12" Margin="0,0,12,0" />
           <RadioButton x:Name="ListenHybridButton" GroupName="ListenFor" Content="RF-Hybrid" FontSize="12" />
         </WrapPanel>
+        <!-- Another kind of picture heard (ReceivePage.Others.cs): a short note and Switch; never switched by itself -->
+        <StackPanel x:Name="OtherSignalPanel" Orientation="Horizontal" Spacing="10" IsVisible="False">
+          <TextBlock x:Name="OtherSignalText" FontSize="12" FontWeight="SemiBold" Foreground="#E65100" VerticalAlignment="Center" />
+          <Button x:Name="OtherSignalButton" Content="Switch" FontSize="12" Padding="10,2" Click="OnSwitchToOtherClick" />
+        </StackPanel>
         <!-- While recording: how long and how big; afterwards: where it was saved -->
         <TextBlock x:Name="RecordText" FontSize="12" IsVisible="False" />
         <!-- A problem (otherwise hidden). Then the HamDRM signal's offset, clock, strength and quality,

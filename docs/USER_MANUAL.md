@@ -334,6 +334,8 @@ RFpix decodes one mode at a time: the one picked under **Listening for** on the 
 
 Listening for one mode at a time keeps noise from passing for another. On a busy or noisy frequency (an FM repeater between pictures, say) noise, or the first second of a digital transmission, could look like an analog picture's start code, and a "picture" of noise would take over the screen and the boxes. (Since 0.7.4 beta; before, RFpix decoded everything at once. Until 0.8.0, Digital decoded HamDRM and RFpix FM together.)
 
+**When another mode is heard** (new in the next release): RFpix also keeps a quiet ear out for the other three modes, and when it hears one, a short note appears under **Listening for**, such as **⚠ Analog Signal Detected**, with a **Switch** button. Nothing changes unless you click **Switch**: RFpix never changes the mode by itself. A mode counts as heard only when something certain comes through (an analog picture's start code and at least 16 lines after it, DRM's settings block, an RF-FM+ frame, or an RF-Hybrid speed told from its pilots), so noise doesn't set it off; it hears about as weak a signal as it would if you were listening for that mode. Switching then catches the next picture of that mode (an analog picture already under way is picked up part way down). The note goes when you switch, when the mode is changed another way, when you stop listening, or a minute after that mode was last heard.
+
 #### Setting the receive level
 
 How loud the radio's sound reaches RFpix matters: too quiet and pictures don't decode, even when you can see them on the waterfall. Set it once, with the **Receive level** slider under the Level bar, while a picture is coming in: adjust it for the best image reception.

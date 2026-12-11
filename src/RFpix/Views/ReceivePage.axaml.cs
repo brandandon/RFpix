@@ -196,6 +196,7 @@ public partial class ReceivePage : UserControl, IDisposable
         _meterTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
         _meterTimer.Tick += (_, _) => { UpdateMeter(); ShowListening(); };
         SetUpListenChoice();   // the kind of picture, as on the Send tab (ReceivePage.Listen.cs)
+        SetUpOtherSignals();   // a note when another kind is heard (ReceivePage.Others.cs)
 
         // The analyzer works on the audio thread; the waterfall must be updated
         // on the screen's thread, so each finished line is "posted" across.
@@ -392,7 +393,8 @@ public partial class ReceivePage : UserControl, IDisposable
             _fm.Reset();
             _hybrid.Reset();
             _sstv.End();
-            Dispatcher.UIThread.Post(ShowIncomplete);
+            _others.Reset();
+            Dispatcher.UIThread.Post(() => { ShowIncomplete(); HideOtherSignal(); });
         });
     }
 
@@ -456,6 +458,8 @@ public partial class ReceivePage : UserControl, IDisposable
         _sstv.AutoSlant = AppSettings.Current.AutoSlant;
         _sstv.Drawing = AppSettings.Current.AnalogDrawing;
         if (listen == ListenFor.Analog && e.SampleRate == RFpix.Analog.SstvReceiver.InputRate) _sstv.AddSamples(e.Samples.AsSpan(0, e.Count));
+        // ...and the other kinds, only to say they're heard (ReceivePage.Others.cs).
+        _others.AddSamples(e.Samples, e.Count, e.SampleRate, AppSettings.Current.Mode, _sstv.HoldNewPictures);
         // The radio's sound is also kept for recording (the last 30 seconds, or all of it while recording).
         if (source == _input) _recorder.AddSamples(e.Samples, e.Count, e.SampleRate);
     }
