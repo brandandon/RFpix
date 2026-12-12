@@ -23,6 +23,9 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
 
 ## Since v0.9.0 beta (for the next release)
 
+- **A Tune button on the Send tab,** beside **CW**: a steady 750 Hz tone at the Transmit level, to tune an antenna,
+  until you click it again (it says **Stop** meanwhile), or for at most 30 seconds. RFpix leaves the radio's power to
+  you, as WSJT-X does. Please try it with your tuner, and check Stop releases the transmitter at once.
 - **RF-Hybrid pictures are kept with the analog ones:** received RF-Hybrid pictures now go to `Received\Analog` and the
   Gallery's analog list (it's mostly analog), and sent ones are marked Analog; website copies and uploads go to the
   Analog folders too. RF-Hybrid pictures that 0.9.0 saved in `Received\Digital` move to `Received\Analog` when RFpix

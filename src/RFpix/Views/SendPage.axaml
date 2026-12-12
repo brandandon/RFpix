@@ -357,6 +357,8 @@
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button x:Name="CwButton" Content="CW" Click="OnCwClick" MinWidth="56" Padding="10,4"
                     ToolTip.Tip="Sends your callsign in Morse code: a 750 Hz tone at 15 words per minute." />
+            <Button x:Name="TuneButton" Content="Tune" Click="OnTuneClick" MinWidth="56" Padding="10,4"
+                    ToolTip.Tip="Sends a steady 750 Hz tone at the Transmit level, to tune your antenna: click again to stop (at most 30 seconds). Set the radio's power for tuning first." />
             <Button x:Name="IdButton" Content="ID" Click="OnIdClick" MinWidth="56" Padding="10,4"
                     ToolTip.Tip="Writes your callsign on everyone's waterfall." />
             <Button x:Name="WfTextButton" Content="WF TXT" Click="OnWfTextClick" Padding="10,4"

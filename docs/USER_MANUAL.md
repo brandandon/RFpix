@@ -526,11 +526,12 @@ The **Transmit level** slider sets how loud RFpix's sound is: 0 dB is QSSTV's le
 
 #### Identifying and waterfall messages
 
-The buttons under the time box send short extras on their own (**CW** in every mode; the others with DRM and RF-FM+):
+The buttons under the time box send short extras on their own (**CW** and **Tune** in every mode; the others with DRM and RF-FM+):
 
 | Button | Sends |
 | --- | --- |
 | **CW** | Your callsign in Morse code: a 750 Hz tone at 15 words per minute. |
+| **Tune** | A steady 750 Hz tone, to tune your antenna or check your SWR, until you click the button again (it says **Stop** meanwhile), or for at most 30 seconds. It goes out at the **Transmit level**, at the same level as the CW. RFpix doesn't change the radio's power: as with WSJT-X's Tune, turn the radio's power down first if your tuner or amplifier needs less for tuning. |
 | **ID** | Your callsign written on everyone's waterfall. |
 | **WF TXT** | A short text of your own (up to 40 characters) written on everyone's waterfall. |
 | **WF PIC** | A small picture (a logo, say) drawn on everyone's waterfall, in shades of grey. |
