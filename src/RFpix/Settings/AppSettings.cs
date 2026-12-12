@@ -178,6 +178,16 @@ public sealed class AppSettings
     /// <summary>The QSL card the Send tab's QSL choice sends (0.9.0; QslCards). Null: the first one.</summary>
     public string? QslCard { get; set; }
 
+    // ---- the contact (Dec 12, 2026; Logbook/Contact): the Send tab's QSL details and Log QSO, kept in step. Its call,
+    // name and RST sent are TemplateTo, TemplateToName and TemplateRst above. ----
+    public string ContactRstReceived { get; set; } = "";
+    public string ContactGrid { get; set; } = "";
+    public string ContactComment { get; set; } = "";
+    /// <summary>When the contact started (UTC): the first picture to or from its call. Null: not yet.</summary>
+    public DateTime? ContactStartUtc { get; set; }
+    /// <summary>The suggested report (RST sent) as RSV ("595"), P ("P4") or both ("595 P4"): Settings > Logging.</summary>
+    public RFpix.Logbook.ReportStyle ReportStyle { get; set; } = RFpix.Logbook.ReportStyle.Both;
+
     /// <summary>Keep analog pictures found without their VIS code (they start partway down) in the
     /// Gallery... (Settings, Misc tab; separate from the website rule on the FTP server tab).</summary>
     public bool KeepNoVis { get; set; } = true;

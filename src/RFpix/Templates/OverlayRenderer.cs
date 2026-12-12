@@ -25,7 +25,7 @@ public static class OverlayRenderer
         using (var canvas = new SKCanvas(bitmap))
         {
             foreach (var item in template.Items)
-                if (!item.Hidden) DrawItem(canvas, item, w, h, fields);
+                if (!item.Hidden && !item.Off) DrawItem(canvas, item, w, h, fields);
             canvas.Flush();
         }
         var bgra = new byte[picture.Bgra.Length];
@@ -51,7 +51,82 @@ public static class OverlayRenderer
             case OverlayKind.Border: DrawBorder(canvas, item, w, h); break;
             case OverlayKind.Image: DrawImage(canvas, item, rect); break;
             case OverlayKind.Received: DrawReceived(canvas, item, rect, h, fields); break;
-            default: DrawText(canvas, item, rect, h, fields.Fill(item.Text)); break;
+            case OverlayKind.Table: DrawTable(canvas, item, rect, h, fields); break;
+            default: DrawText(canvas, item, rect, h, TextOf(item, fields)); break;
+        }
+    }
+
+    /// <summary>What a text item shows: its text with the codes filled in, or (a QSL card's locked log item) its label
+    /// and the contact's value.</summary>
+    public static string TextOf(OverlayItem item, TemplateFields fields)
+    {
+        if (item.Field is not { } field) return fields.Fill(item.Text);
+        string label = item.Label.Trim(), value = fields.Value(field).Trim();
+        return label.Length == 0 ? value : value.Length == 0 ? label : label + " " + value;
+    }
+
+    // A QSL card's QSO table (Dec 12, 2026): a row of headings over a row of values, a column for each column switched
+    // on, each as wide as its words need (the rest shared out evenly), lines round every cell, and the letters as big as
+    // fit (the same size across a row). The item's own font, color, outline and shadow; a see-through fill behind it.
+    private static void DrawTable(SKCanvas canvas, OverlayItem item, SKRect rect, int h, TemplateFields fields)
+    {
+        var columns = (item.Columns ?? QsoColumn.Defaults()).Where(c => c.On).ToList();
+        if (columns.Count == 0 || rect.Width <= 0 || rect.Height <= 0) return;
+        if (item.Opacity > 0)
+        {
+            using var fill = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill,
+                                           Color = ColorOf(item.Fill, SKColors.White).WithAlpha((byte)Math.Round(Math.Clamp(item.Opacity, 0, 1) * 255)) };
+            canvas.DrawRect(rect, fill);
+        }
+        var headings = columns.Select(c => c.Heading).ToArray();
+        var values = columns.Select(c => fields.Value(c.Kind)).ToArray();
+        using var typeface = SKTypeface.FromFamilyName(item.Font,
+            item.Bold ? SKFontStyleWeight.Bold : SKFontStyleWeight.Normal, SKFontStyleWidth.Normal,
+            item.Italic ? SKFontStyleSlant.Italic : SKFontStyleSlant.Upright) ?? SKTypeface.Default;
+        using var measure = new SKPaint { IsAntialias = true, Typeface = typeface, TextSize = 100 };
+        // Each column's share: its widest words (heading or value, at the same letter size), plus room either side.
+        var need = columns.Select((_, i) => Math.Max(measure.MeasureText(headings[i]), measure.MeasureText(values[i])) + 40f).ToArray();
+        float total = need.Sum();
+        float headRow = rect.Height * 0.42f, valueRow = rect.Height - headRow;
+        float pad = Math.Min(headRow, valueRow) * 0.14f;
+        float x = rect.Left;
+        var cells = new List<(SKRect Head, SKRect Value)>();
+        foreach (float n in need)
+        {
+            float wide = rect.Width * n / total;
+            cells.Add((new SKRect(x, rect.Top, x + wide, rect.Top + headRow), new SKRect(x, rect.Top + headRow, x + wide, rect.Bottom)));
+            x += wide;
+        }
+        // One letter size for each row: the largest at which every cell's words fit.
+        float SizeFor(IReadOnlyList<string> words, Func<int, SKRect> cell, float rowHeight)
+        {
+            float size = rowHeight * 0.62f;
+            for (int i = 0; i < words.Count; i++)
+            {
+                float width = measure.MeasureText(words[i]) / 100f;   // per unit of letter size
+                if (width > 0) size = Math.Min(size, (cell(i).Width - 2 * pad) / width);
+            }
+            return Math.Max(1, size);
+        }
+        float headSize = SizeFor(headings, i => cells[i].Head, headRow);
+        float valueSize = SizeFor(values, i => cells[i].Value, valueRow);
+        var cellItem = item.Copy();
+        cellItem.Align = OverlayAlign.Center;
+        cellItem.ShrinkToFit = false;
+        for (int i = 0; i < cells.Count; i++)
+        {
+            cellItem.Size = headSize / h;
+            DrawText(canvas, cellItem, cells[i].Head, h, headings[i]);
+            cellItem.Size = valueSize / h;
+            DrawText(canvas, cellItem, cells[i].Value, h, values[i]);
+        }
+        if (item.LineColor is not null)
+        {
+            float t = (float)Math.Max(1, item.Thickness * h);
+            using var line = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = t, Color = ColorOf(item.LineColor, SKColors.Black) };
+            canvas.DrawRect(rect, line);
+            canvas.DrawLine(rect.Left, rect.Top + headRow, rect.Right, rect.Top + headRow, line);
+            foreach (var (head, _) in cells.Skip(1)) canvas.DrawLine(head.Left, rect.Top, head.Left, rect.Bottom, line);
         }
     }
 

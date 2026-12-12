@@ -108,7 +108,9 @@ public partial class ReceivePage
         string aboutP = $"about {HybridEstimate.P(mode, r.SnrDb)}";   // estimated from the Quality (HybridEstimate)
         string caption = $"RF-Hybrid {mode.Name}  ·  {when:HH:mm}" + (from is null ? "" : $"  ·  from {from}") +
                          $"  ·  quality {r.SnrDb:0} dB, {aboutP}";
-        if (from is not null) LastPicture = new(from, when.ToUniversalTime(), Digital: false, "RF-Hybrid");
+        if (from is not null)
+            LastPicture = new(from, when.ToUniversalTime(), Digital: false, "RF-Hybrid",
+                              RFpix.Logbook.Reports.Hybrid(r.SnrDb, HybridEstimate.P(mode, r.SnrDb)));
         // Kept with the analog pictures: RF-Hybrid is mostly analog (Dan, Dec 10, 2026).
         _ = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(picture, when, analog: true));
         try

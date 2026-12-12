@@ -60,6 +60,9 @@ public partial class ReceivePage
         ShowLive(Bitmaps.From(picture));   // ReceivePage.WeakSignals.cs: not over an earlier picture being looked at
     }
 
+    // How the last analog picture came through, for the suggested report (Dec 12, 2026).
+    private RFpix.Logbook.Signal? _lastAnalogSignal;
+
     private async void ShowAnalogPicture(RFpix.Analog.SstvPicture got)
     {
         // A picture finished while another arrives (another station started with its VIS code partway through it):
@@ -70,7 +73,10 @@ public partial class ReceivePage
         // An FSK ID heard while it arrived, or while it waited after fading out (it often comes then):
         // the sender, saved with it.
         string? from = !behind && _analogFrom.Length > 0 ? _analogFrom : null;
-        if (from is not null) LastPicture = new(from, got.Ended.ToUniversalTime(), Digital: false, got.Mode.Name);
+        if (!behind)
+            _lastAnalogSignal = got.ToneToNoiseDb is double tn
+                ? RFpix.Logbook.Reports.Analog(tn, got.Complete ? 1 : (double)got.Lines / Math.Max(1, got.Mode.Height)) : null;
+        if (from is not null) LastPicture = new(from, got.Ended.ToUniversalTime(), Digital: false, got.Mode.Name, _lastAnalogSignal);
         string status = got.JoinedLate ? "  ·  joined partway (no VIS code)"
                       : got.DoubledAt is int doubledAt ? $"  ·  doubled: another station started at line {doubledAt}"
                       : got.Complete ? "" : behind ? $"  ·  cut short when another picture started: {got.Lines} of {got.Mode.Height} lines"
@@ -143,7 +149,7 @@ public partial class ReceivePage
         NoteKeptSender(call);   // ReceivePage.WeakSignals.cs
         // The FSK ID comes just after the picture: it's that picture's sender (for Log QSO).
         if (_analogMode is { } heardMode)
-            LastPicture = new(call, (_lastAnalog?.Entry.When ?? DateTime.Now).ToUniversalTime(), Digital: false, heardMode.Name);
+            LastPicture = new(call, (_lastAnalog?.Entry.When ?? DateTime.Now).ToUniversalTime(), Digital: false, heardMode.Name, _lastAnalogSignal);
         if (_lastAnalog is null && _unkeptAnalog is { } unkept && DateTime.Now - unkept.At <= TimeSpan.FromSeconds(20))
         {
             _unkeptAnalog = null;

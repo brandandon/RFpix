@@ -1,6 +1,10 @@
 // LogQsoWindow.cs - Log QSO (on the TX/RX page), like WSJT-X's: the contact filled in from the
 // last picture received and the Send tab, every box editable; Log saves it in RFpix's own log
 // file and sends it to a logging program (Settings > Logging).
+//
+// Since Dec 12, 2026 (designed with Dan) the contact is one set of values with the Send tab's QSL details (Contact):
+// what's typed here shows there and on the card as you type, Close keeps it (nothing logged), and Log clears it for the
+// next station. The log has a start (the contact's first picture) and an end (when the card went out, or now).
 
 using System.Globalization;
 using Avalonia;
@@ -14,7 +18,7 @@ namespace RFpix.Views;
 
 public sealed class LogQsoWindow : Window
 {
-    private readonly TextBox _call = Box(140, upper: true), _name = Box(220), _when = Box(170), _frequency = Box(140),
+    private readonly TextBox _call = Box(140, upper: true), _name = Box(220), _when = Box(170), _end = Box(170), _frequency = Box(140),
                              _mode = Box(100, upper: true), _rstSent = Box(70), _rstReceived = Box(70),
                              _grid = Box(90), _comment = Box(320);
     private readonly TextBlock _band = new() { VerticalAlignment = VerticalAlignment.Center, Opacity = 0.75 };
@@ -41,6 +45,7 @@ public sealed class LogQsoWindow : Window
         _call.Text = draft.Call;
         _name.Text = draft.Name;
         _when.Text = draft.StartUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        _end.Text = (draft.EndUtc ?? DateTime.UtcNow).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
         _frequency.Text = draft.FrequencyMHz is double mhz ? mhz.ToString("0.000000", CultureInfo.InvariantCulture) : "";
         _mode.Text = draft.Mode;
         _rstSent.Text = draft.RstSent;
@@ -49,6 +54,10 @@ public sealed class LogQsoWindow : Window
         _comment.Text = draft.Comment;
         _frequency.TextChanged += (_, _) => ShowBand();
         ShowBand();
+        // Kept in step with the Send tab's QSL details (and the card) as you type (Dec 12, 2026).
+        foreach (var box in new[] { _call, _name, _rstSent, _rstReceived, _grid, _comment })
+            box.TextChanged += (_, _) => RFpix.Logbook.Contact.Set(this, call: _call.Text, name: _name.Text, rstSent: _rstSent.Text,
+                                                                  rstReceived: _rstReceived.Text, grid: _grid.Text, comment: _comment.Text);
 
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 12, RowSpacing = 8 };
         void Row(string label, Control box, Control? beside = null)
@@ -66,7 +75,8 @@ public sealed class LogQsoWindow : Window
         }
         Row("Call", _call);
         Row("Name", _name);
-        Row("Date and time (UTC)", _when);
+        Row("Start (UTC)", _when);
+        Row("End (UTC)", _end);
         Row("Frequency (MHz)", _frequency, _band);
         Row("Mode", _mode);
         Row("RST sent", _rstSent);
@@ -75,7 +85,8 @@ public sealed class LogQsoWindow : Window
         Row("Comment", _comment);
 
         var log = new Button { Content = "Log", Classes = { "accent" }, MinWidth = 90, IsDefault = true };
-        var cancel = new Button { Content = "Cancel", MinWidth = 90, IsCancel = true };
+        var cancel = new Button { Content = "Close", MinWidth = 90, IsCancel = true };
+        ToolTip.SetTip(cancel, "Close without logging. What you typed is kept for the QSL card (the Send tab's QSL details) and the next time you log.");
         log.Click += async (_, _) =>
         {
             if (Read() is not { } qso) return;
@@ -93,6 +104,7 @@ public sealed class LogQsoWindow : Window
             }
             Logged = qso;
             Result = result;
+            RFpix.Logbook.Contact.Clear(this);   // ready for the next station (Dec 12, 2026)
             Close();
         };
         cancel.Click += (_, _) => Close();
@@ -136,7 +148,16 @@ public sealed class LogQsoWindow : Window
         if (!IsCall(call)) return Problem("Type their call (letters, numbers and /).");
         if (!DateTime.TryParseExact((_when.Text ?? "").Trim(), new[] { "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss" },
                 CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var when))
-            return Problem("The date and time should look like 2026-11-01 18:10 (UTC).");
+            return Problem("The start should look like 2026-11-01 18:10 (UTC).");
+        DateTime? end = null;
+        if ((_end.Text ?? "").Trim().Length > 0)
+        {
+            if (!DateTime.TryParseExact((_end.Text ?? "").Trim(), new[] { "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss" },
+                    CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var e))
+                return Problem("The end should look like 2026-11-01 18:25 (UTC).");
+            if (e < when) return Problem("The end is before the start.");
+            end = e;
+        }
         double? mhz = null;
         if ((_frequency.Text ?? "").Trim().Length > 0)
         {
@@ -146,7 +167,7 @@ public sealed class LogQsoWindow : Window
         string mode = (_mode.Text ?? "").Trim().ToUpperInvariant();
         return new Qso(call, (_name.Text ?? "").Trim(), when, mhz, mode.Length > 0 ? mode : "SSTV",
                        (_rstSent.Text ?? "").Trim(), (_rstReceived.Text ?? "").Trim(), (_grid.Text ?? "").Trim(),
-                       (_comment.Text ?? "").Trim(), _myCall, _myGrid);
+                       (_comment.Text ?? "").Trim(), _myCall, _myGrid, end);
     }
 
     internal static bool IsCall(string call) =>

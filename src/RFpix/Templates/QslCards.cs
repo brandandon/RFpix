@@ -37,6 +37,7 @@ public static class QslCards
                 var c = OverlayTemplate.FromJson(File.ReadAllText(path));
                 c.Qsl = true;
                 c.Path = path;
+                WithLogItems(c);
                 cards.Add(c);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
@@ -83,22 +84,66 @@ public static class QslCards
         return path;
     }
 
-    /// <summary>A new card to start from: a plain background, your call large, and the contact's details inside the safe area.</summary>
-    public static OverlayTemplate Starter(string name) => new()
+    /// <summary>A new card to start from, laid out like KD9DD's paper card (Dan, Dec 12, 2026): "73!", your call,
+    /// "Confirming QSO with:" their call, the QSO table (Date, UTC, MHz, Mode, RST) and "Pls QSL Tnx", black on white,
+    /// large enough to read in a 320 × 256 analog frame. The other log items are there, switched off.</summary>
+    public static OverlayTemplate Starter(string name)
     {
-        Name = name, Qsl = true,
-        Items =
+        var card = new OverlayTemplate
         {
-            new() { Kind = OverlayKind.Text, X = 0.06, Y = 0.06, Width = 0.6, Height = 0.2, Text = "%me", Size = 0.17, Color = "#FFE14D", Shadow = true },
-            new() { Kind = OverlayKind.Text, X = 0.62, Y = 0.07, Width = 0.32, Height = 0.12, Text = "QSL", Size = 0.1, Align = OverlayAlign.Right },
-            new() { Kind = OverlayKind.Text, X = 0.62, Y = 0.18, Width = 0.32, Height = 0.08, Text = "%qth", Size = 0.055, Align = OverlayAlign.Right, Bold = false },
-            new() { Kind = OverlayKind.Box, X = 0.06, Y = 0.5, Width = 0.88, Height = 0.44, Fill = "#000000", Opacity = 0.45, Corner = 0.02 },
-            new() { Kind = OverlayKind.Text, X = 0.09, Y = 0.52, Width = 0.82, Height = 0.11, Text = "To %to  %name", Size = 0.075 },
-            new() { Kind = OverlayKind.Text, X = 0.09, Y = 0.63, Width = 0.82, Height = 0.09, Text = "%date  %utc", Size = 0.06, Bold = false },
-            new() { Kind = OverlayKind.Text, X = 0.09, Y = 0.72, Width = 0.82, Height = 0.09, Text = "%freq MHz  %band  %mode", Size = 0.06, Bold = false },
-            new() { Kind = OverlayKind.Text, X = 0.09, Y = 0.81, Width = 0.82, Height = 0.1, Text = "RST %rst  ·  73", Size = 0.07 },
-        },
-    };
+            Name = name, Qsl = true, BackgroundColor = "#FFFFFF",
+            Items =
+            {
+                Ink(new() { Kind = OverlayKind.Text, X = 0.06, Y = 0.05, Width = 0.88, Height = 0.2, Text = "73!", Size = 0.17, Align = OverlayAlign.Center }),
+                Ink(new() { Kind = OverlayKind.Text, X = 0.06, Y = 0.24, Width = 0.88, Height = 0.09, Text = "de %me", Size = 0.065, Align = OverlayAlign.Center }),
+                Ink(new() { Kind = OverlayKind.Text, Field = QslField.QsoWith, Label = "Confirming QSO with:", X = 0.08, Y = 0.36, Width = 0.84, Height = 0.12, Size = 0.075 }),
+                Ink(new() { Kind = OverlayKind.Table, X = 0.06, Y = 0.51, Width = 0.88, Height = 0.27, Columns = QsoColumn.Defaults(),
+                            Fill = "#FFFFFF", Opacity = 0, LineColor = "#000000", Thickness = 0.005 }),
+                Ink(new() { Kind = OverlayKind.Text, X = 0.06, Y = 0.83, Width = 0.88, Height = 0.11, Text = "Pls QSL Tnx", Size = 0.075, Align = OverlayAlign.Center }),
+            },
+        };
+        return WithLogItems(card);
+    }
+
+    // Black letters with no outline (the starter card is black on white).
+    private static OverlayItem Ink(OverlayItem item)
+    {
+        item.Color = "#000000";
+        item.OutlineColor = null;
+        return item;
+    }
+
+    /// <summary>Gives a card every locked log item it lacks, switched off (Dec 12, 2026): a card made before them keeps its
+    /// look, and its %codes still fill in; the new items wait in the editor's list to be switched on and placed. They take
+    /// their letters' look from the card's first text.</summary>
+    public static OverlayTemplate WithLogItems(OverlayTemplate card)
+    {
+        var look = card.Items.FirstOrDefault(i => i.Kind == OverlayKind.Text && i.Field is null);
+        OverlayItem Styled(OverlayItem item)
+        {
+            if (look is null) return item;
+            item.Font = look.Font; item.Color = look.Color; item.OutlineColor = look.OutlineColor; item.Outline = look.Outline;
+            item.Shadow = look.Shadow; item.Bold = look.Bold;
+            return item;
+        }
+        if (!card.Items.Any(i => i.Kind == OverlayKind.Table))
+            card.Items.Add(Styled(new() { Kind = OverlayKind.Table, X = 0.06, Y = 0.51, Width = 0.88, Height = 0.27, Columns = QsoColumn.Defaults(),
+                                          Fill = "#000000", Opacity = 0, LineColor = look?.Color ?? "#FFFFFF", Thickness = 0.005, Off = true }));
+        var places = new Dictionary<QslField, (double Y, string Label)>
+        {
+            [QslField.QsoWith] = (0.36, "Confirming QSO with:"), [QslField.Name] = (0.36, "Name:"),
+            [QslField.RstReceived] = (0.45, "Your report:"), [QslField.Grid] = (0.45, "Grid:"), [QslField.Comment] = (0.785, ""),
+        };
+        foreach (var (field, (y, label)) in places)
+        {
+            if (card.Items.Any(i => i.Field == field)) continue;
+            bool right = field is QslField.Name or QslField.Grid;
+            card.Items.Add(Styled(new() { Kind = OverlayKind.Text, Field = field, Label = label, Off = true, Size = 0.06,
+                                          X = right ? 0.55 : 0.08, Y = y, Width = field == QslField.Comment ? 0.84 : right ? 0.37 : 0.45,
+                                          Height = 0.08, Align = right ? OverlayAlign.Right : OverlayAlign.Left }));
+        }
+        return card;
+    }
 
     // ---- the background ----
 

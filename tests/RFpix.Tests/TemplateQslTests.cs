@@ -97,7 +97,7 @@ public class TemplateQslTests : IDisposable
         Assert.Contains("%band", TemplateFields.Codes);
         Assert.Contains("%mode", TemplateFields.Codes);
         var card = QslCards.Starter("Card");
-        Assert.True(card.Codes().Overlaps(TemplateFields.FrequencyCodes));   // the starter card needs a frequency
+        Assert.True(card.ShowsFrequency());   // the starter card needs a frequency (its QSO table's MHz column, Dec 12, 2026)
     }
 
     [Fact]

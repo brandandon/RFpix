@@ -55,8 +55,8 @@
         <WrapPanel Grid.Row="4">
           <Button Content="Up" Click="OnUpClick" Margin="0,0,6,6" ToolTip.Tip="Draw it later (on top of more)." />
           <Button Content="Down" Click="OnDownClick" Margin="0,0,6,6" ToolTip.Tip="Draw it earlier (under more)." />
-          <Button Content="Copy" Click="OnCopyItemClick" Margin="0,0,6,6" />
-          <Button Content="Remove" Click="OnRemoveItemClick" Margin="0,0,6,6" />
+          <Button x:Name="CopyItemButton" Content="Copy" Click="OnCopyItemClick" Margin="0,0,6,6" />
+          <Button x:Name="RemoveItemButton" Content="Remove" Click="OnRemoveItemClick" Margin="0,0,6,6" />
         </WrapPanel>
         <ScrollViewer Grid.Row="5">
           <StackPanel x:Name="PropertiesPanel" Spacing="8" Margin="0,0,12,0" />

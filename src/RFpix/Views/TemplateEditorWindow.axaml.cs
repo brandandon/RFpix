@@ -204,7 +204,7 @@ public partial class TemplateEditorWindow : Window
             return;
         }
         // Otherwise the topmost item under the pointer: choose it, and move it.
-        var hit = _template.Items.LastOrDefault(i => i.Kind != OverlayKind.Border &&
+        var hit = _template.Items.LastOrDefault(i => i.Kind != OverlayKind.Border && !i.Off &&
                                                     fx >= i.X && fx <= i.X + i.Width && fy >= i.Y && fy <= i.Y + i.Height);
         Select(hit);
         if (hit is not null) Begin(DragKind.Move, p, hit, e);
@@ -265,6 +265,9 @@ public partial class TemplateEditorWindow : Window
         _building = true;
         ItemsList.SelectedIndex = item is null ? -1 : _template.Items.IndexOf(item);
         _building = false;
+        // A QSL card's log items (Dec 12, 2026) can't be copied or removed: switch them off instead.
+        CopyItemButton.IsEnabled = RemoveItemButton.IsEnabled = item is { Locked: false };
+        ToolTip.SetTip(RemoveItemButton, item is { Locked: true } ? "A log item can't be removed: untick Show it on the card instead." : null);
         BuildProperties();
         ShowSelection();
     }
@@ -341,7 +344,7 @@ public partial class TemplateEditorWindow : Window
 
     private void OnCopyItemClick(object? sender, RoutedEventArgs e)
     {
-        if (_selected is not { } item) return;
+        if (_selected is not { Locked: false } item) return;
         var copy = item.Copy();
         copy.X = Math.Min(copy.X + 0.03, Math.Max(0, 1 - copy.Width));
         copy.Y = Math.Min(copy.Y + 0.03, Math.Max(0, 1 - copy.Height));
@@ -350,7 +353,7 @@ public partial class TemplateEditorWindow : Window
 
     private void OnRemoveItemClick(object? sender, RoutedEventArgs e)
     {
-        if (_selected is not { } item) return;
+        if (_selected is not { Locked: false } item) return;
         _template.Items.Remove(item);
         _dirty = true;
         _selected = null;
@@ -377,14 +380,65 @@ public partial class TemplateEditorWindow : Window
             panel.Add(Hint("Choose an item (in the list, or click it on the picture), or add one."));
             return;
         }
+        if (item.Locked)
+        {
+            // A QSL card's log item (Dec 12, 2026): filled from the contact; placed, styled and switched on or off here.
+            panel.Add(Hint(item.Kind == OverlayKind.Table
+                ? "The QSO table: a heading over each value, filled in from the contact (the Send tab's QSL details and Log QSO). Pick its columns and headings below."
+                : $"{OverlayItem.DescribeField(item.Field!.Value)}: filled in from the contact (the Send tab's QSL details and Log QSO), after the words you give it."));
+            panel.Add(Check("Show it on the card", !item.Off, v => { item.Off = !v; Changed(relist: true); }));
+        }
         switch (item.Kind)
         {
+            case OverlayKind.Table:
+                panel.Add(Label("Columns (tick to show; the heading over each)"));
+                item.Columns ??= QsoColumn.Defaults();
+                foreach (var column in item.Columns)
+                {
+                    var heading = new TextBox { Text = column.Heading, Width = 110, MaxLength = 12 };
+                    heading.TextChanged += (_, _) => { column.Heading = heading.Text ?? ""; Changed(); };
+                    var on = new CheckBox { Content = QsoColumn.Describe(column.Kind), IsChecked = column.On, MinWidth = 190 };
+                    on.IsCheckedChanged += (_, _) => { column.On = on.IsChecked == true; Changed(); };
+                    panel.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { on, heading } });
+                }
+                panel.Add(Label("Font"));
+                var tableFont = new ComboBox { ItemsSource = Fonts, SelectedItem = Fonts.Contains(item.Font) ? item.Font : null, HorizontalAlignment = HorizontalAlignment.Stretch };
+                tableFont.SelectionChanged += (_, _) => { if (tableFont.SelectedItem is string f) { item.Font = f; Changed(); } };
+                panel.Add(tableFont);
+                panel.Add(Hint("The letters are as big as the table's boxes allow: make the table bigger for bigger letters (keep them large enough for a 320 × 256 analog frame)."));
+                panel.Add(Row(Check("Bold", item.Bold, v => item.Bold = v), Check("Italic", item.Italic, v => item.Italic = v),
+                              Check("Shadow", item.Shadow, v => item.Shadow = v)));
+                panel.Add(ColorRow("Letters", item.Color, v => item.Color = v));
+                panel.Add(Check("Outline round the letters", item.OutlineColor is not null,
+                                v => { item.OutlineColor = v ? item.OutlineColor ?? "#000000" : null; BuildProperties(); }));
+                if (item.OutlineColor is not null) panel.Add(ColorRow("Outline color", item.OutlineColor, v => item.OutlineColor = v));
+                panel.Add(Check("Lines round the boxes", item.LineColor is not null,
+                                v => { item.LineColor = v ? item.LineColor ?? item.Color : null; BuildProperties(); }));
+                if (item.LineColor is not null)
+                {
+                    panel.Add(ColorRow("Line color", item.LineColor, v => item.LineColor = v));
+                    panel.Add(SliderRow("Line thickness", item.Thickness, 0.001, 0.02, v => item.Thickness = v, v => $"{v * 100:0.0}% of the height"));
+                }
+                panel.Add(ColorRow("Behind it", item.Fill, v => item.Fill = v));
+                panel.Add(SliderRow("Solid", item.Opacity, 0, 1, v => item.Opacity = v, v => $"{v * 100:0}%"));
+                break;
+
             case OverlayKind.Text:
-                panel.Add(Label("Text"));
-                var text = new TextBox { Text = item.Text, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60 };
-                text.TextChanged += (_, _) => { item.Text = text.Text ?? ""; Changed(relist: true); };
-                panel.Add(text);
-                panel.Add(Hint("Codes: %me your callsign, %to their callsign, %name their name, %rst the report, %date, %time, %utc, %qth your grid square, %qsy the frequency you're listening on, %freq the frequency (MHz), %band its band, %mode the mode it goes out in."));
+                if (item.Field is not null)
+                {
+                    panel.Add(Label("Words before it"));
+                    var words = new TextBox { Text = item.Label, MaxLength = 40, Watermark = "e.g. Confirming QSO with:" };
+                    words.TextChanged += (_, _) => { item.Label = words.Text ?? ""; Changed(); };
+                    panel.Add(words);
+                }
+                else
+                {
+                    panel.Add(Label("Text"));
+                    var text = new TextBox { Text = item.Text, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60 };
+                    text.TextChanged += (_, _) => { item.Text = text.Text ?? ""; Changed(relist: true); };
+                    panel.Add(text);
+                    panel.Add(Hint("Codes: %me your callsign, %to their callsign, %name their name, %rst the report, %date, %time, %utc, %qth your grid square, %qsy the frequency you're listening on, %freq the frequency (MHz), %band its band, %mode the mode it goes out in."));
+                }
                 panel.Add(Label("Font"));
                 var font = new ComboBox { ItemsSource = Fonts, SelectedItem = Fonts.Contains(item.Font) ? item.Font : null, HorizontalAlignment = HorizontalAlignment.Stretch };
                 font.SelectionChanged += (_, _) => { if (font.SelectedItem is string f) { item.Font = f; Changed(); } };
@@ -405,6 +459,7 @@ public partial class TemplateEditorWindow : Window
                     panel.Add(SliderRow("Outline thickness", item.Outline, 0.02, 0.25, v => item.Outline = v, v => $"{v * 100:0}%"));
                 }
                 panel.Add(Check("Make it smaller if it's too long to fit", item.ShrinkToFit, v => item.ShrinkToFit = v));
+                if (item.Field is not null) break;
                 // 0.9.0: its words can be changed on the Send tab before sending (remembered there; this stays as it is).
                 var onSendTab = Check("Change on the Send tab", item.OnSendTab, v => { item.OnSendTab = v; BuildProperties(); });
                 ToolTip.SetTip(onSendTab, "Shows this text in a box on the Send tab, to change it before sending. What you type there is remembered; the template keeps this text.");

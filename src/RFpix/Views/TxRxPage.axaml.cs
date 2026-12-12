@@ -53,8 +53,8 @@ public partial class TxRxPage : UserControl, IDisposable
             try { hz = await Task.Run(() => radio.ReadFrequency()); }
             catch (Exception) { /* not answering: the box is left for typing */ }
         }
-        var draft = RFpix.Logbook.QsoDraft.Make(ReceiveTab.LastPicture, s.TemplateTo, s.TemplateToName, s.TemplateRst,
-                                                DateTime.UtcNow, hz, s.Callsign, s.GridSquare);
+        // The contact as typed here or on the Send tab (Dec 12, 2026); its end now (just after the card went out).
+        var draft = RFpix.Logbook.Contact.Draft(ReceiveTab.LastPicture, DateTime.UtcNow, hz, s.Callsign, s.GridSquare);
         var window = new LogQsoWindow(draft);
         if (TopLevel.GetTopLevel(this) is Window owner) await window.ShowDialog(owner);
         else { window.Show(); return; }

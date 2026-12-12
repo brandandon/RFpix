@@ -271,6 +271,7 @@ Section 18 explains logging contacts.
 | --- | --- |
 | **Send logged contacts to a logging program** | Sends each contact you log with **Log QSO** to a logging program on this computer (HRD Logbook, say), the way WSJT-X does. On to start with. |
 | **Address**, **Port** | Where the logging program listens: 127.0.0.1 (this computer) and 2237 (the port WSJT-X uses; it works with HRD Logbook). |
+| **Suggested report** | The form of the report RFpix suggests from how the contact's picture came through (section 18): **RSV and P** (595 P4, to start with), **RSV** (595) or **P** (P4). |
 | **RFpix's log file** | How many contacts *Documents\RFpix\RFpix contacts.adi* holds. **Open folder** shows it; **Clear log file** empties it (click again to confirm). |
 
 #### FTP server tab
@@ -771,7 +772,16 @@ When a box covers an important part of your picture, change it right on the **As
 - **Click an item** of the template (a box, circle, text, logo or the received picture; not a border) to choose it: a dashed outline with a square at each corner appears.
 - **Drag it** to move it, or **drag any corner square** to resize it from that corner. The picture is drawn again when you let go.
 - **Right-click an item** and choose **Hide for this picture** to take it away; **Show the hidden items** (right-click again) brings them back.
-- It lasts for **this picture only**: open another picture or pick another template, and the template's own layout is back. Sending the same picture again keeps your changes. The template itself is never changed (for that, use the editor).
+- It lasts for **this picture only**: open another picture or pick another template, and the template's own layout is back. Sending the same picture again keeps your changes. The template itself is never changed (for that, use the editor, or **Save to template** below).
+
+#### Changing and adding words for this picture (new in the next release)
+
+You don't need the editor to change a template's words or add a line, right on the **As sent** picture:
+
+- **Double-click a text** (or right-click it and choose **Edit text…**). A box opens on the picture with its words, codes and all (for example *UR %rst*), so the codes still fill in. Press **Enter** (or click away) to put them on the picture, **Shift+Enter** for a new line, **Esc** to leave them as they were. A text marked **Change on the Send tab** changes its box there.
+- **Right-click an empty spot** and choose **Add text here**: a new line, in the template's own text style, ready to type. Move and resize it like any other item. It works with **None** too, to put a quick line on any picture.
+- **Right-click a text** for **Color**. A line you added has **Remove**; the template's own items have **Hide for this picture**.
+- Like moving, it's for **this picture only**. To keep a change, right-click it and choose **Save to template** (just that item), or **Save all changes to template** (everything but hiding). RFpix asks once first. RFpix's own templates, and lines added with **None**, are kept in a new template of your own: **Save as new template…** asks for its name.
 
 This works while **Zoom to full size** is off.
 
@@ -849,27 +859,31 @@ Templates are kept as files in **Documents\RFpix\Templates**, logos included, so
 
 A QSL card is sent as the last picture of a QSO, filled in with the contact: their call, the time (UTC), frequency, band, mode and report. You can have up to **four**.
 
+**The card and the log are filled from one place** (new in the next release): the contact you type on the Send tab's QSL details, or in **Log QSO**, kept in step. A QSO usually goes like this: they call CQ, you answer with their report, they reply with yours, and you send your card; or you call CQ, they reply with your report, and you send them theirs in a picture or put it straight on the card (one picture fewer).
+
 **Making one:** in the template window, click **QSL Card Editor** (at the bottom, beside **Open templates folder**). Your cards are shown filled in with a made-up contact. Click **New card…**, or **Edit…** under one, and the template editor opens in its QSL mode:
 
 - **The card is 1280 × 992**, the shape of PD 120 and DD60. Every mode's frame is close to that shape, so a card is never stretched: in a fixed mode it's filled to the frame and trimmed, centered, by at most about 3% (the sides for Martin, Scottie and PD 50/90; the top and bottom for Robot, DD20 and B/W). **Keep text inside the dashed orange line** and it shows in every mode. **Preview** shows the card at its own size or as a 320 × 256 analog frame.
 - **Card background:** **Background picture…** (any picture; it's kept in the card), or **Plain color**. A picture of another shape covers the card and its overhang is trimmed: **Zoom** in if you like, and turn on **Move the background** to drag the picture into place (dragging then moves the picture, not the items).
-- The card starts with your callsign, your grid, and the contact's details in a box; change it as you like, as for any template. The codes **%to %name %rst %date %utc %freq %band %mode** fill in the contact.
+- **A new card starts like a paper QSL card:** "73!", your call, **Confirming QSO with:** their call, a table of **Date**, **UTC**, **MHz**, **Mode** and **RST** (the report you sent), and "Pls QSL Tnx", black on white. Change it as you like, as for any template.
+- **The log items** (new in the next release) are filled in from the contact, and are **locked**: you can move, resize and style them, change the words before them and the table's headings (**MHz** or **Freq**, **RST** or **UR RST**), and tick which of the table's columns show (Date, UTC, MHz, Band, Mode, RST sent, RST received, Name, Grid), but not their values. They are the **QSO table**, **QSO with** (their call), **Their name**, **RST received**, **Their grid** and **Comment**; the last four start switched off. A log item can't be removed: untick **Show it on the card** instead. Everything still goes in the log either way. The table's letters are as big as its boxes allow, so make it big enough to read in a 320 × 256 analog frame (**Preview** shows one).
+- Your own items go on top, as before (logos, a picture, more text). The codes **%to %name %rst %date %utc %freq %band %mode** still fill in, so cards made in 0.9.0 keep working: they get the log items switched off, and look the same until you switch them on.
 - **Save** keeps it in **Documents\RFpix\Templates\QSL cards**.
 
 ![The QSL card editor](images/qsl-editor.png)
 
-*The QSL card editor with the card RFpix starts you with, on a plain color: the dashed orange line is the safe area, and the card's background (a picture, or its color) is set at the top right. The RST line is chosen, with a square at each corner.*
+*The QSL card editor with the card 0.9.0 started you with, on a plain color: the dashed orange line is the safe area, and the card's background (a picture, or its color) is set at the top right. The RST line is chosen, with a square at each corner.*
 
 In the QSL cards window, **★** marks the card the Send tab sends; **Send this one** makes another the one. **Delete** removes a card, after a second click.
 
-**Sending one:** once you have a card, **QSL** is the last choice beside **Template…** on the Send tab. Click it and the card takes the picture's place (the picture you opened is set aside, and comes back when you pick anything else), filled in from the **To**, **Name** and **RST** boxes, the time, and the mode you're sending in. Right-click **QSL** to choose another card, or to open the QSL Card Editor.
+**Sending one:** once you have a card, **QSL** is the last choice beside **Template…** on the Send tab. Click it and the card takes the picture's place (the picture you opened is set aside, and comes back when you pick anything else). The QSL details show: **Call**, **Name**, **RST sent**, **RST rcvd**, **Their grid**, **Comment** and the **Frequency**, with the time the card will show. The card is filled in from them as you type, with the time it goes out (UTC) and the mode you're sending in. The call is filled in from the first picture received when there's no contact yet, and **RST sent** with a suggested report (see *The suggested report* in section 18). Right-click **QSL** to choose another card, or to open the QSL Card Editor.
 
 ![The Send tab with QSL picked](images/send-qsl.png)
 
-*QSL picked in RF-Hybrid DD90: the card takes the picture's place (the photo opened stays on the left), filled in from the To, Name and RST boxes, the frequency (14.233 MHz, 20m) and the mode.*
+*QSL picked in RF-Hybrid DD90 (in 0.9.0, before the QSL details): the card takes the picture's place (the photo opened stays on the left), filled in from the To, Name and RST boxes, the frequency (14.233 MHz, 20m) and the mode.*
 
 - **The frequency:** a **Frequency (MHz)** box appears, filled in from the radio when RFpix is connected to it. If RFpix can't read it, type it: the card isn't sent without one. The band shows beside it.
-- **After the card goes out, Log QSO opens**, filled in, so the log matches the card. Check it and click **Log**, or **Cancel** if you don't want to log it.
+- **After the card goes out, Log QSO opens**, filled in with the same contact, so the log matches the card. Check it and click **Log**, or **Close** to log it later. **Log** clears the contact for the next station (a net or round table); the frequency and mode stay.
 
 ## Part 4: Gallery, website and logging
 
@@ -950,24 +964,34 @@ If the server can't be reached, RFpix tries again 30 seconds later. The **Upload
 
 ### 18. Logging contacts
 
-When you've worked a station, click **Log QSO** at the top of the TX/RX page (beside **Pop out Receive**), the way you would in WSJT-X. A **Log QSO** window opens, already filled in:
+When you've worked a station, click **Log QSO** at the top of the TX/RX page (beside **Pop out Receive**), the way you would in WSJT-X. It opens by itself after a QSL card goes out. A **Log QSO** window opens, already filled in with **the contact**: the same values as the Send tab's QSL details (new in the next release). What you type in either shows in the other, and on the card, as you type.
 
 | Box | Filled in from |
 | --- | --- |
-| **Call**, **Name** | The sender of the last picture received (or, if none, the **To** box on the Send tab). The name comes from the Send tab's **To** name when that's the same station. |
-| **Date and time (UTC)** | When their picture arrived (or now). |
-| **Frequency (MHz)** | The radio's frequency, if RFpix is connected to it. The band is shown beside it. |
+| **Call**, **Name** | The contact: the Send tab's **To** (or **Call**) and **Name**. With no contact yet, the first picture received with a known sender makes one. |
+| **Start (UTC)** | The contact's first picture: the first one sent with their call in **To**, or received from them. |
+| **End (UTC)** | When the QSL card went out (or now). |
+| **Frequency (MHz)** | The radio's frequency, if RFpix is connected to it (or the card's). The band is shown beside it. |
 | **Mode** | SSTV. |
-| **RST sent** | The Send tab's **RST** box. |
-| **RST received**, **Their grid** | Left for you to type. |
-| **Comment** | The analog mode (such as *Scottie 2*), *RF-Hybrid*, or *HamDRM* for a digital picture. |
+| **RST sent**, **RST received**, **Their grid** | The contact (the Send tab's QSL details). |
+| **Comment** | The contact's comment; if it's empty, their picture's mode (such as *Scottie 2*), *RF-Hybrid*, or *HamDRM*. |
 
-Check or change any box, then click **Log**. The contact goes to two places:
+Check or change any box, then click **Log**, or **Close** to keep what you typed and log it later. **Log** clears the contact (call, name, reports, grid, comment) for the next station; the frequency and mode stay. The contact goes to two places:
 
 - **Your logging program**, on the same computer, the way WSJT-X sends contacts. Set it up once on **Settings > Logging** (on to start with: address 127.0.0.1, port 2237, the port WSJT-X uses). If no logging program is listening, nothing goes wrong.
 - **RFpix's own log file**, *Documents\RFpix\RFpix contacts.adi*, in ADIF, the format every logging program can import. **Clear log file** on **Settings > Logging** empties it (it asks first); your logging program keeps its own copy of what was sent to it.
 
 A note at the top of the TX/RX page says where the contact went.
+
+#### The suggested report (new in the next release)
+
+When a picture comes in from the contact's call, RFpix suggests the report to send them, from how it came through: in the **RST** (or **RST sent**) box if that's empty, or beside it (**↺ 595 P4**) to click. It's only a suggestion: change it as you like. **Settings > Logging** chooses its form:
+
+- **RSV** (595): **R**eadability 1-5, **S**ignal 1-9, **V**ideo (picture) 1-5, SSTV's long-standing report.
+- **P** (P4): the picture alone, P1 to P5 (P5 perfect), often used for digital pictures.
+- **Both** (595 P4), to start with.
+
+HamDRM and RF-FM+ pictures arrive whole and perfect (P5), their signal from the Quality figure. RF-Hybrid's comes from its estimate (as the tests' *about P3*). Analog pictures are judged from the signal (how far the tones stood above the noise, and how much of the picture came), so their suggestion is rougher; tell us how it compares with the reports you'd give.
 
 #### Setting up HRD Logbook
 

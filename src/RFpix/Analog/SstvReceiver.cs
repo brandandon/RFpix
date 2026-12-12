@@ -48,6 +48,10 @@ public sealed record SstvPicture(SstvModeInfo Mode, DecodedPicture Picture, int 
     /// <summary>How weak pixels were drawn.</summary>
     public AnalogDrawing Drawing { get; init; }
 
+    /// <summary>How far its tones stood above the noise, in dB (the median over every pixel heard, in the receiver's
+    /// narrow filter); null if no noise was measured. For the suggested report (Dec 12, 2026).</summary>
+    public double? ToneToNoiseDb { get; init; }
+
     /// <summary>Finished while another picture was arriving: another station's picture started with its VIS code
     /// partway through this one (the screen shows the new one; this one is only saved).</summary>
     public bool Overlapped { get; init; }
@@ -1396,7 +1400,19 @@ public sealed class SstvReceiver
             _lines = lines;
             DrawAgain();
             bool complete = lines == Mode.SoundLines;
-            return new SstvPicture(Mode, Snapshot(), Drawn, complete, DateTime.Now, JoinedLate) { Drawing = _drawing, Redraw = Redraw };
+            return new SstvPicture(Mode, Snapshot(), Drawn, complete, DateTime.Now, JoinedLate)
+                { Drawing = _drawing, Redraw = Redraw, ToneToNoiseDb = MedianToneToNoiseDb() };
+        }
+
+        // The middle of every pixel's tone-to-noise ratio (a clean pixel's is unmeasured: counted as 40 dB).
+        private double? MedianToneToNoiseDb()
+        {
+            if (_noise <= 0) return null;
+            var all = _scans.SelectMany(list => list).SelectMany(scan => scan.Ratio).Where((_, i) => i % 7 == 0)
+                            .Select(r => float.IsInfinity(r) ? 1e4 : Math.Max(r, 1e-3)).ToList();
+            if (all.Count == 0) return null;
+            all.Sort();
+            return 10 * Math.Log10(all[all.Count / 2]);
         }
 
         // Draws every line again from the measurements kept (no sound needed), with the scans below known too;

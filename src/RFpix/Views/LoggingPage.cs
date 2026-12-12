@@ -20,6 +20,10 @@ public sealed class LoggingPage : UserControl
     private readonly TextBlock _count = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Button _clear = new() { Content = "Clear log file" };
+    private readonly ComboBox _report = new()
+    {
+        ItemsSource = new[] { "RSV and P (595 P4)", "RSV (595)", "P (P4)" }, Width = 220,
+    };
     private bool _confirming;
 
     public LoggingPage()
@@ -55,6 +59,15 @@ public sealed class LoggingPage : UserControl
                 _port.Text = AppSettings.Current.Logging.Port.ToString(CultureInfo.InvariantCulture);
                 Status("The port is a number from 1 to 65535 (2237, as WSJT-X uses, for HRD Logbook).", problem: true);
             }
+        };
+
+        // The suggested report (Dec 12, 2026): in the order of ReportStyle.
+        _report.SelectedIndex = (int)AppSettings.Current.ReportStyle;
+        _report.SelectionChanged += (_, _) =>
+        {
+            if (_report.SelectedIndex < 0) return;
+            AppSettings.Current.ReportStyle = (ReportStyle)_report.SelectedIndex;
+            AppSettings.Current.Save();
         };
 
         var open = new Button { Content = "Open folder" };
@@ -110,6 +123,12 @@ public sealed class LoggingPage : UserControl
                             Orientation = Orientation.Horizontal, Spacing = 10,
                             Children = { Label("Address"), _address, Label("Port"), _port },
                         }),
+                    Section("Suggested report",
+                        Hint("When a picture comes in from the station in the Send tab's To (Call) box, RFpix suggests the RST to send them, " +
+                             "from how it came through: RSV (Readability 1-5, Signal 1-9, Video 1-5), P (the picture, P5 perfect), or both. " +
+                             "It goes in the RST box if that's empty, else beside it to click. Analog pictures are judged from the signal, " +
+                             "so their suggestion is rougher."),
+                        _report),
                     Section("RFpix's log file",
                         Hint($"Every contact is also saved in {ContactLog.DefaultFile}, in ADIF, the format every logging program can import."),
                         _count,

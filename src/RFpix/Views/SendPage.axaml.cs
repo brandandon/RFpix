@@ -138,11 +138,18 @@ public partial class SendPage : UserControl, IDisposable
         RstBox.Text = settings.TemplateRst;
         QsyBox.Text = settings.TemplateQsy;
         FreqBox.Text = settings.TemplateFreq;
+        RstReceivedBox.Text = settings.ContactRstReceived;   // Dec 12, 2026: the rest of the contact (QSL details)
+        GridBox.Text = settings.ContactGrid;
+        CommentBox.Text = settings.ContactComment;
         ShowBandText();
         FreqBox.TextChanged += (_, _) => ShowBandText();
         ShowTemplate();
-        foreach (var box in new[] { ToBox, NameBox, RstBox, QsyBox, FreqBox })
+        foreach (var box in new[] { ToBox, NameBox, RstBox, QsyBox, FreqBox, RstReceivedBox, GridBox, CommentBox })
             box.TextChanged += (_, _) => { if (!_updating) { _fieldsTimer.Stop(); _fieldsTimer.Start(); } };
+        RFpix.Logbook.Contact.Changed += by => { if (by != this) Dispatcher.UIThread.Post(ShowContact); };   // Log QSO, a picture heard, Log
+        ReceivePage.LastPictureChanged += () => Dispatcher.UIThread.Post(ShowSuggestion);
+        _qslClock.Tick += (_, _) => ShowQslTime();
+        ShowSuggestion();
         ReceivedFlyout.Opening += (_, _) => BuildReceivedTiles();   // SendPage.Received.cs
         SendSupport.GalleryChanged += () => Dispatcher.UIThread.Post(() => { if (ReceivedField.IsVisible) FillReceivedChoices(); });
         _fieldsTimer.Tick += (_, _) => { _fieldsTimer.Stop(); OnFieldsChanged(); };
@@ -186,10 +193,12 @@ public partial class SendPage : UserControl, IDisposable
 
     private TemplateFields Fields() => new(SendSupport.Callsign, (ToBox.Text ?? "").Trim().ToUpperInvariant(),
                                            (NameBox.Text ?? "").Trim(), (RstBox.Text ?? "").Trim(), DateTime.Now,
-                                           AppSettings.Current.GridSquare ?? "", _template?.UsesReceivedPicture == true ? _received : null,
+                                           AppSettings.Current.GridSquare ?? "", Layout?.UsesReceivedPicture == true ? _received : null,
                                            Qsy: (QsyBox.Text ?? "").Trim(),
                                            Freq: FrequencyMHz is double mhz ? TemplateFields.FreqText(mhz) : "",
-                                           Band: FrequencyMHz is double m ? RFpix.Logbook.Bands.For(m) ?? "" : "", Mode: ModeName());
+                                           Band: FrequencyMHz is double m ? RFpix.Logbook.Bands.For(m) ?? "" : "", Mode: ModeName(),
+                                           RstReceived: (RstReceivedBox.Text ?? "").Trim(), Grid: (GridBox.Text ?? "").Trim(),
+                                           Comment: (CommentBox.Text ?? "").Trim());
 
     /// <summary>Draws the template on a picture (null if there's no template).</summary>
     private Func<DecodedPicture, DecodedPicture>? Decorator()
@@ -209,13 +218,18 @@ public partial class SendPage : UserControl, IDisposable
         TemplateText.IsVisible = !_qsl && _template is not null && !favourites.Any(f => f.Name == _template.Name);
         TemplateText.Text = _template is null ? "" : $"Template: {_template.Name}";
         BuildTexts();
-        var codes = _template is null ? new HashSet<string>() : TemplateArrangement.WithTexts(settings, _template).Codes();
-        ToField.IsVisible = codes.Contains("%to");
-        NameField.IsVisible = codes.Contains("%name");
-        RstField.IsVisible = codes.Contains("%rst");
+        var codes = Layout is null ? new HashSet<string>() : TemplateArrangement.WithTexts(settings, Layout).Codes();
+        // A QSL card (Dec 12, 2026): the whole contact, for the card and the log, kept in step with Log QSO.
+        ToField.IsVisible = _qsl || codes.Contains("%to");
+        NameField.IsVisible = _qsl || codes.Contains("%name");
+        RstField.IsVisible = _qsl || codes.Contains("%rst");
+        RstReceivedField.IsVisible = GridField.IsVisible = CommentField.IsVisible = QslTimeText.IsVisible = _qsl;
+        ToLabel.Text = _qsl ? "Call" : "To";
+        RstLabel.Text = _qsl ? "RST sent" : "RST";
+        if (_qsl) { ShowQslTime(); _qslClock.Start(); } else _qslClock.Stop();
         QsyField.IsVisible = codes.Contains("%qsy");
         bool wasFreq = FreqField.IsVisible;
-        FreqField.IsVisible = codes.Overlaps(TemplateFields.FrequencyCodes);
+        FreqField.IsVisible = NeedsFrequency;
         if (FreqField.IsVisible && !wasFreq) _ = FillFrequencyAsync();
         ReceivedField.IsVisible = _template?.UsesReceivedPicture == true;
         if (ReceivedField.IsVisible) FillReceivedChoices();
@@ -324,13 +338,66 @@ public partial class SendPage : UserControl, IDisposable
     // The To, Name, RST or Listening on box changed (and typing has paused): keep it, and fit again.
     private void OnFieldsChanged()
     {
-        AppSettings.Current.TemplateTo = (ToBox.Text ?? "").Trim().ToUpperInvariant();
-        AppSettings.Current.TemplateToName = (NameBox.Text ?? "").Trim();
-        AppSettings.Current.TemplateRst = (RstBox.Text ?? "").Trim();
         AppSettings.Current.TemplateQsy = (QsyBox.Text ?? "").Trim();
         AppSettings.Current.TemplateFreq = (FreqBox.Text ?? "").Trim();
         AppSettings.Current.Save();
-        if (_template is not null) Refit(auto: true);
+        // The contact (Dec 12, 2026): shared with Log QSO, which shows the change.
+        RFpix.Logbook.Contact.Set(this, call: ToBox.Text, name: NameBox.Text, rstSent: RstBox.Text, rstReceived: RstReceivedBox.Text,
+                                  grid: GridBox.Text, comment: CommentBox.Text, last: ReceivePage.Latest);
+        ShowSuggestion();
+        if (Layout is not null) Refit(auto: true);
+    }
+
+    // ---- the contact (Dec 12, 2026): shown here and in Log QSO, kept in step ----
+
+    private readonly DispatcherTimer _qslClock = new() { Interval = TimeSpan.FromSeconds(10) };
+
+    /// <summary>The contact changed elsewhere (Log QSO, a picture heard, Log clearing it): its boxes, and the card, again.</summary>
+    private void ShowContact()
+    {
+        _updating = true;
+        ToBox.Text = RFpix.Logbook.Contact.Call;
+        NameBox.Text = RFpix.Logbook.Contact.Name;
+        RstBox.Text = RFpix.Logbook.Contact.RstSent;
+        RstReceivedBox.Text = RFpix.Logbook.Contact.RstReceived;
+        GridBox.Text = RFpix.Logbook.Contact.Grid;
+        CommentBox.Text = RFpix.Logbook.Contact.Comment;
+        _updating = false;
+        ShowSuggestion();
+        if (Layout is not null) Refit(auto: true);
+    }
+
+    private void ShowQslTime() =>
+        QslTimeText.Text = $"On the card: {DateTime.UtcNow:HHmm} UTC (when it goes out)";
+
+    /// <summary>The suggested report (RST sent), from how the contact's last picture came through: put in the RST box if
+    /// it's empty, else offered beside it.</summary>
+    private string? Suggestion()
+    {
+        if (ReceivePage.Latest is not { Signal: { } signal } last) return null;
+        string call = (ToBox.Text ?? "").Trim().ToUpperInvariant();
+        if (call.Length == 0 || call != last.Call.Trim().ToUpperInvariant()) return null;   // only for the contact's own picture
+        return RFpix.Logbook.Reports.Suggest(signal, AppSettings.Current.ReportStyle);
+    }
+
+    private void ShowSuggestion()
+    {
+        string? suggested = Suggestion();
+        if (suggested is not null && (RstBox.Text ?? "").Trim().Length == 0 && RstField.IsVisible)
+        {
+            RstBox.Text = suggested;   // (its own change keeps it, and draws the picture again)
+        }
+        string now = (RstBox.Text ?? "").Trim();
+        SuggestButton.IsVisible = suggested is not null && suggested != now;
+        SuggestButton.Content = suggested is null ? "" : $"↺ {suggested}";
+        ToolTip.SetTip(SuggestButton, suggested is null ? null :
+            $"Suggested from how {ReceivePage.Latest!.Call}'s last picture came through: click to use it. RSV (Readability, Signal, Video), " +
+            "P (the picture, P5 perfect) or both: Settings > Logging.");
+    }
+
+    private void OnSuggestClick(object? sender, RoutedEventArgs e)
+    {
+        if (Suggestion() is { } suggested) RstBox.Text = suggested;
     }
 
     // ---- format, size and quality ----

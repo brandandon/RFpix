@@ -48,6 +48,21 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   RF-FM+, and the Reed-Solomon box is now **Repair**, with the sender's choice (*Fountain 20%*, 50% or 75%). That needs
   the sender on this version too (one more byte in the details RF-FM+ already sends, in version 1.1 of its spec);
   from 0.9.0 or earlier it reads just *Fountain*. Please check both.
+- **The QSL card and the log filled from one place:** pick **QSL** on the Send tab and its details show (Call, Name,
+  RST sent, RST rcvd, Their grid, Comment, Frequency). Type in them, or in **Log QSO**: each should follow the other,
+  and the card as you type. A new card (**QSL Card Editor**, **New card…**) is laid out like a paper card, with a QSO
+  table (Date, UTC, MHz, Mode, RST); in the editor its log items can be moved, styled and switched on or off, and the
+  table's columns and headings changed, but not removed. Please check a card made in 0.9.0 still looks the same, that
+  **Log QSO** shows a **Start** (the contact's first picture) and an **End** (the card), and that **Log** clears the
+  contact for the next station. And please tell us whether the table is readable in an analog mode on the air.
+- **A suggested report:** when a picture comes in from the contact's call, RFpix suggests RST sent (as **595 P4**, or
+  RSV or P alone: **Settings > Logging**), in the box if it's empty, else beside it to click. Please tell us how the
+  suggestions compare with the reports you'd give, above all for analog pictures.
+- **Change and add words on As sent:** double-click a template's text on the **As sent** picture to change its words
+  (codes and all), right-click an empty spot for **Add text here**, right-click a text for its color. For this picture
+  only, unless you right-click **Save to template** (or **Save all changes to template**; RFpix's own templates go into a
+  new one). Please check the template is unchanged until you save, and that it works with **None** too.
+- **US spelling throughout** (color, favorite, gray, center).
 - **"Signal Detected" on the Receive tab:** while listening for one mode, RFpix notes when it hears another
   (**⚠ Analog Signal Detected**, **DRM**, **RF-FM+** or **RF-Hybrid Signal Detected**) with a **Switch** button; it
   never switches by itself. Please check it appears for each mode (a station sending another mode, or Play
