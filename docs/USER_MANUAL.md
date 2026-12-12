@@ -727,6 +727,7 @@ The list puts each weak-path speed under the speed whose picture it sends: DD20,
 - **Drive the radio as for the other speeds:** the ALC barely moving. The lower peaks are RFpix's doing; there's no need to push the radio harder.
 - **When to use them:** when DD20 or DD60 pictures don't come through, or come through very grainy. On a good band the normal speeds give the same picture in half the time.
 - **Only RFpix 0.9.0 or newer receives them.** Older RFpix doesn't recognise them and shows nothing.
+- **Weak ones are found further down** (new in the next release): when RFpix hears something like RF-Hybrid but can't yet tell its speed and start from the last 8 seconds, it looks back over the last 40. On RFpix's test bench that found DD20W and DD60W pictures 1 to 2 dB weaker than before, down to about where they can still be decoded (DD20W to about -7 or -8 dB, DD60W to about -9 dB, over 2.5 kHz, in steady noise). A picture that weak is found 20 to 45 seconds after it started, so *Receiving RF-Hybrid* shows later than for a strong one, but the picture still comes whole. It works with every RF-Hybrid sender: nothing changes in what's sent.
 
 #### Uneven noise across the band (receiving)
 

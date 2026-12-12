@@ -33,6 +33,10 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
 - **RF-Hybrid on uneven noise:** the receiver now weighs each tone by its own noise when the noise isn't even
   (a birdie, splatter, a tilted receive filter). Nothing to set. Please note whether weak RF-Hybrid pictures come
   through more often on a noisy band, and that strong ones look as before.
+- **Weak RF-Hybrid found further down:** when the receiver hears something like RF-Hybrid but can't tell its speed from
+  the last 8 seconds, it now looks back over 40 seconds. Weak DD20W and DD60W pictures are found 1 to 2 dB further
+  down, 20 to 45 seconds after they start. Please note whether weak pictures that were missed before now come through,
+  and that noise alone still doesn't start one.
 - **Received picture thumbnails on the Send tab:** with a template that shows a received picture (such as **Reply with
   their picture**), the **Received picture** button shows the chosen one small; click it for the last 5 as thumbnails,
   or **Older…** to pick an earlier one. The newest is chosen until you pick another, and a new arrival takes over until
