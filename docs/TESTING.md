@@ -41,6 +41,10 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   RF-FM+, and the Reed-Solomon box is now **Repair**, with the sender's choice (*Fountain 20%*, 50% or 75%). That needs
   the sender on this version too (one more byte in the details RF-FM+ already sends, in version 1.1 of its spec);
   from 0.9.0 or earlier it reads just *Fountain*. Please check both.
+- **"Signal Detected" on the Receive tab:** while listening for one mode, RFpix notes when it hears another
+  (**⚠ Analog Signal Detected**, **DRM**, **RF-FM+** or **RF-Hybrid Signal Detected**) with a **Switch** button; it
+  never switches by itself. Please check it appears for each mode (a station sending another mode, or Play
+  recording…), that noise and voice don't set it off, and that Switch catches the next picture.
 
 ## RF-Hybrid's weak-path speeds, serial framing and template favourites (new in v0.9.0 beta)
 

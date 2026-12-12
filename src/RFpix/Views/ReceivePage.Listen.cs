@@ -100,6 +100,7 @@ public partial class ReceivePage
         }
         bool sending = SendSupport.IsSending;
         foreach (var m in Enum.GetValues<PictureMode>()) ListenButton(m).IsEnabled = !sending;
+        OtherSignalButton.IsEnabled = !sending;
         // Auto slant and Weak signals (with ‹ Earlier and Later ›) are for analog pictures only (Dan, Dec 5, 2026).
         bool analog = mode == PictureMode.Analog;
         AutoSlantBox.IsVisible = WeakRow.IsVisible = analog;
