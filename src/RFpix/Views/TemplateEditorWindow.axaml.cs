@@ -393,15 +393,15 @@ public partial class TemplateEditorWindow : Window
                 panel.Add(Row(Check("Bold", item.Bold, v => item.Bold = v), Check("Italic", item.Italic, v => item.Italic = v),
                               Check("Shadow", item.Shadow, v => item.Shadow = v)));
                 panel.Add(Label("Line up"));
-                var align = new ComboBox { ItemsSource = new[] { "Left", "Centre", "Right" }, SelectedIndex = (int)item.Align };
+                var align = new ComboBox { ItemsSource = new[] { "Left", "Center", "Right" }, SelectedIndex = (int)item.Align };
                 align.SelectionChanged += (_, _) => { item.Align = (OverlayAlign)Math.Max(0, align.SelectedIndex); Changed(); };
                 panel.Add(align);
-                panel.Add(ColorRow("Colour", item.Color, v => item.Color = v));
+                panel.Add(ColorRow("Color", item.Color, v => item.Color = v));
                 panel.Add(Check("Outline round the letters", item.OutlineColor is not null,
                                 v => { item.OutlineColor = v ? item.OutlineColor ?? "#000000" : null; BuildProperties(); }));
                 if (item.OutlineColor is not null)
                 {
-                    panel.Add(ColorRow("Outline colour", item.OutlineColor, v => item.OutlineColor = v));
+                    panel.Add(ColorRow("Outline color", item.OutlineColor, v => item.OutlineColor = v));
                     panel.Add(SliderRow("Outline thickness", item.Outline, 0.02, 0.25, v => item.Outline = v, v => $"{v * 100:0}%"));
                 }
                 panel.Add(Check("Make it smaller if it's too long to fit", item.ShrinkToFit, v => item.ShrinkToFit = v));
@@ -419,8 +419,8 @@ public partial class TemplateEditorWindow : Window
                 break;
 
             case OverlayKind.Box:
-                panel.Add(ColorRow("Colour", item.Fill, v => item.Fill = v));
-                panel.Add(Check("Fade to a second colour (left to right)", item.FillTo is not null,
+                panel.Add(ColorRow("Color", item.Fill, v => item.Fill = v));
+                panel.Add(Check("Fade to a second color (left to right)", item.FillTo is not null,
                                 v => { item.FillTo = v ? item.FillTo ?? "#1E63D6" : null; BuildProperties(); }));
                 if (item.FillTo is not null) panel.Add(ColorRow("Fade to", item.FillTo, v => item.FillTo = v));
                 panel.Add(SliderRow("Solid", item.Opacity, 0, 1, v => item.Opacity = v, v => $"{v * 100:0}%"));
@@ -429,8 +429,8 @@ public partial class TemplateEditorWindow : Window
 
             case OverlayKind.Circle:
                 panel.Add(Hint("A round box. For text in it, add a text item on top (Up puts it over the circle)."));
-                panel.Add(ColorRow("Colour", item.Fill, v => item.Fill = v));
-                panel.Add(Check("Fade to a second colour (left to right)", item.FillTo is not null,
+                panel.Add(ColorRow("Color", item.Fill, v => item.Fill = v));
+                panel.Add(Check("Fade to a second color (left to right)", item.FillTo is not null,
                                 v => { item.FillTo = v ? item.FillTo ?? "#1E63D6" : null; BuildProperties(); }));
                 if (item.FillTo is not null) panel.Add(ColorRow("Fade to", item.FillTo, v => item.FillTo = v));
                 panel.Add(SliderRow("Solid", item.Opacity, 0, 1, v => item.Opacity = v, v => $"{v * 100:0}%"));
@@ -438,7 +438,7 @@ public partial class TemplateEditorWindow : Window
                                 v => { item.RingColor = v ? item.RingColor ?? "#FFFFFF" : null; BuildProperties(); }));
                 if (item.RingColor is not null)
                 {
-                    panel.Add(ColorRow("Ring colour", item.RingColor, v => item.RingColor = v));
+                    panel.Add(ColorRow("Ring color", item.RingColor, v => item.RingColor = v));
                     panel.Add(SliderRow("Ring thickness", item.Thickness, 0.002, 0.04, v => item.Thickness = v, v => $"{v * 100:0.0}% of the height"));
                 }
                 panel.Add(Check("Keep it round", item.KeepShape, v => item.KeepShape = v));
@@ -446,7 +446,7 @@ public partial class TemplateEditorWindow : Window
 
             case OverlayKind.Border:
                 panel.Add(Hint("A frame round the whole picture."));
-                panel.Add(ColorRow("Colour", item.Fill, v => item.Fill = v));
+                panel.Add(ColorRow("Color", item.Fill, v => item.Fill = v));
                 panel.Add(SliderRow("Thickness", item.Thickness, 0.005, 0.08, v => item.Thickness = v, v => $"{v * 100:0.0}% of the height"));
                 panel.Add(SliderRow("Solid", item.Opacity, 0, 1, v => item.Opacity = v, v => $"{v * 100:0}%"));
                 panel.Add(SliderRow("Rounded corners", item.Corner, 0, 0.1, v => item.Corner = v, v => v == 0 ? "square" : $"{v * 100:0.0}%"));
@@ -460,7 +460,7 @@ public partial class TemplateEditorWindow : Window
                 panel.Add(Check(item.Round ? "Ring round it" : "Frame round it", item.Frame, v => { item.Frame = v; BuildProperties(); }));
                 if (item.Frame)
                 {
-                    panel.Add(ColorRow(item.Round ? "Ring colour" : "Frame colour", item.Fill, v => item.Fill = v));
+                    panel.Add(ColorRow(item.Round ? "Ring color" : "Frame color", item.Fill, v => item.Fill = v));
                     panel.Add(SliderRow(item.Round ? "Ring thickness" : "Frame thickness", item.Thickness, 0.002, 0.03, v => item.Thickness = v, v => $"{v * 100:0.0}% of the height"));
                 }
                 panel.Add(SliderRow("Solid", item.Opacity, 0, 1, v => item.Opacity = v, v => $"{v * 100:0}%"));
@@ -582,8 +582,8 @@ public partial class TemplateEditorWindow : Window
         row.Children.Add(choose);
         if (_template.BackgroundData is not null)
         {
-            var plain = new Button { Content = "Plain colour", Margin = new Thickness(0, 0, 8, 4) };
-            ToolTip.SetTip(plain, "Take the picture away and use a plain colour.");
+            var plain = new Button { Content = "Plain color", Margin = new Thickness(0, 0, 8, 4) };
+            ToolTip.SetTip(plain, "Take the picture away and use a plain color.");
             plain.Click += (_, _) =>
             {
                 _template.BackgroundData = null;
@@ -603,7 +603,7 @@ public partial class TemplateEditorWindow : Window
             panel.Add(SliderRow("Zoom", _template.BackgroundZoom, 1, QslCards.MaxZoom,
                                 v => { _template.BackgroundZoom = v; UseBackground(); _background = null; }, v => $"{v:0.0}×"));
         else
-            panel.Add(ColorRow("Colour", _template.BackgroundColor, v => { _template.BackgroundColor = v; UseBackground(); _background = null; }));
+            panel.Add(ColorRow("Color", _template.BackgroundColor, v => { _template.BackgroundColor = v; UseBackground(); _background = null; }));
         panel.Add(Hint($"The card is {QslCards.Width} × {QslCards.Height}. Each mode trims at most about 3% of it, so keep text inside the " +
                        "dashed line. Codes for the contact: %to %name %rst %date %utc %freq %band %mode (and %me, %qth)."));
     }

@@ -52,7 +52,7 @@
       <StackPanel Grid.Row="2">
       <WrapPanel>
         <Button x:Name="TemplateButton" Content="Template…" Click="OnTemplateClick" Margin="0,0,10,6"
-                ToolTip.Tip="Text, boxes and logos drawn on the picture as it goes out: your callsign, a CQ, a reply with an RST... Put them in your own order there: the first five are the favourites beside this button." />
+                ToolTip.Tip="Text, boxes and logos drawn on the picture as it goes out: your callsign, a CQ, a reply with an RST... Put them in your own order there: the first five are the favorites beside this button." />
         <StackPanel x:Name="FavouritesPanel" Orientation="Horizontal" Spacing="10" Margin="0,0,14,6" />
         <TextBlock x:Name="TemplateText" VerticalAlignment="Center" Margin="0,0,20,6" />
       </WrapPanel>
@@ -364,7 +364,7 @@
             <Button x:Name="WfTextButton" Content="WF TXT" Click="OnWfTextClick" Padding="10,4"
                     ToolTip.Tip="Write a short text of your own (up to 40 characters) on everyone's waterfall." />
             <Button x:Name="WfPicButton" Content="WF PIC" Click="OnWfPicClick" Padding="10,4"
-                    ToolTip.Tip="Draw a small picture (a logo, say) on everyone's waterfall, in shades of grey." />
+                    ToolTip.Tip="Draw a small picture (a logo, say) on everyone's waterfall, in shades of gray." />
           </StackPanel>
         </StackPanel>
       </Grid>

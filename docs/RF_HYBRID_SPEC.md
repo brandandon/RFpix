@@ -4,7 +4,7 @@
 (speed numbers 4 and 5); speeds 1 to 3 are unchanged from version 1 (RFpix 0.8.0 to 0.8.3), which ignores the new ones.
 
 RF-Hybrid is RFpix's picture mode for HF (SSB). It is half digital and half analog: a picture's outline
-(how strong each part of it is, its average colours, and who sent it) goes as tough, error-corrected
+(how strong each part of it is, its average colors, and who sent it) goes as tough, error-corrected
 digital data, and its detail as analog levels on the tones of an OFDM signal. A weak or fading signal
 gives a grainier picture rather than no picture, the way analog SSTV does, without sending every pixel
 line by line. The idea comes from MIT's SoftCast (Jakubczak and Katabi, 2011).
@@ -54,12 +54,12 @@ Sections 4 to 9 are the definition of the signal. Section 10 (receiving) is guid
 | | |
 | --- | --- |
 | Kind of signal | OFDM (many tones side by side), carried as audio through an SSB voice transmitter |
-| Audio band | 328 to 2672 Hz (tone centres): about **2.4 kHz** wide, an SSB filter's width |
+| Audio band | 328 to 2672 Hz (tone centers): about **2.4 kHz** wide, an SSB filter's width |
 | Tones | 51, one every 46.875 Hz; 3 always carry a known pilot (328, 1500, 2672 Hz), and every 4th of the rest in turn |
 | Symbol | 25.3 ms (21.3 ms plus a 4 ms guard, for HF's echoes): **39.5 symbols a second on each tone** |
 | What each tone carries | Digital part: QPSK. Analog part: two picture numbers a tone (its real and imaginary parts), not rounded to any grid |
 | Error correction (digital part) | LDPC rate 1/2, 2880-bit blocks (RF-FM+'s code), the whole digital part sent 6 to 16 times on different tones |
-| Picture coding | Brightness and colour (colour at half size), the CDF 9/7 wavelet (as JPEG 2000), in chunks; each chunk's strength digital, its detail analog |
+| Picture coding | Brightness and color (color at half size), the CDF 9/7 wavelet (as JPEG 2000), in chunks; each chunk's strength digital, its detail analog |
 | Speeds | DD20: 320 × 240 in 20 s; DD60: 640 × 496 in 60 s; DD90: 800 × 616 in 90 s (sizes of Robot 36, PD 120, PD 290); and for weak signals, DD20W: 320 × 240 in 40 s and DD60W: 640 × 496 in 2:00 |
 | What it carries | One picture; the sender's callsign and the picture's name go in the digital part |
 | Encryption | None. Every step is a published, fixed algorithm: nothing is secret, nothing depends on a key |
@@ -177,12 +177,12 @@ The picture must be exactly the speed's size, *w* × *h* pixels, each with red, 
 *G*, *B* from 0 to 255. (How a picture of another shape is fitted to it, filling the frame or with
 black bars, is up to the sender.)
 
-### 7.1 Brightness and colour
+### 7.1 Brightness and color
 
-Three planes, as JPEG makes them but centred on 0:
+Three planes, as JPEG makes them but centered on 0:
 
 - **Y** (brightness), *w* × *h*: *Y* = 0.299 *R* + 0.587 *G* + 0.114 *B* − 128 for each pixel.
-- **Cb** and **Cr** (colour), *w*/2 × *h*/2: each value is the average, over the 2 × 2 pixels at
+- **Cb** and **Cr** (color), *w*/2 × *h*/2: each value is the average, over the 2 × 2 pixels at
   (2*i*, 2*j*) to (2*i* + 1, 2*j* + 1), of
   *Cb* = −0.168736 *R* − 0.331264 *G* + 0.5 *B* and *Cr* = 0.5 *R* − 0.418688 *G* − 0.081312 *B*.
 
@@ -203,7 +203,7 @@ Each plane goes through the CDF 9/7 wavelet transform (the one JPEG 2000 uses), 
 - ***L***: the most levels, up to 5, such that after each level both sides are still whole numbers and at
   least 8. (In code: while *L* < 5 and *w* and *h* are both divisible by 2<sup>*L*+1</sup> and
   *w* / 2<sup>*L*+1</sup> ≥ 8 and *h* / 2<sup>*L*+1</sup> ≥ 8, add one to *L*.) Y at 320 × 240: 4 levels;
-  its colour at 160 × 120: 3; at 640 × 496: 4 and 3; at 800 × 616: 3 and 2.
+  its color at 160 × 120: 3; at 640 × 496: 4 and 3; at 800 × 616: 3 and 2.
 - **Level *l*** (*l* = 0 to *L* − 1) works on the top-left (*w* / 2<sup>*l*</sup>) × (*h* / 2<sup>*l*</sup>)
   of the plane: first each row of it, then each column, each with the one-dimensional transform below.
 - **The one-dimensional transform** of *n* values *v*<sub>0</sub> … *v*<sub>n−1</sub> (*n* even): four
@@ -215,7 +215,7 @@ Each plane goes through the CDF 9/7 wavelet transform (the one JPEG 2000 uses), 
   5. out: *v*<sub>0</sub>/*K*, *v*<sub>2</sub>/*K*, … *v*<sub>n−2</sub>/*K* (the low half), then
      *v*<sub>1</sub>×*K*, *v*<sub>3</sub>×*K*, … *v*<sub>n−1</sub>×*K* (the high half).
 
-  At the ends, a neighbour beyond the end is replaced by the neighbour on the other side
+  At the ends, a neighbor beyond the end is replaced by the neighbour on the other side
   (*v*<sub>−1</sub> = *v*<sub>1</sub>, *v*<sub>n</sub> = *v*<sub>n−2</sub>). Each step uses the values as the
   step before left them. α = −1.586134342059924, β = −0.052980118572961, γ = 0.882911075530934,
   δ = 0.443506852043971, *K* = 1.230174104914001.
@@ -291,7 +291,7 @@ two smaller speeds, 333 at 800 × 616).
 
 **Packing** a list of whole numbers *v* (one per chunk, in chunk order), with the coder of Appendix B.
 The coder keeps adaptive probabilities, each starting at 1024 (of 2048): for each class *c* (0 for a Y
-chunk, 1 for a colour chunk), *zero*[*c*][0 and 1], *more*[*c*][0 to 15] and *sign*[*c*]. Start with
+chunk, 1 for a color chunk), *zero*[*c*][0 and 1], *more*[*c*][0 to 15] and *sign*[*c*]. Start with
 *last* = 10 and *lastZero* = 0. For each chunk:
 
 1. Encode the bit (*v* = 0) with *zero*[*c*][*lastZero*], and set *lastZero* to it. If *v* = 0, go to the
@@ -384,7 +384,7 @@ gets the numbers will do, and a better receiver gets a better picture from the s
    (*S*(*q*) × *g*<sup>2</sup>). Divide each number by its chunk's scale; the chunks not sent are 0.
 5. **The picture:** divide each frequency by its band's scale, run the inverse wavelet, add *A* / 64, and
    turn the planes back into pixels: *Y*′ = *Y* + 128; Cb and Cr drawn smoothly (bilinear) at full size,
-   pixel (*x*, *y*) taking the colour planes at ((*x* − 0.5) / 2, (*y* − 0.5) / 2), held within the plane;
+   pixel (*x*, *y*) taking the color planes at ((*x* − 0.5) / 2, (*y* − 0.5) / 2), held within the plane;
    *R* = *Y*′ + 1.402 *Cr*, *G* = *Y*′ − 0.344136 *Cb* − 0.714136 *Cr*, *B* = *Y*′ + 1.772 *Cb*, rounded
    and held within 0 … 255.
 
@@ -402,7 +402,7 @@ These notes are the RFpix project's reading of the US rules, not legal advice.
 - **Not secret.** The shuffling, mixing and packing are fixed, published arithmetic, there to make the
   signal robust or compact; none of it hides anything. Anyone with RFpix (free), or this document, can
   receive every transmission.
-- **Bandwidth.** The signal occupies about 2.4 kHz (tone centres 328 to 2672 Hz of audio), within an SSB
+- **Bandwidth.** The signal occupies about 2.4 kHz (tone centers 328 to 2672 Hz of audio), within an SSB
   voice filter. On HF data segments the limit has been 2.8 kHz since January 8, 2024.
 - **Identification.** By CW (section 3).
 - **What it's for.** RF-Hybrid is for pictures on HF, where analog SSTV and digital SSTV (HamDRM) are
@@ -428,7 +428,7 @@ These let another implementation check itself step by step. The reference transm
 | The band scales, Y at 320 × 240 (13 bands in band order) | 16.935572, 8.534116, 8.534116, 4.300482, 4.183367, 4.183367, 2.079256, 1.996812, 1.996812, 0.967216, 1.011286, 1.011286, 0.520218 |
 | The first chunks, speed 1 (plane, columns, rows) | (0, 0-20, 0-15), (0, 20-40, 0-15), (0, 0-20, 15-30), (0, 20-40, 15-30), (0, 40-80, 0-30), (0, 0-40, 30-60) |
 | Strength *q* of λ = 10<sup>−10</sup>, 1, 2, 1000 | 0, 20, 22, 40 |
-| Strengths 10, 12, 0, 0 (Y chunks) and 11, 40, 9, 0 (colour chunks), packed | 0, 26, 178, 186, 147, 124, 219, 124, 236, 147, 170, 235 |
+| Strengths 10, 12, 0, 0 (Y chunks) and 11, 40, 9, 0 (color chunks), packed | 0, 26, 178, 186, 147, 124, 219, 124, 236, 147, 170, 235 |
 | `n0call/p` as callsign characters | 14, 27, 3, 1, 12, 12, 37, 16, 0, 0 |
 
 ### 12.2 The speeds

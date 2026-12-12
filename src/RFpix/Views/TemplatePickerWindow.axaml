@@ -12,7 +12,7 @@
     <StackPanel Grid.Row="0" Spacing="4">
       <TextBlock Text="Pick a template" FontSize="20" FontWeight="SemiBold" />
       <TextBlock Classes="Hint" TextWrapping="Wrap"
-                 Text="Each is shown on your picture. Click one to use it. Put them in your own order by dragging a tile, or with its ◀ ▶ arrows: the first five (★) are your favourites, one click away on the Send tab. Hide the ones you never use." />
+                 Text="Each is shown on your picture. Click one to use it. Put them in your own order by dragging a tile, or with its ◀ ▶ arrows: the first five (★) are your favorites, one click away on the Send tab. Hide the ones you never use." />
     </StackPanel>
     <ScrollViewer Grid.Row="1">
       <WrapPanel x:Name="TilesPanel" />

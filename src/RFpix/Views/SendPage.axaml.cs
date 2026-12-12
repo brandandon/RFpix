@@ -261,7 +261,7 @@ public partial class SendPage : UserControl, IDisposable
         FavouritesPanel.Children.Add(FavouriteButton(null, "None", "Send the picture as it is"));
         foreach (var t in favourites)
             FavouritesPanel.Children.Add(FavouriteButton(t, TemplateArrangement.Label(AppSettings.Current, t),
-                $"{t.Name}. Right-click to change its label; put your favourites in order with Template…"));
+                $"{t.Name}. Right-click to change its label; put your favorites in order with Template…"));
         AddQslButton();   // 0.9.0
     }
 
@@ -281,7 +281,7 @@ public partial class SendPage : UserControl, IDisposable
             rename.Click += async (_, _) =>
             {
                 if (TopLevel.GetTopLevel(this) is not Window owner) return;
-                string? label2 = await TextPromptWindow.Ask(owner, "Favourite's label",
+                string? label2 = await TextPromptWindow.Ask(owner, "Favorite's label",
                     $"The label on the button for \"{t.Name}\" (up to {TemplateArrangement.LabelLength} characters):",
                     TemplateArrangement.Label(AppSettings.Current, t), TemplateArrangement.LabelLength);
                 if (label2 is null) return;

@@ -53,7 +53,7 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   never switches by itself. Please check it appears for each mode (a station sending another mode, or Play
   recording…), that noise and voice don't set it off, and that Switch catches the next picture.
 
-## RF-Hybrid's weak-path speeds, serial framing and template favourites (new in v0.9.0 beta)
+## RF-Hybrid's weak-path speeds, serial framing and template favorites (new in v0.9.0 beta)
 
 - **Two new RF-Hybrid speeds for weak signals:** **DD20W** (320 × 240, 40 s) and **DD60W** (640 × 496, 2:00) send
   the same pictures as DD20 and DD60 in twice the time. On the test bench they get a picture through signals about
@@ -66,11 +66,11 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
 - **Fixed on the way:** the RF-Hybrid receiver kept only the last 100 seconds of sound, shorter than DD60W.
 - **Templates in your own order:** in the **Template…** window, drag a tile or use its ◀ ▶ arrows to arrange them
   (RFpix's own included), and **Hide** the ones you never use (**Show hidden** brings them back). The first five are
-  your **favourites**: buttons beside Template… on the Send tab, with **None**, by short labels you can change
+  your **favorites**: buttons beside Template… on the Send tab, with **None**, by short labels you can change
   (right-click one, or the editor's **Short label** box, up to 8 characters). Please try arranging, hiding and renaming,
   and tell us how the labels look.
 - **Change a template's words on the Send tab:** in the editor, tick **Change on the Send tab** for a text item and name
-  its box; the box then shows below the favourites. What you type is remembered; ↺ puts the template's text back.
+  its box; the box then shows below the favorites. What you type is remembered; ↺ puts the template's text back.
 - **Template items resize from any corner:** in the template editor, a received picture or circle (they start at the top
   right) should now grow from its lower-left corner. Try each corner.
 - **Move, resize or hide a template's boxes on As sent:** with a template on, click a box (or the received picture) on the
@@ -197,7 +197,7 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   two halves of one picture.
 - **Weak VIS codes:** pictures that used to come out as noise because a weak start code was read as the wrong mode
   (a Martin 1 as Robot 36 or Robot 72) should now start in the right mode. Robot pictures in deep fades should go
-  grey rather than green.
+  gray rather than green.
 
 - **Record each picture** (Receive tab, under Record): tick it and leave RFpix listening. Each picture should
   get its own recording in Documents\RFpix\Recordings\Automatic, starting a few seconds before the picture
@@ -247,7 +247,7 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
 
 - **Analog receiving** is much better on weak and fading signals: RFpix now reads the VIS start code
   through heavy noise and fading, has much less speckle on weak pictures, and draws lines lost in a fade
-  from the lines above instead of as random colour. On a strong, clean signal the very finest detail is a
+  from the lines above instead of as random color. On a strong, clean signal the very finest detail is a
   little softer than before. Please compare with MMSSTV on the same picture, on HF and through the
   repeater, and tell us which looks better.
 - **Auto slant** (ticked to start with; on the Receive tab since 0.7.3 beta): RFpix keeps analog pictures straight even when
@@ -519,7 +519,7 @@ Tests 3, 7, 8 and 9 have been retired; their numbers aren't used again.
 - RFpix comes with five: Callsign bar, CQ SSTV net, Reply, Framed and Date stamp.
 - **New template…**, **Edit…** (or **Copy and edit…** for RFpix's own) open the editor: click an item
   on the picture to choose it, drag it to move it, drag its corner square to resize it. Add text,
-  boxes (plain, see-through or fading between two colours, with rounded corners), logos (a PNG with a
+  boxes (plain, see-through or fading between two colors, with rounded corners), logos (a PNG with a
   see-through background works best) and a border round the whole picture. **Preview** switches
   between an analog (320 × 256) and a digital (1280 × 960) picture, to check it works at both sizes.
 - Your templates are files in Documents\RFpix\Templates (logos included): **Open templates folder**
@@ -535,9 +535,9 @@ Tests 3, 7, 8 and 9 have been retired; their numbers aren't used again.
   WF PIC are hidden in analog; they come back, with their settings, in Digital.
 - **Receive** tab: nothing to set. RFpix listens for analog SSTV and HamDRM at the same time; an
   analog picture appears line by line, then is saved (as PNG), shown in the Gallery and copied for
-  the website. A picture is recognised by its start code (VIS), so tune in before it begins.
+  the website. A picture is recognized by its start code (VIS), so tune in before it begins.
 - Please try sending to and receiving from MMSSTV and QSSTV stations in the modes the net uses, and
-  tell us how the pictures look (slanted, wrong colours, cut short).
+  tell us how the pictures look (slanted, wrong colors, cut short).
 
 ## Website copies and FTP upload (new in v0.4.0)
 
@@ -556,7 +556,7 @@ Tests 3, 7, 8 and 9 have been retired; their numbers aren't used again.
 
 - **Send** tab, next to **ID**: **WF TXT** opens a small window to type up to 40 characters to write
   on everyone's waterfall, with a preview and how long it takes. **WF PIC** draws a small picture on
-  the waterfall in shades of grey: choose a picture (a logo or simple drawing works best); it's
+  the waterfall in shades of gray: choose a picture (a logo or simple drawing works best); it's
   fitted into a square 108 pixels across (250 to 2780 Hz, up to about 14 seconds). Tick **Invert**
   if a dark logo looks better reversed, and check the preview.
 - **TX/RX**: **Pop out Receive** (right of the tabs) moves the Receive tab into its own window, so
@@ -576,7 +576,7 @@ listening after asking.
 When someone asks you for pieces of one of your last 6 pictures, a yellow bar appears at the top of
 **TX/RX** (on either tab) saying who asked and how long the answer takes. Nothing is sent until you
 click **Send the pieces**; **Not now** closes it. A request for someone else's picture shows a short
-grey note. RFpix must be listening (Receive tab started) to hear requests. Please tell us how it
+gray note. RFpix must be listening (Receive tab started) to hear requests. Please tell us how it
 goes with EasyPal and QSSTV stations: asking them, and answering them.
 
 ## Gallery (new in v0.3.6)
