@@ -34,6 +34,9 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   their picture**), the **Received picture** button shows the chosen one small; click it for the last 5 as thumbnails,
   or **Older…** to pick an earlier one. The newest is chosen until you pick another, and a new arrival takes over until
   then. Please check that picking one fills in **To**, and that a picture arriving doesn't change a hand-picked one.
+- **A template with no picture:** pick a template (CQ, say) with no picture open, and **As sent** shows it on black,
+  ready to send in any mode. Please check it sends, that opening a picture replaces the black, and that **None** with
+  no picture goes back to *Open a picture to send*.
 - **RF-FM+ shows only its own boxes on the Receive tab:** Offset, Clock and Strength (DRM's readings) no longer show for
   RF-FM+, and the Reed-Solomon box is now **Repair**, with the sender's choice (*Fountain 20%*, 50% or 75%). That needs
   the sender on this version too (one more byte in the details RF-FM+ already sends, in version 1.1 of its spec);

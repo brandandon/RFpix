@@ -504,7 +504,7 @@ public partial class SendPage : UserControl, IDisposable
     {
         _refitTimer.Stop();
         if (_analog) { ShowAnalog(); return; }
-        if (Source is not { } original) return;   // the picture opened, or a QSL card (0.9.0)
+        if (Source is not { } original) { ShowNothingToSend(); return; }   // the picture opened, a QSL card, or a template on black
         _fitting?.Cancel();
         var cancel = new CancellationTokenSource();
         _fitting = cancel;
@@ -561,6 +561,28 @@ public partial class SendPage : UserControl, IDisposable
             if (_fitting == cancel) _fitting = null;
             cancel.Dispose();
         }
+    }
+
+    /// <summary>No picture and no template (a template on black was showing, say, and None was picked): As sent goes
+    /// back to "Open a picture to send" and there's nothing to send.</summary>
+    private void ShowNothingToSend()
+    {
+        _fitting?.Cancel();
+        ++_fitNumber;   // a fit still running is no longer wanted
+        _fitted = null;
+        _analogPicture = null;
+        var old = SentImage.Source as IDisposable;
+        SentImage.Source = SentZoomImage.Source = null;
+        old?.Dispose();
+        NoPictureText.IsVisible = true;
+        SentLabel.Text = "As sent";
+        EstimateBorder.Background = WaitingBrush;   // the grey it starts with
+        EstimateText.ClearValue(TextBlock.ForegroundProperty);
+        EstimateText.Text = "–";
+        EstimateDetail.Text = "";
+        SendButton.IsEnabled = _sending is not null;
+        SaveButton.IsEnabled = false;
+        UpdateAdjustCanvas();
     }
 
     private void ShowFitted(FittedPicture fitted, DecodedPicture preview)

@@ -29,9 +29,9 @@ public partial class SendPage
     {
         _fitting?.Cancel();
         ++_fitNumber;   // a HamDRM fit still running is no longer wanted
-        if (Source is not { } original)   // the picture opened, or a QSL card (0.9.0)
+        if (Source is not { } original)   // the picture opened, a QSL card (0.9.0), or a template on black
         {
-            SendButton.IsEnabled = _sending is not null;
+            ShowNothingToSend();
             return;
         }
         var mode = HybridSpeed;

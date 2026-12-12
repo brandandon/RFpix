@@ -26,11 +26,25 @@ public partial class SendPage
     /// <summary>A QSL card was sent (the frequency in MHz, if known): the TX/RX page offers Log QSO.</summary>
     public event Action<double?>? QslSent;
 
-    /// <summary>The picture being fitted and sent: the QSL card's background, or the picture opened.</summary>
-    private DecodedPicture? Source => _qsl ? _qslPicture : _original;
+    /// <summary>The picture being fitted and sent: the QSL card's background, the picture opened, or (a template
+    /// chosen and no picture yet) the template on black (Dan, Dec 11, 2026).</summary>
+    private DecodedPicture? Source => _qsl ? _qslPicture : _original ?? Blank;
 
-    /// <summary>The name it's sent and saved under.</summary>
-    private string PictureName => _qsl ? "QSL" : _baseName;
+    /// <summary>A template with no picture opened is shown and sent on this: black, 1280 × 960 (4:3, the shape of the
+    /// analog modes, fitted down like any picture). Null without a template.</summary>
+    private DecodedPicture? Blank => _original is null && _template is not null ? _blank ??= BlackPicture(1280, 960) : null;
+    private DecodedPicture? _blank;
+
+    public static DecodedPicture BlackPicture(int width, int height)
+    {
+        var bgra = new byte[width * height * 4];
+        for (int i = 3; i < bgra.Length; i += 4) bgra[i] = 255;   // opaque black
+        return new DecodedPicture(width, height, bgra);
+    }
+
+    /// <summary>The name it's sent and saved under: a template sent on its own goes by the template's name.</summary>
+    private string PictureName => _qsl ? "QSL"
+        : _original is null && _template is not null ? RFpix.Send.PictureFitter.BaseName(_template.Name + ".png") : _baseName;
 
     /// <summary>Fixed frames: a QSL card is always filled and trimmed, never shown whole with bars.</summary>
     private bool FitWhole => !_qsl && WholeButton.IsChecked == true;
