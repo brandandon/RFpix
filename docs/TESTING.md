@@ -15,7 +15,7 @@ Download one of these (below, under *Assets*). For a Mac, see **On a Mac** below
 - **RFpix-x.y.z-beta-windows-portable.exe** runs without installing: one file, run it from anywhere. (It unpacks a copy of
   its parts into a hidden temporary folder the first time each version runs.)
 
-Windows may say *"Windows protected your PC"* the first time, because RFpix is new and not yet
+Windows may say *"Windows protected your PC"* the first time, because RFpix isn't
 signed. Click **More info**, then **Run anyway**.
 
 Your settings live in %AppData%\RFpix, and your received pictures, recordings and test results
@@ -342,7 +342,7 @@ It needs macOS 14 (Sonoma) or newer. Download the installer for your kind of Mac
 - **RFpix-x.y.z-mac-apple-silicon.pkg** for Apple Silicon Macs (M1 and newer)
 - **RFpix-x.y.z-mac-intel.pkg** for Intel Macs
 
-1. Open the .pkg. Because RFpix isn't yet signed by Apple, macOS says it *"Not Opened"*: click **Done**.
+1. Open the .pkg. Because RFpix isn't signed by Apple, macOS says it *"Not Opened"*: click **Done**.
 2. Open **System Settings > Privacy & Security**, scroll down to the message about the RFpix
    installer, click **Open Anyway** and type your Mac password. The installer opens.
 3. Click **Continue** and **Install**. RFpix goes in your **Applications** folder.
@@ -350,7 +350,7 @@ It needs macOS 14 (Sonoma) or newer. Download the installer for your kind of Mac
    microphone: click **Allow** (the radio's sound input counts as a microphone), and RFpix starts
    listening by itself. If you clicked Don't Allow, turn RFpix on in **System Settings > Privacy &
    Security > Microphone**, then click **Start listening**.
-   (macOS may ask again after each update, until RFpix is signed by Apple.)
+   (macOS may ask again after each update, because RFpix isn't signed by Apple.)
 
 **Updating:** when a newer version is out, RFpix says so at the bottom left when it starts, with a
 **Download** button. Quit RFpix, open the downloaded installer (steps 1 and 2 again) and install:

@@ -3,7 +3,7 @@
 //            read it back), "dpapi:".
 //   Mac and Linux: encrypted (AES-GCM) with a key made the first time, kept in a file of its
 //            own next to settings.json that only your account can read, "aes:". The Mac's
-//            Keychain isn't used: until RFpix is signed by Apple, every new version would ask
+//            Keychain isn't used: as RFpix isn't signed by Apple, every new version would ask
 //            for your Mac password to reach it.
 // Passwords saved before as "plain:" (older Mac and Linux versions) can still be read, and are
 // saved encrypted the next time they're saved.
