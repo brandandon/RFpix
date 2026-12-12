@@ -191,6 +191,58 @@ public class HybridTests
         Assert.Equal("N0CALL", final!.Callsign);
     }
 
+    /// <summary>White noise through a radio's filter (250-2850 Hz), so the signal-to-noise over 2.5 kHz is
+    /// <paramref name="snrDb"/> as on the air (the bench's noise spreads over 0-24 kHz, which a radio never passes).</summary>
+    private static float[] InRadioNoise(float[] signal, double snrDb, int lead, int total, int seed)
+    {
+        double sp = signal.Average(v => (double)v * v);
+        double sigma = Math.Sqrt(sp / Math.Pow(10, snrDb / 10) * 24000 / 2500.0);
+        var random = new Random(seed);
+        int n = 1;
+        while (n < total) n *= 2;
+        var re = new double[n];
+        var im = new double[n];
+        for (int i = 0; i < total; i++)
+        {
+            double u = 1 - random.NextDouble(), v = random.NextDouble();
+            re[i] = sigma * Math.Sqrt(-2 * Math.Log(u)) * Math.Cos(2 * Math.PI * v);
+        }
+        RFpix.Dsp.Fft.Transform(re, im);
+        for (int k = 0; k < n; k++)
+        {
+            double f = (k <= n / 2 ? k : n - k) * 48000.0 / n;
+            if (f < 250 || f > 2850) { re[k] = 0; im[k] = 0; }
+        }
+        for (int k = 0; k < n; k++) im[k] = -im[k];
+        RFpix.Dsp.Fft.Transform(re, im);
+        var heard = new float[total];
+        for (int i = 0; i < total; i++) heard[i] = (float)(re[i] / n);
+        for (int i = 0; i < signal.Length; i++) heard[lead + i] += signal[i];
+        return heard;
+    }
+
+    [Fact]
+    public void Live_a_weak_DD20W_too_weak_to_find_in_8_seconds_is_found_by_the_longer_look()
+    {
+        // At -7 dB DD20W decodes, but 8 seconds aren't enough to tell its speed and start: the longer look (40 s) is.
+        var mode = HybridMode.QuickWeak;
+        var sound = HybridPicture.Transmit(Picture(mode), mode, "N0CALL", "weak");
+        var heard = InRadioNoise(sound, -7, 12 * 48000, sound.Length + 15 * 48000, seed: 101);
+        string Heard(int longLook)
+        {
+            // Decoded once, at the end (the test's time goes on finding it, not on the pictures along the way).
+            var rx = new HybridLiveReceiver { Inline = true, LongLookSeconds = longLook, FirstDecodeAt = 2 };
+            string result = "not found";
+            rx.Started += m => result = "started " + m.Name;
+            rx.Finished += (m, r) => result = r?.Picture is null ? "finished without a picture" : "finished with a picture";
+            for (int pos = 0; pos < heard.Length; pos += 4800) rx.AddSamples(heard[pos..Math.Min(heard.Length, pos + 4800)], Math.Min(4800, heard.Length - pos), 48000);
+            rx.EndOfAudio();
+            return result;
+        }
+        Assert.Equal("not found", Heard(0));
+        Assert.Equal("finished with a picture", Heard(40));
+    }
+
     [Fact]
     public void Live_the_longest_speed_DD60W_comes_through_whole()
     {

@@ -15,7 +15,7 @@ Download one of these (below, under *Assets*). For a Mac, see **On a Mac** below
 - **RFpix-x.y.z-beta-windows-portable.exe** runs without installing: one file, run it from anywhere. (It unpacks a copy of
   its parts into a hidden temporary folder the first time each version runs.)
 
-Windows may say *"Windows protected your PC"* the first time, because RFpix is new and not yet
+Windows may say *"Windows protected your PC"* the first time, because RFpix isn't
 signed. Click **More info**, then **Run anyway**.
 
 Your settings live in %AppData%\RFpix, and your received pictures, recordings and test results
@@ -33,6 +33,10 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
 - **RF-Hybrid on uneven noise:** the receiver now weighs each tone by its own noise when the noise isn't even
   (a birdie, splatter, a tilted receive filter). Nothing to set. Please note whether weak RF-Hybrid pictures come
   through more often on a noisy band, and that strong ones look as before.
+- **Weak RF-Hybrid found further down:** when the receiver hears something like RF-Hybrid but can't tell its speed from
+  the last 8 seconds, it now looks back over 40 seconds. Weak DD20W and DD60W pictures are found 1 to 2 dB further
+  down, 20 to 45 seconds after they start. Please note whether weak pictures that were missed before now come through,
+  and that noise alone still doesn't start one.
 - **Received picture thumbnails on the Send tab:** with a template that shows a received picture (such as **Reply with
   their picture**), the **Received picture** button shows the chosen one small; click it for the last 5 as thumbnails,
   or **Older…** to pick an earlier one. The newest is chosen until you pick another, and a new arrival takes over until
@@ -342,7 +346,7 @@ It needs macOS 14 (Sonoma) or newer. Download the installer for your kind of Mac
 - **RFpix-x.y.z-mac-apple-silicon.pkg** for Apple Silicon Macs (M1 and newer)
 - **RFpix-x.y.z-mac-intel.pkg** for Intel Macs
 
-1. Open the .pkg. Because RFpix isn't yet signed by Apple, macOS says it *"Not Opened"*: click **Done**.
+1. Open the .pkg. Because RFpix isn't signed by Apple, macOS says it *"Not Opened"*: click **Done**.
 2. Open **System Settings > Privacy & Security**, scroll down to the message about the RFpix
    installer, click **Open Anyway** and type your Mac password. The installer opens.
 3. Click **Continue** and **Install**. RFpix goes in your **Applications** folder.
@@ -350,7 +354,7 @@ It needs macOS 14 (Sonoma) or newer. Download the installer for your kind of Mac
    microphone: click **Allow** (the radio's sound input counts as a microphone), and RFpix starts
    listening by itself. If you clicked Don't Allow, turn RFpix on in **System Settings > Privacy &
    Security > Microphone**, then click **Start listening**.
-   (macOS may ask again after each update, until RFpix is signed by Apple.)
+   (macOS may ask again after each update, because RFpix isn't signed by Apple.)
 
 **Updating:** when a newer version is out, RFpix says so at the bottom left when it starts, with a
 **Download** button. Quit RFpix, open the downloaded installer (steps 1 and 2 again) and install:

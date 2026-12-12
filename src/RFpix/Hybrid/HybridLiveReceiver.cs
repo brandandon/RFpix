@@ -6,6 +6,8 @@
 //   - every 2 seconds, while nothing is arriving, a quick look over the last 8 seconds for the hybrid's
 //     symbols (the guard at the start of each symbol repeats its end: the match comes round every symbol);
 //     when it's there, HybridPicture.Find says which speed it is and where it started;
+//   - if Find can't tell from those 8 seconds (a weak signal), a longer look: Find over the last 40 seconds,
+//     whose pilots show the speed and the start several dB further down (no more often than every 6 seconds);
 //   - while it arrives, the picture is decoded from what has come so far, every few seconds once about a
 //     quarter is in: every part of the picture is spread over the whole transmission, so a grainy whole
 //     picture shows early and sharpens as more arrives;
@@ -25,6 +27,7 @@ public sealed class HybridLiveReceiver
 {
     public const int Rate = HybridPicture.Rate;
     private const int LookEvery = 2 * Rate, LookBack = 8 * Rate;
+    private const int LongLookEvery = 6 * Rate;
     private const int Margin = Rate / 2;                       // sound kept either side of a transmission
 
     private readonly object _lock = new();
@@ -34,6 +37,7 @@ public sealed class HybridLiveReceiver
     private int _soundCount;
     private long End => _soundStart + _soundCount;
     private long _nextLook = LookBack;
+    private long _nextLongLook;
     private long _lastEnd = long.MinValue / 2;              // where the last transmission ended
 
     // The transmission being received.
@@ -54,6 +58,14 @@ public sealed class HybridLiveReceiver
     /// <summary>The transmission is over: the final decode (its Picture is null if the digital part never
     /// came through).</summary>
     public event Action<HybridMode, HybridReception?>? Finished;
+
+    /// <summary>How far back the longer look goes, in seconds, when the quick look sees something but the last 8 seconds
+    /// can't say which speed it is or where it started (0: no longer look). Benched Dec 11, 2026 (white noise through a
+    /// radio's 250-2850 Hz filter, no fading): over 8 seconds DD20W was found at -6 dB but not -7, and DD60W at -7 but
+    /// not -8, though both decode further down (DD20W every time at -7, DD60W at -8); over 40 seconds DD20W was
+    /// found at -7 and -8, and DD60W at -8 and -9. On noise alone the quick look almost never passes, so the longer
+    /// look runs only while something like RF-Hybrid is there.</summary>
+    public int LongLookSeconds { get; init; } = 40;
 
     /// <summary>Decode on the calling thread (tests), not on a worker.</summary>
     public bool Inline { get; init; }
@@ -106,7 +118,7 @@ public sealed class HybridLiveReceiver
         _work.Wait();
         lock (_lock)
         {
-            _soundStart = 0; _soundCount = 0; _nextLook = LookBack; _lastEnd = long.MinValue / 2;
+            _soundStart = 0; _soundCount = 0; _nextLook = LookBack; _nextLongLook = 0; _lastEnd = long.MinValue / 2;
             _mode = null; _latest = null; _decoding = _finishing = false;
         }
     }
@@ -114,8 +126,8 @@ public sealed class HybridLiveReceiver
     private void MakeRoom(int count)
     {
         if (_soundCount + count <= _sound.Length) return;
-        // Keep the transmission being received (from its start), or else the last look's worth.
-        long keepFrom = _mode is not null ? _start - Margin : End - LookBack;
+        // Keep the transmission being received (from its start), or else the longer look's worth.
+        long keepFrom = _mode is not null ? _start - Margin : End - Math.Max(LookBack, LongLookSeconds * (long)Rate);
         int drop = (int)Math.Clamp(keepFrom - _soundStart, 0, _soundCount);
         if (_soundCount - drop + count > _sound.Length) drop = _soundCount + count - _sound.Length;
         Array.Copy(_sound, drop, _sound, 0, _soundCount - drop);
@@ -145,8 +157,17 @@ public sealed class HybridLiveReceiver
                 var look = Copy(Math.Max(End - LookBack, _lastEnd), End);   // never the last transmission again
                 long lookStart = End - look.Length;
                 if (look.Length < Rate || !LooksLikeHybrid(look)) return;
+                // The longer look's sound too, if it's due and there's more of it.
+                float[]? longer = null;
+                long longerStart = 0;
+                if (LongLookSeconds * Rate > LookBack && End >= _nextLongLook)
+                {
+                    longer = Copy(Math.Max(End - LongLookSeconds * (long)Rate, _lastEnd), End);
+                    longerStart = End - longer.Length;
+                    if (longer.Length <= look.Length) longer = null;
+                }
                 _decoding = true;
-                job = () => Look(look, lookStart, atEnd);
+                job = () => Look(look, lookStart, longer, longerStart, atEnd);
             }
             else
             {
@@ -177,21 +198,28 @@ public sealed class HybridLiveReceiver
     /// <summary>The share of the transmission that must have arrived before the first try at a picture.</summary>
     public double FirstDecodeAt { get; init; } = 0.25;
 
-    private void Look(float[] look, long lookStart, bool atEnd)
+    private void Look(float[] look, long lookStart, float[]? longer, long longerStart, bool atEnd)
     {
         HybridMode? started = null;
         try
         {
-            if (HybridPicture.Find(look) is { } found)
+            var found = HybridPicture.Find(look);
+            if (found is null && longer is not null)
+            {
+                found = HybridPicture.Find(longer);
+                lookStart = longerStart;
+                lock (_lock) _nextLongLook = End + LongLookEvery;   // from when it finished: it takes a few seconds
+            }
+            if (found is { } f)
             {
                 lock (_lock)
                 {
-                    _mode = found.Mode;
-                    _start = lookStart + (long)Math.Round(found.Start);
-                    _length = HybridPicture.Length(found.Mode);
+                    _mode = f.Mode;
+                    _start = lookStart + (long)Math.Round(f.Start);
+                    _length = HybridPicture.Length(f.Mode);
                     _nextDecodeShare = FirstDecodeAt;
                     _latest = null;
-                    started = found.Mode;
+                    started = f.Mode;
                 }
             }
         }

@@ -116,10 +116,27 @@ public class PulseAudioTests
         if (!Ready) return;
         using var output = new PulseAudioOutput();
         var long_ = new float[48000 * 30];
-        using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(1));
-        var started = DateTime.UtcNow;
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => output.PlayAsync(Out, long_, 48000, () => 0.5, null, cancel.Token));
-        Assert.InRange((DateTime.UtcNow - started).TotalSeconds, 0.5, 2.5);
+        using var cancel = new CancellationTokenSource();
+        // Stopped half a second after the sound starts going out, and timed from the stop: on GitHub's busy machines
+        // PulseAudio has taken seconds just to open (Dec 9 and 11, 2026), though stopping was as quick as ever. Up to
+        // 5 s from the stop, against the 30 s the sending would run if the stop were missed.
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        double stoppedAt = -1;
+        var progress = new Reported(_ =>
+        {
+            if (stoppedAt >= 0 || cancel.IsCancellationRequested) return;
+            stoppedAt = -2;
+            Task.Delay(500).ContinueWith(_ => { stoppedAt = timer.Elapsed.TotalSeconds; cancel.Cancel(); });
+        });
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => output.PlayAsync(Out, long_, 48000, () => 0.5, progress, cancel.Token));
+        Assert.True(stoppedAt >= 0, "the sending ended before it was stopped");
+        Assert.InRange(timer.Elapsed.TotalSeconds - stoppedAt, 0, 5);
+    }
+
+    /// <summary>Progress reported on the sending's own thread (Progress&lt;T&gt; would post it elsewhere, later).</summary>
+    private sealed class Reported(Action<double> report) : IProgress<double>
+    {
+        public void Report(double value) => report(value);
     }
 
     [Fact]

@@ -64,10 +64,6 @@ running EasyPal or QSSTV.
 | Oct 11 | HamDRM receiver complete: all 15 test recordings decode to files identical to the originals, including RS1–RS4 |
 | Oct 10 | Waterfall display, sound device picker and recording playback |
 
-## Planned features
-
-- Signing by Apple and Microsoft, so the "unknown program" warnings go away
-
 ## Built with
 
 - C# and .NET
