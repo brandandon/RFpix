@@ -70,7 +70,7 @@ Every download's name says which system it's for (*windows*, *mac* or *linux*) a
 
 1. Download **RFpix-Setup-0.9.0-beta-windows.exe** and open it.
 2. If Windows says *"Windows protected your PC"*, click **More info**, then **Run anyway**. Windows says this about programs that aren't signed; it doesn't mean anything is wrong.
-3. Accept the licence, and choose where to put RFpix. The suggested folder needs no administrator password.
+3. Accept the license, and choose where to put RFpix. The suggested folder needs no administrator password.
 4. Tick **Put a shortcut on the desktop** if you want one.
 5. Click **Install**, then **Finish**. RFpix starts.
 
@@ -271,6 +271,7 @@ Section 18 explains logging contacts.
 | --- | --- |
 | **Send logged contacts to a logging program** | Sends each contact you log with **Log QSO** to a logging program on this computer (HRD Logbook, say), the way WSJT-X does. On to start with. |
 | **Address**, **Port** | Where the logging program listens: 127.0.0.1 (this computer) and 2237 (the port WSJT-X uses; it works with HRD Logbook). |
+| **Suggested report** | The form of the report RFpix suggests from how the contact's picture came through (section 18): **RSV and P** (595 P4, to start with), **RSV** (595) or **P** (P4). |
 | **RFpix's log file** | How many contacts *Documents\RFpix\RFpix contacts.adi* holds. **Open folder** shows it; **Clear log file** empties it (click again to confirm). |
 
 #### FTP server tab
@@ -319,7 +320,7 @@ This section covers what's the same in every mode; sections 6 to 9 cover what's 
 | **Listening for** | The mode RFpix decodes: **Analog SSTV**, **DRM**, **RF-FM+** or **RF-Hybrid**. The same choice as **Send as** on the Send tab: change it on either and both follow (see What RFpix listens for, below). |
 | **Signal boxes** | Offset, Clock, Strength and Quality of a DRM signal, or just the Quality of an RF-FM+ one (sections 7 and 8); for analog, the mode, the line and who it's from (section 6); for RF-Hybrid (section 9), its speed, how much has arrived, its Quality, the **Picture** it should give (*about P3*, say) and who it's From. |
 | **Settings boxes** | How a DRM or RF-FM+ picture was sent: Mode, Bandwidth, QAM, Interleave, Protection, Reed-Solomon, and who it's From. |
-| **Waterfall** (left) | The sound the radio hears, as a picture that scrolls down. Each signal shows as a coloured trace. |
+| **Waterfall** (left) | The sound the radio hears, as a picture that scrolls down. Each signal shows as a colored trace. |
 | **Picture** (right) | The last picture received, with its name, who sent it, and where it was saved. **Double-click it** to show pictures in a window of their own (below). |
 | **Weak signals** | With **Analog SSTV** picked (it's hidden for the other modes). How analog pictures are drawn where the signal is weak: **Shorter guessing** (to start with), **Own share** or **No smoothing**. New pictures follow it, and changing it also redraws the analog picture shown. See [When an analog picture fades out](#when-an-analog-picture-fades-out). |
 | **‹ Earlier**, **Later ›** | With **Analog SSTV** picked. Step through the last 5 analog pictures received, to draw one again another way. An earlier picture stays on the screen while new ones arrive (they're still received and saved); **Later ›** past the newest goes back to them. |
@@ -346,7 +347,7 @@ How loud the radio's sound reaches RFpix matters: too quiet and pictures don't d
 
 The slider sets the radio's recording level on the computer itself (the same level as in Windows' Sound settings, or the Mac's input volume), so other programs that listen to the radio, such as WSJT-X and EasyPal, hear the change too. The number beside it is the level in percent.
 
-If the slider is already at the right-hand end and the bar is still yellow, turn up the radio's own USB audio output level, in its menu. If the slider is greyed out, the radio's sound input has no level control on this computer: use the radio's menu instead.
+If the slider is already at the right-hand end and the bar is still yellow, turn up the radio's own USB audio output level, in its menu. If the slider is grayed out, the radio's sound input has no level control on this computer: use the radio's menu instead.
 
 #### The waterfall's marks
 
@@ -409,7 +410,7 @@ RFpix measures how far the signal stands above the noise at every moment, for ev
 
 | Choice | What it does | Looks like |
 |---|---|---|
-| **Shorter guessing** (to start with) | A weak pixel leans on the pixels just around it (the lines just above and below, and either side), the more the weaker it is. Weak colour fades to grey: noise on its own reads as green in Robot and PD pictures, which used to wash a deep fade green. | The smoothest. Fine detail can soften. |
+| **Shorter guessing** (to start with) | A weak pixel leans on the pixels just around it (the lines just above and below, and either side), the more the weaker it is. Weak color fades to gray: noise on its own reads as green in Robot and PD pictures, which used to wash a deep fade green. | The smoothest. Fine detail can soften. |
 | **Own share** | The same, but every pixel keeps at least 40% of what was heard for it, so detail that was there can't be smoothed away. | More speckle; letters and edges hold up better in a fade. |
 | **No smoothing** | Each pixel is just what was heard for it, as MMSSTV draws. | The most speckle, like MMSSTV's copy. |
 
@@ -536,7 +537,7 @@ The buttons under the time box send short extras on their own (**CW** and **Tune
 | **Tune** | A steady 750 Hz tone, to tune your antenna or check your SWR, until you click the button again (it says **Stop** meanwhile), or for at most 30 seconds. It goes out at the **Transmit level**, at the same level as the CW. RFpix doesn't change the radio's power: as with WSJT-X's Tune, turn the radio's power down first if your tuner or amplifier needs less for tuning. |
 | **ID** | Your callsign written on everyone's waterfall. |
 | **WF TXT** | A short text of your own (up to 40 characters) written on everyone's waterfall. |
-| **WF PIC** | A small picture (a logo, say) drawn on everyone's waterfall, in shades of grey. |
+| **WF PIC** | A small picture (a logo, say) drawn on everyone's waterfall, in shades of gray. |
 
 To write text on the waterfall before and after *every* picture ("CQ SSTV NET" and "73 de N0CALL", say), type it in **Settings > Operator > Waterfall text**. It's added to DRM and RF-FM+ pictures only.
 
@@ -544,7 +545,7 @@ To identify in CW after every DRM or RF-FM+ picture, tick **Send my callsign in 
 
 #### Overlay templates
 
-The **Template…** button above the pictures draws your callsign, a CQ card or a reply on the picture as it goes out, in every mode. Beside it, **None** and your five favourite templates are one click away. The **To**, **Name**, **RST** and **Listening on** boxes below fill in the template's codes, with a box for any of its text marked to change on the Send tab. See section 15.
+The **Template…** button above the pictures draws your callsign, a CQ card or a reply on the picture as it goes out, in every mode. Beside it, **None** and your five favorite templates are one click away. The **To**, **Name**, **RST** and **Listening on** boxes below fill in the template's codes, with a box for any of its text marked to change on the Send tab. See section 15.
 
 #### Saving instead of sending
 
@@ -562,7 +563,7 @@ In analog, only the analog parts of the tab show: the mode and how the picture i
 
 #### The modes
 
-MMSSTV, QSSTV and most SSTV programs and phone apps receive these. Martin 1 and Scottie 1 are the most common on HF and FM nets; Robot 36 is the quickest in colour. B/W 8 and B/W 12 are small black-and-white pictures (MMSSTV sends them; some phone apps may not receive them).
+MMSSTV, QSSTV and most SSTV programs and phone apps receive these. Martin 1 and Scottie 1 are the most common on HF and FM nets; Robot 36 is the quickest in color. B/W 8 and B/W 12 are small black-and-white pictures (MMSSTV sends them; some phone apps may not receive them).
 
 | Mode | Picture size | Time on the air |
 | --- | --- | --- |
@@ -609,13 +610,13 @@ Analog pictures go out without waterfall text. Overlay templates (section 15) wo
 
 On the **Send** tab, choose **DRM** under **Send as**, open a picture, pick how long it should take (**Transmit time**, 0:30 to 4:00), and click **Send**. RFpix works out the size and quality that fit that time, and shows the picture exactly as it will go out. EasyPal, QSSTV and other RFpix stations receive it.
 
-![The Send tab in DRM, with a picture open, the Reply template picked from the favourites row, and the green time box](images/send-digital.png)
+![The Send tab in DRM, with a picture open, the Reply template picked from the favorites row, and the green time box](images/send-digital.png)
 
 *A 4000 × 3000 photo fitted to 2:00 with the Reply template: sent as 1280 × 960 in AVIF, 71.9 kB, 2:03 on the air with the waterfall text. The template's callsign line is chosen on As sent (the dashed outline with corner squares), ready to be moved or resized for this picture (section 15).*
 
 #### The time box
 
-| Colour | Meaning |
+| Color | Meaning |
 | --- | --- |
 | **Green** | It fits the transmit time (and your repeater's time-out). |
 | **Yellow** | A few seconds over the transmit time. |
@@ -698,7 +699,7 @@ On FM, how well a digital picture arrives depends mostly on the sending station'
 
 ### 14. Sending RF-Hybrid
 
-RF-Hybrid is RFpix's own picture mode for HF (new in the public RFpix in 0.8.0; tested in RFpix-Fast from Nov 2026). It's half digital and half analog: the picture's outline (how strong each part of it is, its average colours, and who sent it) goes as tough, error-corrected digital data, and its detail as analog levels. So a weak or fading HF signal gives a **grainier picture rather than none**, the way analog SSTV does, but in a fraction of the time. Only RFpix 0.8.0 or newer receives it (not MMSSTV, EasyPal or QSSTV), listening with **RF-Hybrid** picked.
+RF-Hybrid is RFpix's own picture mode for HF (new in the public RFpix in 0.8.0; tested in RFpix-Fast from Nov 2026). It's half digital and half analog: the picture's outline (how strong each part of it is, its average colors, and who sent it) goes as tough, error-corrected digital data, and its detail as analog levels. So a weak or fading HF signal gives a **grainier picture rather than none**, the way analog SSTV does, but in a fraction of the time. Only RFpix 0.8.0 or newer receives it (not MMSSTV, EasyPal or QSSTV), listening with **RF-Hybrid** picked.
 
 On the **Send** tab, choose **RF-Hybrid** under **Send as**, pick a **Speed**, open a picture and click **Send**.
 
@@ -726,7 +727,7 @@ The list puts each weak-path speed under the speed whose picture it sends: DD20,
 - **How:** the digital part (the outline, which must arrive for any picture) is sent twice as often; the detail goes on three-quarters of the room, so each part of it is sent stronger; and RFpix lowers the signal's peaks a little before it goes out, so the transmitter puts out more average power at the same peak power. That stays within the signal's own 2.4 kHz.
 - **Drive the radio as for the other speeds:** the ALC barely moving. The lower peaks are RFpix's doing; there's no need to push the radio harder.
 - **When to use them:** when DD20 or DD60 pictures don't come through, or come through very grainy. On a good band the normal speeds give the same picture in half the time.
-- **Only RFpix 0.9.0 or newer receives them.** Older RFpix doesn't recognise them and shows nothing.
+- **Only RFpix 0.9.0 or newer receives them.** Older RFpix doesn't recognize them and shows nothing.
 - **Weak ones are found further down** (new in the next release): when RFpix hears something like RF-Hybrid but can't yet tell its speed and start from the last 8 seconds, it looks back over the last 40. On RFpix's test bench that found DD20W and DD60W pictures 1 to 2 dB weaker than before, down to about where they can still be decoded (DD20W to about -7 or -8 dB, DD60W to about -9 dB, over 2.5 kHz, in steady noise). A picture that weak is found 20 to 45 seconds after it started, so *Receiving RF-Hybrid* shows later than for a strong one, but the picture still comes whole. It works with every RF-Hybrid sender: nothing changes in what's sent.
 
 #### Uneven noise across the band (receiving)
@@ -750,7 +751,7 @@ A template draws text, boxes, circles, a logo or a border on your picture as it 
 
 #### Choosing a template
 
-**The quickest way:** beside the **Template…** button are **None** and your **five favourites** (new in 0.9.0), shown by their short labels (hover over one for its full name). Click one to use it. Once you've made a QSL card, **QSL** comes last (see *QSL cards* below). Your favourites are the first five templates in the template window (see *Your own order* below).
+**The quickest way:** beside the **Template…** button are **None** and your **five favorites** (new in 0.9.0), shown by their short labels (hover over one for its full name). Click one to use it. Once you've made a QSL card, **QSL** comes last (see *QSL cards* below). Your favorites are the first five templates in the template window (see *Your own order* below).
 
 To use any template:
 
@@ -771,24 +772,33 @@ When a box covers an important part of your picture, change it right on the **As
 - **Click an item** of the template (a box, circle, text, logo or the received picture; not a border) to choose it: a dashed outline with a square at each corner appears.
 - **Drag it** to move it, or **drag any corner square** to resize it from that corner. The picture is drawn again when you let go.
 - **Right-click an item** and choose **Hide for this picture** to take it away; **Show the hidden items** (right-click again) brings them back.
-- It lasts for **this picture only**: open another picture or pick another template, and the template's own layout is back. Sending the same picture again keeps your changes. The template itself is never changed (for that, use the editor).
+- It lasts for **this picture only**: open another picture or pick another template, and the template's own layout is back. Sending the same picture again keeps your changes. The template itself is never changed (for that, use the editor, or **Save to template** below).
+
+#### Changing and adding words for this picture (new in the next release)
+
+You don't need the editor to change a template's words or add a line, right on the **As sent** picture:
+
+- **Double-click a text** (or right-click it and choose **Edit text…**). A box opens on the picture with its words, codes and all (for example *UR %rst*), so the codes still fill in. Press **Enter** (or click away) to put them on the picture, **Shift+Enter** for a new line, **Esc** to leave them as they were. A text marked **Change on the Send tab** changes its box there.
+- **Right-click an empty spot** and choose **Add text here**: a new line, in the template's own text style, ready to type. Move and resize it like any other item. It works with **None** too, to put a quick line on any picture.
+- **Right-click a text** for **Color**. A line you added has **Remove**; the template's own items have **Hide for this picture**.
+- Like moving, it's for **this picture only**. To keep a change, right-click it and choose **Save to template** (just that item), or **Save all changes to template** (everything but hiding). RFpix asks once first. RFpix's own templates, and lines added with **None**, are kept in a new template of your own: **Save as new template…** asks for its name.
 
 This works while **Zoom to full size** is off.
 
-#### Your own order, favourites and hiding (new in 0.9.0)
+#### Your own order, favorites and hiding (new in 0.9.0)
 
 The template window shows the templates in **your own order**, RFpix's included:
 
 ![The template window, in your own order](images/template-window.png)
 
-*The template window: the first five (★) are the favourites on the Send tab, each with its short label after the name. ◀ ▶ and Hide are under each tile; New template…, Open templates folder and QSL Card Editor are at the bottom.*
+*The template window: the first five (★) are the favorites on the Send tab, each with its short label after the name. ◀ ▶ and Hide are under each tile; New template…, Open templates folder and QSL Card Editor are at the bottom.*
 
 - **Drag a tile** onto another's place to move it there, or use the **◀ ▶** arrows under it to move it one place at a time.
-- **The first five are your favourites**, marked **★** with their short label: they're the buttons beside **Template…** on the Send tab.
-- **Hide** under a tile takes it out of the list and the favourites (the next one moves up). Tick **Show hidden** at the bottom to see hidden ones again, and **Show** to bring one back.
+- **The first five are your favorites**, marked **★** with their short label: they're the buttons beside **Template…** on the Send tab.
+- **Hide** under a tile takes it out of the list and the favorites (the next one moves up). Tick **Show hidden** at the bottom to see hidden ones again, and **Show** to bring one back.
 - A new template of yours is added at the end; a renamed one keeps its place.
 
-**A favourite's label** is up to 8 characters (CQ, RST, 73, Net CQ...). Set it in the template editor's **Short label** box, or right-click the favourite on the Send tab and choose **Rename…**. RFpix's own templates come with labels (Bar, CQ, Reply, Pic, Split, Frame, Date) that you can change the same way.
+**A favorite's label** is up to 8 characters (CQ, RST, 73, Net CQ...). Set it in the template editor's **Short label** box, or right-click the favorite on the Send tab and choose **Rename…**. RFpix's own templates come with labels (Bar, CQ, Reply, Pic, Split, Frame, Date) that you can change the same way.
 
 #### The templates that come with RFpix
 
@@ -833,14 +843,14 @@ In the template window, click **New template…** to start from a sample, or **E
 
 In the editor:
 
-- Add items with **+ Text**, **+ Box**, **+ Circle**, **+ Logo** (a picture file, such as your club's logo), **+ Border** and **+ Received picture** (a box for a picture you received, chosen on the Send tab; it can have a frame round it). In the editor, a received-picture box shows as a grey "Received picture" placeholder.
-- **A circle** is a round box: a colour (or a fade between two), how solid it is, and a **Ring round it** if you like. For text in a circle, add a text item and move it **Up** over the circle. It stays round as you resize it; untick **Keep it round** to stretch it into an oval.
+- Add items with **+ Text**, **+ Box**, **+ Circle**, **+ Logo** (a picture file, such as your club's logo), **+ Border** and **+ Received picture** (a box for a picture you received, chosen on the Send tab; it can have a frame round it). In the editor, a received-picture box shows as a gray "Received picture" placeholder.
+- **A circle** is a round box: a color (or a fade between two), how solid it is, and a **Ring round it** if you like. For text in a circle, add a text item and move it **Up** over the circle. It stays round as you resize it; untick **Keep it round** to stretch it into an oval.
 - **A received picture can be round:** tick **Round (cut to a circle)** and the picture fills a circle, its frame becoming a ring. **Keep it round** works as for a circle.
-- Click an item to choose it, drag it to move it, and drag **any of its four corner squares** to resize it (new in 0.9.0: before, only the lower-right one, so an item against the right edge couldn't grow). Its settings (text, font, colour, size, see-through) are on the right.
+- Click an item to choose it, drag it to move it, and drag **any of its four corner squares** to resize it (new in 0.9.0: before, only the lower-right one, so an item against the right edge couldn't grow). Its settings (text, font, color, size, see-through) are on the right.
 - **Up** and **Down** change which items are drawn on top; **Copy** and **Remove** do as they say.
 - **Preview** switches between an analog-sized (320 × 256) and a digital-sized (1280 × 960) picture, to check it works for both.
 - **Change on the Send tab** (for text, new in 0.9.0): tick it, and give its box a name (such as **Message**), to change the words on the Send tab before sending without editing the template.
-- **Short label** (beside the name, new in 0.9.0): up to 8 characters, shown on its button on the Send tab when it's one of your five favourites.
+- **Short label** (beside the name, new in 0.9.0): up to 8 characters, shown on its button on the Send tab when it's one of your five favorites.
 - Give it a **Name** and click **Save** (or **Save as new** to keep the old one too). **Delete** removes it, after a second click to be sure.
 
 Templates are kept as files in **Documents\RFpix\Templates**, logos included, so you can copy them to another computer or share them with the net. **Open templates folder** in the template window opens it.
@@ -849,27 +859,31 @@ Templates are kept as files in **Documents\RFpix\Templates**, logos included, so
 
 A QSL card is sent as the last picture of a QSO, filled in with the contact: their call, the time (UTC), frequency, band, mode and report. You can have up to **four**.
 
+**The card and the log are filled from one place** (new in the next release): the contact you type on the Send tab's QSL details, or in **Log QSO**, kept in step. A QSO usually goes like this: they call CQ, you answer with their report, they reply with yours, and you send your card; or you call CQ, they reply with your report, and you send them theirs in a picture or put it straight on the card (one picture fewer).
+
 **Making one:** in the template window, click **QSL Card Editor** (at the bottom, beside **Open templates folder**). Your cards are shown filled in with a made-up contact. Click **New card…**, or **Edit…** under one, and the template editor opens in its QSL mode:
 
-- **The card is 1280 × 992**, the shape of PD 120 and DD60. Every mode's frame is close to that shape, so a card is never stretched: in a fixed mode it's filled to the frame and trimmed, centred, by at most about 3% (the sides for Martin, Scottie and PD 50/90; the top and bottom for Robot, DD20 and B/W). **Keep text inside the dashed orange line** and it shows in every mode. **Preview** shows the card at its own size or as a 320 × 256 analog frame.
-- **Card background:** **Background picture…** (any picture; it's kept in the card), or **Plain colour**. A picture of another shape covers the card and its overhang is trimmed: **Zoom** in if you like, and turn on **Move the background** to drag the picture into place (dragging then moves the picture, not the items).
-- The card starts with your callsign, your grid, and the contact's details in a box; change it as you like, as for any template. The codes **%to %name %rst %date %utc %freq %band %mode** fill in the contact.
+- **The card is 1280 × 992**, the shape of PD 120 and DD60. Every mode's frame is close to that shape, so a card is never stretched: in a fixed mode it's filled to the frame and trimmed, centered, by at most about 3% (the sides for Martin, Scottie and PD 50/90; the top and bottom for Robot, DD20 and B/W). **Keep text inside the dashed orange line** and it shows in every mode. **Preview** shows the card at its own size or as a 320 × 256 analog frame.
+- **Card background:** **Background picture…** (any picture; it's kept in the card), or **Plain color**. A picture of another shape covers the card and its overhang is trimmed: **Zoom** in if you like, and turn on **Move the background** to drag the picture into place (dragging then moves the picture, not the items).
+- **A new card starts like a paper QSL card:** "73!", your call, **Confirming QSO with:** their call, a table of **Date**, **UTC**, **MHz**, **Mode** and **RST** (the report you sent), and "Pls QSL Tnx", black on white. Change it as you like, as for any template.
+- **The log items** (new in the next release) are filled in from the contact, and are **locked**: you can move, resize and style them, change the words before them and the table's headings (**MHz** or **Freq**, **RST** or **UR RST**), and tick which of the table's columns show (Date, UTC, MHz, Band, Mode, RST sent, RST received, Name, Grid), but not their values. They are the **QSO table**, **QSO with** (their call), **Their name**, **RST received**, **Their grid** and **Comment**; the last four start switched off. A log item can't be removed: untick **Show it on the card** instead. Everything still goes in the log either way. The table's letters are as big as its boxes allow, so make it big enough to read in a 320 × 256 analog frame (**Preview** shows one).
+- Your own items go on top, as before (logos, a picture, more text). The codes **%to %name %rst %date %utc %freq %band %mode** still fill in, so cards made in 0.9.0 keep working: they get the log items switched off, and look the same until you switch them on.
 - **Save** keeps it in **Documents\RFpix\Templates\QSL cards**.
 
 ![The QSL card editor](images/qsl-editor.png)
 
-*The QSL card editor with the card RFpix starts you with, on a plain colour: the dashed orange line is the safe area, and the card's background (a picture, or its colour) is set at the top right. The RST line is chosen, with a square at each corner.*
+*The QSL card editor with the card 0.9.0 started you with, on a plain color: the dashed orange line is the safe area, and the card's background (a picture, or its color) is set at the top right. The RST line is chosen, with a square at each corner.*
 
 In the QSL cards window, **★** marks the card the Send tab sends; **Send this one** makes another the one. **Delete** removes a card, after a second click.
 
-**Sending one:** once you have a card, **QSL** is the last choice beside **Template…** on the Send tab. Click it and the card takes the picture's place (the picture you opened is set aside, and comes back when you pick anything else), filled in from the **To**, **Name** and **RST** boxes, the time, and the mode you're sending in. Right-click **QSL** to choose another card, or to open the QSL Card Editor.
+**Sending one:** once you have a card, **QSL** is the last choice beside **Template…** on the Send tab. Click it and the card takes the picture's place (the picture you opened is set aside, and comes back when you pick anything else). The QSL details show: **Call**, **Name**, **RST sent**, **RST rcvd**, **Their grid**, **Comment** and the **Frequency**, with the time the card will show. The card is filled in from them as you type, with the time it goes out (UTC) and the mode you're sending in. The call is filled in from the first picture received when there's no contact yet, and **RST sent** with a suggested report (see *The suggested report* in section 18). Right-click **QSL** to choose another card, or to open the QSL Card Editor.
 
 ![The Send tab with QSL picked](images/send-qsl.png)
 
-*QSL picked in RF-Hybrid DD90: the card takes the picture's place (the photo opened stays on the left), filled in from the To, Name and RST boxes, the frequency (14.233 MHz, 20m) and the mode.*
+*QSL picked in RF-Hybrid DD90 (in 0.9.0, before the QSL details): the card takes the picture's place (the photo opened stays on the left), filled in from the To, Name and RST boxes, the frequency (14.233 MHz, 20m) and the mode.*
 
 - **The frequency:** a **Frequency (MHz)** box appears, filled in from the radio when RFpix is connected to it. If RFpix can't read it, type it: the card isn't sent without one. The band shows beside it.
-- **After the card goes out, Log QSO opens**, filled in, so the log matches the card. Check it and click **Log**, or **Cancel** if you don't want to log it.
+- **After the card goes out, Log QSO opens**, filled in with the same contact, so the log matches the card. Check it and click **Log**, or **Close** to log it later. **Log** clears the contact for the next station (a net or round table); the frequency and mode stay.
 
 ## Part 4: Gallery, website and logging
 
@@ -950,24 +964,34 @@ If the server can't be reached, RFpix tries again 30 seconds later. The **Upload
 
 ### 18. Logging contacts
 
-When you've worked a station, click **Log QSO** at the top of the TX/RX page (beside **Pop out Receive**), the way you would in WSJT-X. A **Log QSO** window opens, already filled in:
+When you've worked a station, click **Log QSO** at the top of the TX/RX page (beside **Pop out Receive**), the way you would in WSJT-X. It opens by itself after a QSL card goes out. A **Log QSO** window opens, already filled in with **the contact**: the same values as the Send tab's QSL details (new in the next release). What you type in either shows in the other, and on the card, as you type.
 
 | Box | Filled in from |
 | --- | --- |
-| **Call**, **Name** | The sender of the last picture received (or, if none, the **To** box on the Send tab). The name comes from the Send tab's **To** name when that's the same station. |
-| **Date and time (UTC)** | When their picture arrived (or now). |
-| **Frequency (MHz)** | The radio's frequency, if RFpix is connected to it. The band is shown beside it. |
+| **Call**, **Name** | The contact: the Send tab's **To** (or **Call**) and **Name**. With no contact yet, the first picture received with a known sender makes one. |
+| **Start (UTC)** | The contact's first picture: the first one sent with their call in **To**, or received from them. |
+| **End (UTC)** | When the QSL card went out (or now). |
+| **Frequency (MHz)** | The radio's frequency, if RFpix is connected to it (or the card's). The band is shown beside it. |
 | **Mode** | SSTV. |
-| **RST sent** | The Send tab's **RST** box. |
-| **RST received**, **Their grid** | Left for you to type. |
-| **Comment** | The analog mode (such as *Scottie 2*), *RF-Hybrid*, or *HamDRM* for a digital picture. |
+| **RST sent**, **RST received**, **Their grid** | The contact (the Send tab's QSL details). |
+| **Comment** | The contact's comment; if it's empty, their picture's mode (such as *Scottie 2*), *RF-Hybrid*, or *HamDRM*. |
 
-Check or change any box, then click **Log**. The contact goes to two places:
+Check or change any box, then click **Log**, or **Close** to keep what you typed and log it later. **Log** clears the contact (call, name, reports, grid, comment) for the next station; the frequency and mode stay. The contact goes to two places:
 
 - **Your logging program**, on the same computer, the way WSJT-X sends contacts. Set it up once on **Settings > Logging** (on to start with: address 127.0.0.1, port 2237, the port WSJT-X uses). If no logging program is listening, nothing goes wrong.
 - **RFpix's own log file**, *Documents\RFpix\RFpix contacts.adi*, in ADIF, the format every logging program can import. **Clear log file** on **Settings > Logging** empties it (it asks first); your logging program keeps its own copy of what was sent to it.
 
 A note at the top of the TX/RX page says where the contact went.
+
+#### The suggested report (new in the next release)
+
+When a picture comes in from the contact's call, RFpix suggests the report to send them, from how it came through: in the **RST** (or **RST sent**) box if that's empty, or beside it (**↺ 595 P4**) to click. It's only a suggestion: change it as you like. **Settings > Logging** chooses its form:
+
+- **RSV** (595): **R**eadability 1-5, **S**ignal 1-9, **V**ideo (picture) 1-5, SSTV's long-standing report.
+- **P** (P4): the picture alone, P1 to P5 (P5 perfect), often used for digital pictures.
+- **Both** (595 P4), to start with.
+
+HamDRM and RF-FM+ pictures arrive whole and perfect (P5), their signal from the Quality figure. RF-Hybrid's comes from its estimate (as the tests' *about P3*). Analog pictures are judged from the signal (how far the tones stood above the noise, and how much of the picture came), so their suggestion is rougher; tell us how it compares with the reports you'd give.
 
 #### Setting up HRD Logbook
 

@@ -125,7 +125,7 @@ public partial class TemplatePickerWindow : Window
             },
         };
         ToolTip.SetTip(button, $"Use \"{t.Name}\"" + (t.BuiltIn ? " (comes with RFpix)" : "")
-                               + (favourite >= 0 ? $". Favourite {favourite + 1} on the Send tab, labelled \"{TemplateArrangement.Label(settings, t)}\"." : "")
+                               + (favourite >= 0 ? $". Favorite {favourite + 1} on the Send tab, labeled \"{TemplateArrangement.Label(settings, t)}\"." : "")
                                + " Drag it to move it.");
         button.Click += (_, _) => { if (!_dragged) Close(t.Name); };
 
@@ -166,7 +166,7 @@ public partial class TemplatePickerWindow : Window
         right.Click += (_, _) => MoveBy(t.Name, +1);
         var edit = SmallButton(t.BuiltIn ? "Copy and edit…" : "Edit…", null, true);
         edit.Click += async (_, _) => await EditAsync(t);
-        var hide = SmallButton(hidden ? "Show" : "Hide", hidden ? "Show it in the list again" : "Take it out of the list (and the favourites); Show hidden brings it back", true);
+        var hide = SmallButton(hidden ? "Show" : "Hide", hidden ? "Show it in the list again" : "Take it out of the list (and the favorites); Show hidden brings it back", true);
         hide.Click += (_, _) =>
         {
             TemplateArrangement.SetHidden(AppSettings.Current, t.Name, !hidden);

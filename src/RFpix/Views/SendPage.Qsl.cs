@@ -107,8 +107,7 @@ public partial class SendPage
     // ---- the frequency (%freq, %band) and mode (%mode) ----
 
     /// <summary>The template uses %freq or %band: the Frequency box shows, and is needed to send.</summary>
-    private bool NeedsFrequency => _template is { } t &&
-        TemplateArrangement.WithTexts(AppSettings.Current, t).Codes().Overlaps(TemplateFields.FrequencyCodes);
+    private bool NeedsFrequency => Layout is { } t && TemplateArrangement.WithTexts(AppSettings.Current, t).ShowsFrequency();
 
     /// <summary>The frequency typed (or read from the radio), in MHz; null if there isn't a valid one.</summary>
     private double? FrequencyMHz => LogQsoWindow.ParseFrequency(FreqBox.Text);
@@ -150,6 +149,19 @@ public partial class SendPage
         return false;
     }
 
-    /// <summary>After a QSL card goes out: offer Log QSO.</summary>
-    private Action? AfterSending => _qsl ? () => QslSent?.Invoke(FrequencyMHz) : null;
+    /// <summary>After a picture goes out: the contact's start, if it's the first picture to its call (Dec 12, 2026); after a
+    /// QSL card, Log QSO too.</summary>
+    private Action? AfterSending
+    {
+        get
+        {
+            var started = DateTime.UtcNow;
+            bool qsl = _qsl;
+            return () =>
+            {
+                RFpix.Logbook.Contact.Picture(RFpix.Logbook.Contact.Call, started);
+                if (qsl) QslSent?.Invoke(FrequencyMHz);
+            };
+        }
+    }
 }

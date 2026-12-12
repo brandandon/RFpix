@@ -5,9 +5,10 @@ namespace RFpix.Logbook;
 
 /// <summary>A contact, as logged. Text that's empty is left out of the log.</summary>
 /// <param name="FrequencyMHz">The frequency (MHz), or null if not known.</param>
+/// <param name="EndUtc">When it ended (Dec 12, 2026: when the QSL card went out), or null if not known.</param>
 public sealed record Qso(
     string Call, string Name, DateTime StartUtc, double? FrequencyMHz, string Mode,
-    string RstSent, string RstReceived, string Grid, string Comment, string MyCall, string MyGrid)
+    string RstSent, string RstReceived, string Grid, string Comment, string MyCall, string MyGrid, DateTime? EndUtc = null)
 {
     /// <summary>The band for the frequency ("20m"), or null outside the ham bands.</summary>
     public string? Band => FrequencyMHz is double mhz ? Bands.For(mhz) : null;
@@ -15,7 +16,8 @@ public sealed record Qso(
 
 /// <summary>What RFpix knows about the last picture received, for filling in Log QSO.</summary>
 /// <param name="Detail">For the comment: the analog mode ("Scottie 2"), or "HamDRM".</param>
-public sealed record LastPicture(string Call, DateTime ReceivedUtc, bool Digital, string Detail);
+/// <param name="Signal">How it came through, for the suggested report (Dec 12, 2026); null if not measured.</param>
+public sealed record LastPicture(string Call, DateTime ReceivedUtc, bool Digital, string Detail, Signal? Signal = null);
 
 public static class QsoDraft
 {

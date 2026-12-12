@@ -84,7 +84,7 @@ public static class Jpeg2000
             throw new PictureException($"This JPEG 2000 picture is {size.Width} × {size.Height}, larger than RFpix shows " +
                                        $"(up to {MaxSide} on a side).");
         if (size.Components is < 1 or > 4)
-            throw new PictureException($"This JPEG 2000 picture has {size.Components} colour components; RFpix shows 1 to 4.");
+            throw new PictureException($"This JPEG 2000 picture has {size.Components} color components; RFpix shows 1 to 4.");
 
         InterleavedImage image;
         try

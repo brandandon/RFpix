@@ -23,7 +23,7 @@
     </Border>
     <TextBlock x:Name="TimeText" Classes="Hint" />
     <TextBlock Classes="Hint" FontSize="12" TextWrapping="Wrap"
-               Text="Fitted into a square 108 pixels across (250 to 2780 Hz), up to about 14 seconds, in shades of grey: white is full strength, black is silent. Shown here as on a waterfall that scrolls down." />
+               Text="Fitted into a square 108 pixels across (250 to 2780 Hz), up to about 14 seconds, in shades of gray: white is full strength, black is silent. Shown here as on a waterfall that scrolls down." />
     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
       <Button x:Name="SendButton" Content="Send" Classes="accent" MinWidth="90" Click="OnSendClick" IsEnabled="False" IsDefault="True" />
       <Button Content="Cancel" MinWidth="90" Click="OnCancelClick" IsCancel="True" />

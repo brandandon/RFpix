@@ -52,13 +52,13 @@
       <StackPanel Grid.Row="2">
       <WrapPanel>
         <Button x:Name="TemplateButton" Content="Template…" Click="OnTemplateClick" Margin="0,0,10,6"
-                ToolTip.Tip="Text, boxes and logos drawn on the picture as it goes out: your callsign, a CQ, a reply with an RST... Put them in your own order there: the first five are the favourites beside this button." />
+                ToolTip.Tip="Text, boxes and logos drawn on the picture as it goes out: your callsign, a CQ, a reply with an RST... Put them in your own order there: the first five are the favorites beside this button." />
         <StackPanel x:Name="FavouritesPanel" Orientation="Horizontal" Spacing="10" Margin="0,0,14,6" />
         <TextBlock x:Name="TemplateText" VerticalAlignment="Center" Margin="0,0,20,6" />
       </WrapPanel>
       <WrapPanel>
         <StackPanel x:Name="ToField" Orientation="Horizontal" Spacing="6" Margin="0,0,16,6">
-          <TextBlock Text="To" VerticalAlignment="Center" />
+          <TextBlock x:Name="ToLabel" Text="To" VerticalAlignment="Center" />
           <TextBox x:Name="ToBox" Width="110" MaxLength="12" Watermark="callsign" />
         </StackPanel>
         <StackPanel x:Name="NameField" Orientation="Horizontal" Spacing="6" Margin="0,0,16,6">
@@ -66,9 +66,27 @@
           <TextBox x:Name="NameBox" Width="110" MaxLength="20" />
         </StackPanel>
         <StackPanel x:Name="RstField" Orientation="Horizontal" Spacing="6" Margin="0,0,16,6">
-          <TextBlock Text="RST" VerticalAlignment="Center" />
-          <TextBox x:Name="RstBox" Width="60" MaxLength="5" />
+          <TextBlock x:Name="RstLabel" Text="RST" VerticalAlignment="Center" />
+          <TextBox x:Name="RstBox" Width="70" MaxLength="8" />
+          <!-- Dec 12, 2026: the report suggested from how their last picture came through; click to use it -->
+          <Button x:Name="SuggestButton" Padding="6,2" IsVisible="False" Click="OnSuggestClick" />
         </StackPanel>
+        <!-- Dec 12, 2026: the rest of a QSL card's contact (shown while QSL is picked), kept in step with Log QSO -->
+        <StackPanel x:Name="RstReceivedField" Orientation="Horizontal" Spacing="6" Margin="0,0,16,6" IsVisible="False">
+          <TextBlock Text="RST rcvd" VerticalAlignment="Center" />
+          <TextBox x:Name="RstReceivedBox" Width="70" MaxLength="8"
+                   ToolTip.Tip="The report they gave you (from their picture), for the log and the card's RST received." />
+        </StackPanel>
+        <StackPanel x:Name="GridField" Orientation="Horizontal" Spacing="6" Margin="0,0,16,6" IsVisible="False">
+          <TextBlock Text="Their grid" VerticalAlignment="Center" />
+          <TextBox x:Name="GridBox" Width="80" MaxLength="10" />
+        </StackPanel>
+        <StackPanel x:Name="CommentField" Orientation="Horizontal" Spacing="6" Margin="0,0,16,6" IsVisible="False">
+          <TextBlock Text="Comment" VerticalAlignment="Center" />
+          <TextBox x:Name="CommentBox" Width="200" MaxLength="80" />
+        </StackPanel>
+        <TextBlock x:Name="QslTimeText" VerticalAlignment="Center" Margin="0,0,16,6" Opacity="0.75" IsVisible="False"
+                   ToolTip.Tip="The card shows the time it goes out (UTC). The log gets the contact's start (its first picture) and its end (when the card goes out)." />
         <!-- For a template with %qsy (the Split template): the frequency you'll listen on -->
         <StackPanel x:Name="QsyField" Orientation="Horizontal" Spacing="6" Margin="0,0,16,6">
           <TextBlock Text="Listening on" VerticalAlignment="Center" />
@@ -244,7 +262,7 @@
                   <!-- 0.9.0: a template's items moved, resized or hidden here, for this picture only (SendPage.Adjust.cs) -->
                   <Canvas x:Name="SentAdjustCanvas" Background="Transparent" IsVisible="False" Cursor="Hand"
                           PointerPressed="OnAdjustPressed" PointerMoved="OnAdjustMoved" PointerReleased="OnAdjustReleased"
-                          ToolTip.Tip="Click an item of the template to choose it: drag it to move it, drag a corner to resize it, right-click to hide it. For this picture only: the template itself doesn't change." />
+                          ToolTip.Tip="Click an item to choose it: drag it to move it, drag a corner to resize it. Double-click a text to change its words. Right-click an item to hide it or change its color, or an empty spot to add text. For this picture only (right-click Save to template to keep a change)." />
                   <TextBlock x:Name="NoPictureText" Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center"
                              TextAlignment="Center" Text="Open a picture to send" />
                 </Panel>
@@ -364,7 +382,7 @@
             <Button x:Name="WfTextButton" Content="WF TXT" Click="OnWfTextClick" Padding="10,4"
                     ToolTip.Tip="Write a short text of your own (up to 40 characters) on everyone's waterfall." />
             <Button x:Name="WfPicButton" Content="WF PIC" Click="OnWfPicClick" Padding="10,4"
-                    ToolTip.Tip="Draw a small picture (a logo, say) on everyone's waterfall, in shades of grey." />
+                    ToolTip.Tip="Draw a small picture (a logo, say) on everyone's waterfall, in shades of gray." />
           </StackPanel>
         </StackPanel>
       </Grid>

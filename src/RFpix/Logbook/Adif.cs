@@ -24,6 +24,11 @@ public static class Adif
         s.Append(Field("name", q.Name));
         s.Append(Field("qso_date", q.StartUtc.ToString("yyyyMMdd", CultureInfo.InvariantCulture)));
         s.Append(Field("time_on", q.StartUtc.ToString("HHmmss", CultureInfo.InvariantCulture)));
+        if (q.EndUtc is { } end)
+        {
+            s.Append(Field("qso_date_off", end.ToString("yyyyMMdd", CultureInfo.InvariantCulture)));
+            s.Append(Field("time_off", end.ToString("HHmmss", CultureInfo.InvariantCulture)));
+        }
         if (q.Band is { } band) s.Append(Field("band", band));
         if (q.FrequencyMHz is double mhz) s.Append(Field("freq", mhz.ToString("0.000000", CultureInfo.InvariantCulture)));
         s.Append(Field("mode", q.Mode));

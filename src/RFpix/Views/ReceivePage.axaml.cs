@@ -781,7 +781,9 @@ public partial class ReceivePage : UserControl, IDisposable
             return;
         }
         AppLog.Info("Receive", $"Received \"{file.Name}\"{from} ({file.Data.Length:N0} bytes): saved as \"{savedAs}\".");
-        if (!string.IsNullOrEmpty(callsign)) LastPicture = new(callsign, DateTime.UtcNow, Digital: true, file.SentAs is null ? "HamDRM" : "RF-FM+");
+        if (!string.IsNullOrEmpty(callsign))
+            LastPicture = new(callsign, DateTime.UtcNow, Digital: true, file.SentAs is null ? "HamDRM" : "RF-FM+",
+                              quality is double q && file.Problem is null ? RFpix.Logbook.Reports.Digital(q) : null);
         if (file.Problem is not null) ShowError($"{file.Name}: {file.Problem}");
         string caption = $"{file.Name}{from}  ·  {DateTime.Now:HH:mm}\nSaved as \"{savedAs}\"";
         int number = ++_pictureCount;
@@ -862,8 +864,24 @@ public partial class ReceivePage : UserControl, IDisposable
 
     // ---- for Log QSO (TX/RX page) ----
 
-    /// <summary>The last picture received whose sender is known, or null.</summary>
-    public RFpix.Logbook.LastPicture? LastPicture { get; private set; }
+    /// <summary>The last picture received whose sender is known, or null. Setting it tells the contact (Dec 12, 2026): with
+    /// none yet, the sender becomes it; else, if it's the contact's call, its start.</summary>
+    public RFpix.Logbook.LastPicture? LastPicture
+    {
+        get => _lastPicture;
+        private set
+        {
+            _lastPicture = value;
+            Latest = value;
+            if (value is not null) RFpix.Logbook.Contact.Heard(value);
+            LastPictureChanged?.Invoke();
+        }
+    }
+    private RFpix.Logbook.LastPicture? _lastPicture;
+
+    /// <summary>The last picture received with a known sender, on any Receive tab (the Send tab's suggested report).</summary>
+    public static RFpix.Logbook.LastPicture? Latest { get; private set; }
+    public static event Action? LastPictureChanged;
 
     // ---- the picture viewer ----
 
