@@ -728,6 +728,10 @@ The list puts each weak-path speed under the speed whose picture it sends: DD20,
 - **When to use them:** when DD20 or DD60 pictures don't come through, or come through very grainy. On a good band the normal speeds give the same picture in half the time.
 - **Only RFpix 0.9.0 or newer receives them.** Older RFpix doesn't recognise them and shows nothing.
 
+#### Uneven noise across the band (receiving)
+
+Since the next release, RFpix's RF-Hybrid receiver checks whether the noise is the same on every tone of the signal. When it clearly isn't (a birdie or someone's splatter on part of the band, or a receiver whose filter tilts the noise, as many do), it weighs each tone by its own noise, so the noisy tones count for less. On RFpix's test bench that brought 16 to 54 more pictures in 768 tries and a 0.4 to 1.4 dB cleaner picture in those cases; when the noise is even it changes nothing. It works with every speed and every RF-Hybrid sender: nothing changes in what's sent.
+
 - **The picture is fitted to the speed's frame**, with **Fit the picture** (Fill the frame, or Whole picture), as for analog. Overlay templates (section 15) work too.
 - **Your callsign and the picture's name go with it**, in the digital part: the receiving station sees who sent it.
 - **Send my callsign in CW after the picture** is ticked to start with: half a second after the picture, your callsign in Morse code (750 Hz, 15 words per minute). That identifies your station in a way everyone can read.
