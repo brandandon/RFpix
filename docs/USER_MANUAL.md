@@ -69,7 +69,7 @@ Every download's name says which system it's for (*windows*, *mac* or *linux*) a
 #### Installing with the installer
 
 1. Download **RFpix-Setup-0.9.0-beta-windows.exe** and open it.
-2. If Windows says *"Windows protected your PC"*, click **More info**, then **Run anyway**. Windows says this about new programs that aren't yet signed; it doesn't mean anything is wrong.
+2. If Windows says *"Windows protected your PC"*, click **More info**, then **Run anyway**. Windows says this about programs that aren't signed; it doesn't mean anything is wrong.
 3. Accept the licence, and choose where to put RFpix. The suggested folder needs no administrator password.
 4. Tick **Put a shortcut on the desktop** if you want one.
 5. Click **Install**, then **Finish**. RFpix starts.
@@ -98,10 +98,10 @@ The Mac version is new in 0.5.2 beta, and hasn't yet been tried with a radio. Ea
 | **RFpix-0.9.0-beta-mac-intel.pkg** | Intel Macs |
 
 1. Download the installer for your Mac and open it.
-2. macOS says the installer was *"Not Opened"*, because RFpix isn't yet signed by Apple. Click **Done**. This doesn't mean anything is wrong.
+2. macOS says the installer was *"Not Opened"*, because RFpix isn't signed by Apple. Click **Done**. This doesn't mean anything is wrong.
 3. Open **System Settings > Privacy & Security** and scroll down. Next to the message about the RFpix installer, click **Open Anyway**, then type your Mac password. The installer opens.
 4. Click **Continue**, then **Install**. RFpix goes in your **Applications** folder; open it from there or from Launchpad.
-5. The first time you click **Start listening**, macOS asks whether RFpix may use the microphone (the radio's sound input counts as one). Click **Allow**, and RFpix starts listening by itself. If you clicked **Don't Allow**, RFpix says so: turn RFpix on in **System Settings > Privacy & Security > Microphone**, then click **Start listening**. macOS may ask again after an update, until RFpix is signed by Apple.
+5. The first time you click **Start listening**, macOS asks whether RFpix may use the microphone (the radio's sound input counts as one). Click **Allow**, and RFpix starts listening by itself. If you clicked **Don't Allow**, RFpix says so: turn RFpix on in **System Settings > Privacy & Security > Microphone**, then click **Start listening**. macOS may ask again after an update, because RFpix isn't signed by Apple.
 
 **Updating on a Mac:** when a newer version is out, a notice appears at the bottom left of RFpix's window when it starts, with a **Download** button. Quit RFpix, open the downloaded installer (steps 2 and 3 again), and install. It replaces the old RFpix; your settings and pictures stay. To stop RFpix checking, untick **Check for new versions of RFpix when it starts** in **Settings > Misc**.
 
@@ -727,6 +727,7 @@ The list puts each weak-path speed under the speed whose picture it sends: DD20,
 - **Drive the radio as for the other speeds:** the ALC barely moving. The lower peaks are RFpix's doing; there's no need to push the radio harder.
 - **When to use them:** when DD20 or DD60 pictures don't come through, or come through very grainy. On a good band the normal speeds give the same picture in half the time.
 - **Only RFpix 0.9.0 or newer receives them.** Older RFpix doesn't recognise them and shows nothing.
+- **Weak ones are found further down** (new in the next release): when RFpix hears something like RF-Hybrid but can't yet tell its speed and start from the last 8 seconds, it looks back over the last 40. On RFpix's test bench that found DD20W and DD60W pictures 1 to 2 dB weaker than before, down to about where they can still be decoded (DD20W to about -7 or -8 dB, DD60W to about -9 dB, over 2.5 kHz, in steady noise). A picture that weak is found 20 to 45 seconds after it started, so *Receiving RF-Hybrid* shows later than for a strong one, but the picture still comes whole. It works with every RF-Hybrid sender: nothing changes in what's sent.
 
 #### Uneven noise across the band (receiving)
 
