@@ -63,6 +63,8 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   only, unless you right-click **Save to template** (or **Save all changes to template**; RFpix's own templates go into a
   new one). Please check the template is unchanged until you save, and that it works with **None** too.
 - **US spelling throughout** (color, favorite, gray, center).
+- **Receive tab, test results:** the last test's result (Test 22 …) now goes when a picture that isn't a test comes in.
+- **Help page:** the Troubleshooting section no longer shows a "!" and a link where the manual has a picture.
 - **Website upload:** if the connection drops while RFpix moves the pictures up (image1 to image2 and so on), the
   next upload now closes the gap, so the site never shows an empty place for more than one picture.
 - **"Signal Detected" on the Receive tab:** while listening for one mode, RFpix notes when it hears another

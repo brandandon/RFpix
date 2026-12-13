@@ -488,7 +488,12 @@ public partial class ReceivePage : UserControl, IDisposable
     {
         int gaps = _input.Gaps - _gapsAtLastReport;
         _gapsAtLastReport = _input.Gaps;
-        if (TestResults.Recognise(report, Math.Max(0, gaps)) is not { } result) return;
+        if (TestResults.Recognise(report, Math.Max(0, gaps)) is not { } result)
+        {
+            // Not a test: the last test's result goes, so it isn't taken for this picture's (Dec 12, 2026).
+            Dispatcher.UIThread.Post(() => TestPanel.IsVisible = false);
+            return;
+        }
         string? problem = null;
         try { result = _testLog.Add(result); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

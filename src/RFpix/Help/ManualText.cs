@@ -85,6 +85,16 @@ public static class ManualText
             string line = lines[i].TrimEnd();
             int hashes = Hashes(line);
             if (line.Trim().Length == 0) { EndParagraph(); continue; }
+            // A picture on a line of its own (the Help page shows no pictures, Dec 12, 2026): left out, with the italic
+            // caption that follows it, rather than shown as "!" and a link to the picture's file.
+            if (IsPicture(line))
+            {
+                EndParagraph();
+                int next = i + 1;
+                while (next < lines.Count && lines[next].Trim().Length == 0) next++;
+                if (next < lines.Count && IsCaption(lines[next])) i = next;
+                continue;
+            }
             if (hashes > 0) { EndParagraph(); blocks.Add(new ManualHeading(hashes, Inline(line[hashes..].Trim()))); continue; }
             if (line.StartsWith('|'))
             {
@@ -113,6 +123,19 @@ public static class ManualText
         }
         EndParagraph();
         return blocks;
+    }
+
+    private static bool IsPicture(string line)
+    {
+        line = line.Trim();
+        return line.StartsWith("![", StringComparison.Ordinal) && line.EndsWith(')') && LinkAt(line, 1) is { } l && l.End == line.Length;
+    }
+
+    // A picture's caption: one line in italics (*…*), not bold.
+    private static bool IsCaption(string line)
+    {
+        line = line.Trim();
+        return line.Length > 2 && line[0] == '*' && line[1] != '*' && line.EndsWith('*') && !line.EndsWith("**", StringComparison.Ordinal);
     }
 
     /// <summary>A table row's cells: "| a | b |" gives "a", "b" (a "\|" stays in its cell).</summary>
@@ -166,6 +189,11 @@ public static class ManualText
                 Flush();
                 spans.AddRange(Inline(text[(i + 1)..italicEnd], bold, true, link));
                 i = italicEnd + 1;
+                continue;
+            }
+            if (c == '!' && i + 1 < text.Length && text[i + 1] == '[' && LinkAt(text, i + 1) is var (_, _, pictureEnd))
+            {
+                i = pictureEnd;   // a picture inside a line: left out (the Help page shows none)
                 continue;
             }
             if (c == '[' && LinkAt(text, i) is var (linkText, url, end))

@@ -52,7 +52,11 @@ public partial class ReceivePage
     /// through: shown with the test results and added to the test log.</summary>
     private void ReportHybridTest(HybridMode mode, HybridReception? r)
     {
-        if (HybridTestResults.Recognise(mode, r, _hybridFirstShare, DateTime.Now) is not { } result) return;
+        if (HybridTestResults.Recognise(mode, r, _hybridFirstShare, DateTime.Now) is not { } result)
+        {
+            TestPanel.IsVisible = false;   // not a test: the last test's result goes (Dec 12, 2026)
+            return;
+        }
         try { HybridTestResults.Append(result); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
