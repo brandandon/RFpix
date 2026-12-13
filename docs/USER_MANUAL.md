@@ -1039,7 +1039,7 @@ Tests 11 to 13 can only be received by RFpix, tests 14 to 17 and 21 only by RFpi
 
 #### Receiving a test
 
-Listen on the Receive tab, with the test's mode picked. When a test ends, RFpix shows how it came through, for example **"Test 2 from N0CALL: perfect · quality 24 dB (needs about 11) · at 19:13"**, or how many of its pieces arrived. An RF-Hybrid test is scored against RFpix's own copy of its picture, for example **"Test 18 from N0CALL: picture, 20.1 dB PSNR (about P2), first shown at 36% · quality 7 dB"** (the P report is an estimate from the PSNR, made for photos: the tests' sharp bars and text score a little lower for the same look). Every test received is added to **Documents\RFpix\Test results.csv**, which opens in Excel (**Open test results** on the Receive tab). Email that file to **kd9dd@qsl.net** so the tests' results can be compared.
+Listen on the Receive tab, with the test's mode picked. When a test ends, RFpix shows how it came through, for example **"Test 2 from N0CALL: perfect · quality 24 dB (needs about 11) · at 19:13"**, or how many of its pieces arrived. An RF-Hybrid test is scored against RFpix's own copy of its picture, for example **"Test 18 from N0CALL: picture, 20.1 dB PSNR (about P2), first shown at 36% · quality 7 dB"** (the P report is an estimate from the PSNR, made for photos: the tests' sharp bars and text score a little lower for the same look). Every test received is added to **Documents\RFpix\Test results.csv**, which opens in Excel (**Open test results** on the Receive tab). Email that file to **RFpix.KD9DD@gmail.com** so the tests' results can be compared.
 
 ### 20. Troubleshooting
 

@@ -46,7 +46,7 @@
             <Grid x:Name="FilesGrid" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" RowSpacing="6" />
             <TextBlock x:Name="FilesStatus" TextWrapping="Wrap" />
             <TextBlock Classes="Hint" TextWrapping="Wrap"
-                       Text="Testing RFpix? Please email Test results.csv, and recordings of pictures that didn't come through, to kd9dd@qsl.net." />
+                       Text="Testing RFpix? Please email Test results.csv, and recordings of pictures that didn't come through, to RFpix.KD9DD@gmail.com." />
           </StackPanel>
 
           <!-- The manual's Troubleshooting section -->
