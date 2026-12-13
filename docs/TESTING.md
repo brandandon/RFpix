@@ -21,7 +21,7 @@ signed. Click **More info**, then **Run anyway**.
 Your settings live in %AppData%\RFpix, and your received pictures, recordings and test results
 in Documents\RFpix. Uninstalling asks whether to remove the settings, and never removes your files.
 
-## Since v0.9.0 beta (for the next release)
+## RF-Hybrid further down, the QSL card and log as one, a Tune button and a suggested report (new in v0.9.1 beta)
 
 - **A Tune button on the Send tab,** beside **CW**: a steady 750 Hz tone at the Transmit level, to tune an antenna,
   until you click it again (it says **Stop** meanwhile), or for at most 30 seconds. RFpix leaves the radio's power to

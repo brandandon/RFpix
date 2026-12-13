@@ -1,8 +1,8 @@
 # RFpix User Manual
 
-Version 0.9.0 beta · Dec 8, 2026 · KD9DD
+Version 0.9.1 beta · Dec 13, 2026 · KD9DD
 
-This manual covers RFpix version 0.9.0 beta for Windows 10 and 11, the Mac (macOS 14 or newer) and Linux (64-bit PCs and Raspberry Pi). If you're new to RFpix, read Part 1 and follow the setup checklist in section 3; it takes about 20 minutes and ends with your first picture received and sent.
+This manual covers RFpix version 0.9.1 beta for Windows 10 and 11, the Mac (macOS 14 or newer) and Linux (64-bit PCs and Raspberry Pi). If you're new to RFpix, read Part 1 and follow the setup checklist in section 3; it takes about 20 minutes and ends with your first picture received and sent.
 
 The manual follows what you do, with a part for each of RFpix's four modes (Analog SSTV, DRM, RF-FM+ and RF-Hybrid) inside receiving and sending:
 
@@ -61,14 +61,14 @@ RFpix is free to download from its [releases page on GitHub](https://github.com/
 
 | File | What it is | Choose it if |
 | --- | --- | --- |
-| **RFpix-Setup-0.9.0-beta-windows.exe** | An installer | You want RFpix in the Start menu and easy to update (recommended) |
-| **RFpix-0.9.0-beta-windows-portable.exe** | The program in one file, nothing to install | You want to run it from a folder or a USB stick |
+| **RFpix-Setup-0.9.1-beta-windows.exe** | An installer | You want RFpix in the Start menu and easy to update (recommended) |
+| **RFpix-0.9.1-beta-windows-portable.exe** | The program in one file, nothing to install | You want to run it from a folder or a USB stick |
 
 Every download's name says which system it's for (*windows*, *mac* or *linux*) and its version. (Before 0.6.2 the Windows files were *RFpix-Setup-….exe* and *RFpix.exe*.)
 
 #### Installing with the installer
 
-1. Download **RFpix-Setup-0.9.0-beta-windows.exe** and open it.
+1. Download **RFpix-Setup-0.9.1-beta-windows.exe** and open it.
 2. If Windows says *"Windows protected your PC"*, click **More info**, then **Run anyway**. Windows says this about programs that aren't signed; it doesn't mean anything is wrong.
 3. Accept the license, and choose where to put RFpix. The suggested folder needs no administrator password.
 4. Tick **Put a shortcut on the desktop** if you want one.
@@ -80,7 +80,7 @@ Every download's name says which system it's for (*windows*, *mac* or *linux*) a
 
 #### Running RFpix without installing
 
-Put **RFpix-0.9.0-beta-windows-portable.exe** in any folder and double-click it (you can rename it, to *RFpix.exe* say). The first time each new version runs, it takes a few seconds longer while it unpacks its parts into a hidden folder. The *"Windows protected your PC"* message may appear here too; click **More info**, then **Run anyway**.
+Put **RFpix-0.9.1-beta-windows-portable.exe** in any folder and double-click it (you can rename it, to *RFpix.exe* say). The first time each new version runs, it takes a few seconds longer while it unpacks its parts into a hidden folder. The *"Windows protected your PC"* message may appear here too; click **More info**, then **Run anyway**.
 
 #### Updating
 
@@ -94,8 +94,8 @@ The Mac version is new in 0.5.2 beta, and hasn't yet been tried with a radio. Ea
 
 | File | For |
 | --- | --- |
-| **RFpix-0.9.0-beta-mac-apple-silicon.pkg** | Apple Silicon Macs (M1 and newer) |
-| **RFpix-0.9.0-beta-mac-intel.pkg** | Intel Macs |
+| **RFpix-0.9.1-beta-mac-apple-silicon.pkg** | Apple Silicon Macs (M1 and newer) |
+| **RFpix-0.9.1-beta-mac-intel.pkg** | Intel Macs |
 
 1. Download the installer for your Mac and open it.
 2. macOS says the installer was *"Not Opened"*, because RFpix isn't signed by Apple. Click **Done**. This doesn't mean anything is wrong.
@@ -121,10 +121,10 @@ The Linux version is new in 0.6.0 beta, and hasn't yet been tried with a radio. 
 
 | File | What it is | For |
 | --- | --- | --- |
-| **rfpix_0.9.0-beta_linux_amd64.deb** | An installer package | PCs with Ubuntu, Mint or Debian (recommended there) |
-| **rfpix_0.9.0-beta_linux_arm64.deb** | An installer package | Raspberry Pi OS (64-bit) |
-| **RFpix-0.9.0-beta-linux-x64.AppImage** | The program in one file, nothing to install | Any other Linux on a PC (Fedora, openSUSE...) |
-| **RFpix-0.9.0-beta-linux-arm64.AppImage** | The program in one file | Any other 64-bit Linux on a Raspberry Pi |
+| **rfpix_0.9.1-beta_linux_amd64.deb** | An installer package | PCs with Ubuntu, Mint or Debian (recommended there) |
+| **rfpix_0.9.1-beta_linux_arm64.deb** | An installer package | Raspberry Pi OS (64-bit) |
+| **RFpix-0.9.1-beta-linux-x64.AppImage** | The program in one file, nothing to install | Any other Linux on a PC (Fedora, openSUSE...) |
+| **RFpix-0.9.1-beta-linux-arm64.AppImage** | The program in one file | Any other 64-bit Linux on a Raspberry Pi |
 
 **With the .deb:** download it and open it (double-click it, or right-click it and choose to open it with the software installer), then click **Install**. Or, in a terminal, in the folder where it was downloaded: `sudo apt install ./rfpix_*_linux_amd64.deb` (`arm64` on a Raspberry Pi). RFpix then appears in the menu (under Internet, or Ham Radio), and `rfpix` starts it from a terminal.
 
@@ -335,7 +335,7 @@ RFpix decodes one mode at a time: the one picked under **Listening for** on the 
 
 Listening for one mode at a time keeps noise from passing for another. On a busy or noisy frequency (an FM repeater between pictures, say) noise, or the first second of a digital transmission, could look like an analog picture's start code, and a "picture" of noise would take over the screen and the boxes. (Since 0.7.4 beta; before, RFpix decoded everything at once. Until 0.8.0, Digital decoded HamDRM and RFpix FM together.)
 
-**When another mode is heard** (new in the next release): RFpix also keeps a quiet ear out for the other three modes, and when it hears one, a short note appears under **Listening for**, such as **⚠ Analog Signal Detected**, with a **Switch** button. Nothing changes unless you click **Switch**: RFpix never changes the mode by itself. A mode counts as heard only when something certain comes through (an analog picture's start code and at least 16 lines after it, DRM's settings block, an RF-FM+ frame, or an RF-Hybrid speed told from its pilots), so noise doesn't set it off; it hears about as weak a signal as it would if you were listening for that mode. Switching then catches the next picture of that mode (an analog picture already under way is picked up part way down). The note goes when you switch, when the mode is changed another way, when you stop listening, or a minute after that mode was last heard.
+**When another mode is heard** (new in 0.9.1): RFpix also keeps a quiet ear out for the other three modes, and when it hears one, a short note appears under **Listening for**, such as **⚠ Analog Signal Detected**, with a **Switch** button. Nothing changes unless you click **Switch**: RFpix never changes the mode by itself. A mode counts as heard only when something certain comes through (an analog picture's start code and at least 16 lines after it, DRM's settings block, an RF-FM+ frame, or an RF-Hybrid speed told from its pilots), so noise doesn't set it off; it hears about as weak a signal as it would if you were listening for that mode. Switching then catches the next picture of that mode (an analog picture already under way is picked up part way down). The note goes when you switch, when the mode is changed another way, when you stop listening, or a minute after that mode was last heard.
 
 #### Setting the receive level
 
@@ -487,7 +487,7 @@ When a station sends a **Level check** (section 13), every RFpix listening for R
 
 Pick **RF-Hybrid** under **Listening for**. RF-Hybrid is RFpix's own picture mode for HF (section 14); only RFpix 0.8.0 or newer sends and receives it. The Receive tab says *Receiving RF-Hybrid* a few seconds into a transmission. Every part of an RF-Hybrid picture is spread over the whole transmission, so a **grainy whole picture appears once about a quarter has arrived**, and sharpens every few seconds until the end. The boxes show the speed (**DD20**, **DD60** or **DD90**: section 14), how much has **Arrived**, the **Quality** (about 0 dB gives a grainy picture, 20 dB a sharp one), the **Picture** it should give, and who it's **From**.
 
-**Picture** (since 0.8.1) is an estimate of the picture's P report from the Quality, such as *about P3*: what a photo usually looks like at that Quality and speed, measured on RFpix's test bench over HF paths from clean to poor. It's an estimate, so "about": at each Quality, about 7 photos in 10 got that P, and the rest a step either side. Pictures with sharp text or line drawings score lower for the same look, so may look a step worse (the test cards, for one, measure about a step below the estimate). Since the next release the estimate also covers weak signals properly: below a Quality of 0 dB a photo is usually about P2 (before, it said about P3 there, as two stations found on the air on Dec 12, 2026). It goes in the caption, the Gallery's details and the log too, and clears when the next picture starts. A test transmission's P is measured exactly, against RFpix's own copy of the picture (in the test result line).
+**Picture** (since 0.8.1) is an estimate of the picture's P report from the Quality, such as *about P3*: what a photo usually looks like at that Quality and speed, measured on RFpix's test bench over HF paths from clean to poor. It's an estimate, so "about": at each Quality, about 7 photos in 10 got that P, and the rest a step either side. Pictures with sharp text or line drawings score lower for the same look, so may look a step worse (the test cards, for one, measure about a step below the estimate). Since 0.9.1 the estimate also covers weak signals properly: below a Quality of 0 dB a photo is usually about P2 (before, it said about P3 there, as two stations found on the air on Dec 12, 2026). It goes in the caption, the Gallery's details and the log too, and clears when the next picture starts. A test transmission's P is measured exactly, against RFpix's own copy of the picture (in the test result line).
 
 | P report | Meaning | PSNR (photos) |
 | --- | --- | --- |
@@ -728,11 +728,11 @@ The list puts each weak-path speed under the speed whose picture it sends: DD20,
 - **Drive the radio as for the other speeds:** the ALC barely moving. The lower peaks are RFpix's doing; there's no need to push the radio harder.
 - **When to use them:** when DD20 or DD60 pictures don't come through, or come through very grainy. On a good band the normal speeds give the same picture in half the time.
 - **Only RFpix 0.9.0 or newer receives them.** Older RFpix doesn't recognize them and shows nothing.
-- **Weak ones are found further down** (new in the next release): when RFpix hears something like RF-Hybrid but can't yet tell its speed and start from the last 8 seconds, it looks back over the last 40. On RFpix's test bench that found DD20W and DD60W pictures 1 to 2 dB weaker than before, down to about where they can still be decoded (DD20W to about -7 or -8 dB, DD60W to about -9 dB, over 2.5 kHz, in steady noise). A picture that weak is found 20 to 45 seconds after it started, so *Receiving RF-Hybrid* shows later than for a strong one, but the picture still comes whole. It works with every RF-Hybrid sender: nothing changes in what's sent.
+- **Weak ones are found further down** (new in 0.9.1): when RFpix hears something like RF-Hybrid but can't yet tell its speed and start from the last 8 seconds, it looks back over the last 40. On RFpix's test bench that found DD20W and DD60W pictures 1 to 2 dB weaker than before, down to about where they can still be decoded (DD20W to about -7 or -8 dB, DD60W to about -9 dB, over 2.5 kHz, in steady noise). A picture that weak is found 20 to 45 seconds after it started, so *Receiving RF-Hybrid* shows later than for a strong one, but the picture still comes whole. It works with every RF-Hybrid sender: nothing changes in what's sent.
 
 #### Uneven noise across the band (receiving)
 
-Since the next release, RFpix's RF-Hybrid receiver checks whether the noise is the same on every tone of the signal. When it clearly isn't (a birdie or someone's splatter on part of the band, or a receiver whose filter tilts the noise, as many do), it weighs each tone by its own noise, so the noisy tones count for less. On RFpix's test bench that brought 16 to 54 more pictures in 768 tries and a 0.4 to 1.4 dB cleaner picture in those cases; when the noise is even it changes nothing. It works with every speed and every RF-Hybrid sender: nothing changes in what's sent.
+Since 0.9.1, RFpix's RF-Hybrid receiver checks whether the noise is the same on every tone of the signal. When it clearly isn't (a birdie or someone's splatter on part of the band, or a receiver whose filter tilts the noise, as many do), it weighs each tone by its own noise, so the noisy tones count for less. On RFpix's test bench that brought 16 to 54 more pictures in 768 tries and a 0.4 to 1.4 dB cleaner picture in those cases; when the noise is even it changes nothing. It works with every speed and every RF-Hybrid sender: nothing changes in what's sent.
 
 - **The picture is fitted to the speed's frame**, with **Fit the picture** (Fill the frame, or Whole picture), as for analog. Overlay templates (section 15) work too.
 - **Your callsign and the picture's name go with it**, in the digital part: the receiving station sees who sent it.
@@ -774,7 +774,7 @@ When a box covers an important part of your picture, change it right on the **As
 - **Right-click an item** and choose **Hide for this picture** to take it away; **Show the hidden items** (right-click again) brings them back.
 - It lasts for **this picture only**: open another picture or pick another template, and the template's own layout is back. Sending the same picture again keeps your changes. The template itself is never changed (for that, use the editor, or **Save to template** below).
 
-#### Changing and adding words for this picture (new in the next release)
+#### Changing and adding words for this picture (new in 0.9.1)
 
 You don't need the editor to change a template's words or add a line, right on the **As sent** picture:
 
@@ -859,14 +859,14 @@ Templates are kept as files in **Documents\RFpix\Templates**, logos included, so
 
 A QSL card is sent as the last picture of a QSO, filled in with the contact: their call, the time (UTC), frequency, band, mode and report. You can have up to **four**.
 
-**The card and the log are filled from one place** (new in the next release): the contact you type on the Send tab's QSL details, or in **Log QSO**, kept in step. A QSO usually goes like this: they call CQ, you answer with their report, they reply with yours, and you send your card; or you call CQ, they reply with your report, and you send them theirs in a picture or put it straight on the card (one picture fewer).
+**The card and the log are filled from one place** (new in 0.9.1): the contact you type on the Send tab's QSL details, or in **Log QSO**, kept in step. A QSO usually goes like this: they call CQ, you answer with their report, they reply with yours, and you send your card; or you call CQ, they reply with your report, and you send them theirs in a picture or put it straight on the card (one picture fewer).
 
 **Making one:** in the template window, click **QSL Card Editor** (at the bottom, beside **Open templates folder**). Your cards are shown filled in with a made-up contact. Click **New card…**, or **Edit…** under one, and the template editor opens in its QSL mode:
 
 - **The card is 1280 × 992**, the shape of PD 120 and DD60. Every mode's frame is close to that shape, so a card is never stretched: in a fixed mode it's filled to the frame and trimmed, centered, by at most about 3% (the sides for Martin, Scottie and PD 50/90; the top and bottom for Robot, DD20 and B/W). **Keep text inside the dashed orange line** and it shows in every mode. **Preview** shows the card at its own size or as a 320 × 256 analog frame.
 - **Card background:** **Background picture…** (any picture; it's kept in the card), or **Plain color**. A picture of another shape covers the card and its overhang is trimmed: **Zoom** in if you like, and turn on **Move the background** to drag the picture into place (dragging then moves the picture, not the items).
 - **A new card starts like a paper QSL card:** "73!", your call, **Confirming QSO with:** their call, a table of **Date**, **UTC**, **MHz**, **Mode** and **RST** (the report you sent), and "Pls QSL Tnx", black on white. Change it as you like, as for any template.
-- **The log items** (new in the next release) are filled in from the contact, and are **locked**: you can move, resize and style them, change the words before them and the table's headings (**MHz** or **Freq**, **RST** or **UR RST**), and tick which of the table's columns show (Date, UTC, MHz, Band, Mode, RST sent, RST received, Name, Grid), but not their values. They are the **QSO table**, **QSO with** (their call), **Their name**, **RST received**, **Their grid** and **Comment**; the last four start switched off. A log item can't be removed: untick **Show it on the card** instead. Everything still goes in the log either way. The table's letters are as big as its boxes allow, so make it big enough to read in a 320 × 256 analog frame (**Preview** shows one).
+- **The log items** (new in 0.9.1) are filled in from the contact, and are **locked**: you can move, resize and style them, change the words before them and the table's headings (**MHz** or **Freq**, **RST** or **UR RST**), and tick which of the table's columns show (Date, UTC, MHz, Band, Mode, RST sent, RST received, Name, Grid), but not their values. They are the **QSO table**, **QSO with** (their call), **Their name**, **RST received**, **Their grid** and **Comment**; the last four start switched off. A log item can't be removed: untick **Show it on the card** instead. Everything still goes in the log either way. The table's letters are as big as its boxes allow, so make it big enough to read in a 320 × 256 analog frame (**Preview** shows one).
 - Your own items go on top, as before (logos, a picture, more text). The codes **%to %name %rst %date %utc %freq %band %mode** still fill in, so cards made in 0.9.0 keep working: they get the log items switched off, and look the same until you switch them on.
 - **Save** keeps it in **Documents\RFpix\Templates\QSL cards**.
 
@@ -964,7 +964,7 @@ If the server can't be reached, RFpix tries again 30 seconds later. The **Upload
 
 ### 18. Logging contacts
 
-When you've worked a station, click **Log QSO** at the top of the TX/RX page (beside **Pop out Receive**), the way you would in WSJT-X. It opens by itself after a QSL card goes out. A **Log QSO** window opens, already filled in with **the contact**: the same values as the Send tab's QSL details (new in the next release). What you type in either shows in the other, and on the card, as you type.
+When you've worked a station, click **Log QSO** at the top of the TX/RX page (beside **Pop out Receive**), the way you would in WSJT-X. It opens by itself after a QSL card goes out. A **Log QSO** window opens, already filled in with **the contact**: the same values as the Send tab's QSL details (new in 0.9.1). What you type in either shows in the other, and on the card, as you type.
 
 | Box | Filled in from |
 | --- | --- |
@@ -983,7 +983,7 @@ Check or change any box, then click **Log**, or **Close** to keep what you typed
 
 A note at the top of the TX/RX page says where the contact went.
 
-#### The suggested report (new in the next release)
+#### The suggested report (new in 0.9.1)
 
 When a picture comes in from the contact's call, RFpix suggests the report to send them, from how it came through: in the **RST** (or **RST sent**) box if that's empty, or beside it (**↺ 595 P4**) to click. It's only a suggestion: change it as you like. **Settings > Logging** chooses its form:
 
