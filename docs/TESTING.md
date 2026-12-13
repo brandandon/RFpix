@@ -63,6 +63,8 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   only, unless you right-click **Save to template** (or **Save all changes to template**; RFpix's own templates go into a
   new one). Please check the template is unchanged until you save, and that it works with **None** too.
 - **US spelling throughout** (color, favorite, gray, center).
+- **A new address for test results:** please email them, and your recordings, to **RFpix.KD9DD@gmail.com** (the
+  Help page and this guide say so too).
 - **Receive tab, test results:** the last test's result (Test 22 …) now goes when a picture that isn't a test comes in.
 - **Help page:** the Troubleshooting section no longer shows a "!" and a link where the manual has a picture.
 - **RF-Hybrid's estimate on weak signals:** below a Quality of 0 dB the **Picture** box now says about P2 (it said
@@ -294,7 +296,7 @@ HamDRM (EasyPal and QSSTV don't). Please try:
    ("RFpix FM"): click **Ask for them (BSR)**. On the sending computer a bar appears at the top of the
    TX/RX page: click **Send the pieces**. The picture should complete on the receiving computer.
 
-Send the test results file and the recordings to kd9dd@qsl.net.
+Send the test results file and the recordings to RFpix.KD9DD@gmail.com.
 
 **FT-991A on SSB:** set menu 059 to DIRECT FREQ, and leave 062 DATA MODE on PSK and 065 OTHER SHIFT
 on 0 (their factory settings), or pictures land off the marks or the waterfall stops at about 1500 Hz.
@@ -408,7 +410,7 @@ Please try receiving first, then **Test PTT**, then sending, and report anything
    or how many of the picture's pieces arrived if it didn't come through. Each sending is judged
    on its own: if a test is sent twice, the second isn't helped by pieces from the first.
 4. Every test received is added to **Documents\RFpix\Test results.csv** (button:
-   **Open test results**). It opens in Excel. **Please email that file to kd9dd@qsl.net.**
+   **Open test results**). It opens in Excel. **Please email that file to RFpix.KD9DD@gmail.com.**
 5. If something odd happens, click **Record** before the next test: the recording
    (in Documents\RFpix\Recordings) shows exactly what your radio heard.
 
@@ -648,6 +650,6 @@ and off afterwards, keeping the mode and filter; the status line shows it while 
   from Settings > Misc, and the level slider.
 
 QSSTV and EasyPal users can receive the tests too (they're ordinary HamDRM pictures);
-just email kd9dd@qsl.net which ones arrived.
+just email RFpix.KD9DD@gmail.com which ones arrived.
 
 73, Dan KD9DD
