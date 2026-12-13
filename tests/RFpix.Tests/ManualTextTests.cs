@@ -68,6 +68,36 @@ public class ManualTextTests
         Assert.True(table.Rows[0][0][0].Italic);
     }
 
+    [Fact]
+    public void Pictures_and_their_captions_are_left_out()
+    {
+        // The Help page shows no pictures: before Dec 12, 2026 one showed as "!" and a link to its file.
+        var blocks = ManualText.Parse(new[]
+        {
+            "**The Help page** has this section too.", "",
+            "![The Help page: RFpix's version](images/help-page.png)", "",
+            "*The Help page, with the log buttons.*", "",
+            "Words after it, and ![an inline picture](images/x.png) in a line.",
+            "", "*Words in italics that aren't a caption stay.*",
+        });
+        var texts = blocks.Select(b => string.Concat(((ManualParagraph)b).Text.Select(s => s.Text))).ToList();
+        Assert.Equal(new[] { "The Help page has this section too.", "Words after it, and  in a line.", "Words in italics that aren't a caption stay." }, texts);
+        Assert.DoesNotContain(blocks.OfType<ManualParagraph>().SelectMany(p => p.Text), s => s.Link is not null);
+    }
+
+    [Fact]
+    public void The_manual_as_carried_has_no_picture_left_in_the_Help_pages_section()
+    {
+        var section = ManualText.Section(ManualText.Manual(), "Troubleshooting");
+        var spans = ManualText.Parse(section).SelectMany(b => b switch
+        {
+            ManualParagraph p => p.Text, ManualBullet u => u.Text, ManualHeading h => h.Text,
+            ManualTable t => t.Rows.SelectMany(r => r.SelectMany(c => c)).Concat(t.Header.SelectMany(c => c)), _ => [],
+        }).ToList();
+        Assert.DoesNotContain(spans, s => s.Link is { } l && l.StartsWith("images/", StringComparison.Ordinal));
+        Assert.DoesNotContain(spans, s => s.Text.TrimEnd().EndsWith('!') && s.Text.Trim() == "!");
+    }
+
     [Theory]
     [InlineData("#setting-the-receive-level", ManualText.OnlineUrl + "#setting-the-receive-level")]
     [InlineData("RFPIX_FM_SPEC.md", "https://github.com/brandandon/RFpix/blob/main/docs/RFPIX_FM_SPEC.md")]

@@ -14,6 +14,7 @@ public class UploadTests
         public readonly Dictionary<string, byte[]> Files = new();
         public bool Fail, ShortUpload;
         public int Connections;
+        public int RenamesBeforeDrop = int.MaxValue;   // the connection drops after this many renames
         public string WorkingFolder() => "/";
         public IReadOnlyList<string> List() => Files.Keys.ToList();
         public void Put(string localPath, string remoteName)
@@ -24,7 +25,12 @@ public class UploadTests
         }
         public long? Size(string remoteName) => Files.TryGetValue(remoteName, out var d) ? d.Length : null;
         public void Delete(string remoteName) => Files.Remove(remoteName);
-        public void Rename(string from, string to) { Files[to] = Files[from]; Files.Remove(from); }
+        public void Rename(string from, string to)
+        {
+            if (RenamesBeforeDrop-- <= 0) throw new IOException("Connection lost.");
+            Files[to] = Files[from];
+            Files.Remove(from);
+        }
         public void Dispose() { }
     }
 
@@ -59,6 +65,52 @@ public class UploadTests
             Assert.Equal(new byte[] { 3, 3, 3 }, server.Files["image2.jpg"]);
             Assert.Equal(new byte[] { 2, 2, 2 }, server.Files["image3.jpg"]);
             Assert.Equal(3, server.Files.Count);   // the oldest is gone, and no temporary file is left
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    [Fact]
+    public void A_connection_lost_while_moving_the_pictures_up_leaves_no_gap_after_the_next_upload()
+    {
+        // RF-011: the pictures are moved up from the oldest; a drop partway leaves a gap until the next upload.
+        string folder = NewFolder();
+        try
+        {
+            var (uploader, server, _) = Make(folder, count: 5);
+            for (byte n = 1; n <= 5; n++) server.Files[$"image{6 - n}.jpg"] = new[] { n };   // image1 the newest (5)
+            string Upload(byte n)
+            {
+                string path = Path.Combine(folder, $"pic{n}.jpg");
+                File.WriteAllBytes(path, new[] { n });
+                uploader.UploadOne(path);
+                return path;
+            }
+            server.RenamesBeforeDrop = 2;   // image4 -> image5 and image3 -> image4 done, then the connection drops
+            Assert.Throws<IOException>(() => Upload(6));
+            Assert.False(server.Files.ContainsKey("image3.jpg"));   // the gap
+            server.RenamesBeforeDrop = int.MaxValue;
+            Upload(7);
+            // Newest first, with no gap: 7, then the pictures as they were (5, 4, 3, 2); 6 never made it on.
+            Assert.Equal(new byte[] { 7, 5, 4, 3, 2 }, Enumerable.Range(1, 5).Select(i => server.Files[$"image{i}.jpg"][0]));
+            Assert.Equal(5, server.Files.Count);
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    [Fact]
+    public void Fewer_pictures_than_places_with_a_gap_are_closed_up_too()
+    {
+        string folder = NewFolder();
+        try
+        {
+            var (uploader, server, _) = Make(folder, count: 5);
+            server.Files["image1.jpg"] = new byte[] { 1 };
+            server.Files["image3.jpg"] = new byte[] { 3 };
+            string path = Path.Combine(folder, "new.jpg");
+            File.WriteAllBytes(path, new byte[] { 9 });
+            uploader.UploadOne(path);
+            Assert.Equal(new byte[] { 9, 1, 3 }, Enumerable.Range(1, 3).Select(i => server.Files[$"image{i}.jpg"][0]));
+            Assert.Equal(3, server.Files.Count);
         }
         finally { Directory.Delete(folder, true); }
     }

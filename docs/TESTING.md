@@ -63,6 +63,13 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   only, unless you right-click **Save to template** (or **Save all changes to template**; RFpix's own templates go into a
   new one). Please check the template is unchanged until you save, and that it works with **None** too.
 - **US spelling throughout** (color, favorite, gray, center).
+- **Receive tab, test results:** the last test's result (Test 22 …) now goes when a picture that isn't a test comes in.
+- **Help page:** the Troubleshooting section no longer shows a "!" and a link where the manual has a picture.
+- **RF-Hybrid's estimate on weak signals:** below a Quality of 0 dB the **Picture** box now says about P2 (it said
+  about P3 there, where pictures measured P1 on the air). Please tell us how it compares with what you see; it's made
+  for photos, so test cards and text measure about a step lower.
+- **Website upload:** if the connection drops while RFpix moves the pictures up (image1 to image2 and so on), the
+  next upload now closes the gap, so the site never shows an empty place for more than one picture.
 - **"Signal Detected" on the Receive tab:** while listening for one mode, RFpix notes when it hears another
   (**⚠ Analog Signal Detected**, **DRM**, **RF-FM+** or **RF-Hybrid Signal Detected**) with a **Switch** button; it
   never switches by itself. Please check it appears for each mode (a station sending another mode, or Play

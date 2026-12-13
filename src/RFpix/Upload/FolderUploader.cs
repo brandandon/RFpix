@@ -234,12 +234,33 @@ public sealed class FolderUploader : IDisposable
             throw new IOException($"The server has {got} bytes of the {size}; the pictures on the site are left as they were.");
         }
         var names = remote.List().ToHashSet(StringComparer.Ordinal);
+        CloseGaps(remote, names);
         string last = s.RemoteName(s.ImageCount);
         if (names.Contains(last)) remote.Delete(last);
         for (int i = s.ImageCount - 1; i >= 1; i--)
             if (names.Contains(s.RemoteName(i))) remote.Rename(s.RemoteName(i), s.RemoteName(i + 1));
         remote.Rename(TempRemoteName, s.RemoteName(1));
         Say($"Uploaded {Path.GetFileName(path)} as {s.RemoteName(1)}.");
+    }
+
+    /// <summary>A gap in the numbering (image1, image2, image4: an upload whose connection dropped while moving the
+    /// pictures up) is closed first, oldest last, so the site has no empty place (RF-011, Dec 12, 2026). Before, the gap
+    /// only closed by itself at the upload after.</summary>
+    private void CloseGaps(IRemoteFolder remote, HashSet<string> names)
+    {
+        var s = _settings;
+        int next = 1;
+        for (int i = 1; i <= s.ImageCount; i++)
+        {
+            if (!names.Contains(s.RemoteName(i))) continue;
+            if (i != next)
+            {
+                remote.Rename(s.RemoteName(i), s.RemoteName(next));
+                names.Remove(s.RemoteName(i));
+                names.Add(s.RemoteName(next));
+            }
+            next++;
+        }
     }
 
     /// <summary>Moves the file to the Archives subfolder, named by its date and time (step 4).</summary>

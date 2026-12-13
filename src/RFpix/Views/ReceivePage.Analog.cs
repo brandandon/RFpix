@@ -29,6 +29,7 @@ public partial class ReceivePage
 
     private void ShowAnalogStart(RFpix.Analog.SstvModeInfo mode)
     {
+        TestPanel.IsVisible = false;   // an analog picture isn't one of the scored tests: the last test's result goes (Dec 12, 2026)
         ++_pictureCount;   // a HamDRM picture still being decoded won't replace this one
         _analogMode = mode;
         _analogFrom = "";
