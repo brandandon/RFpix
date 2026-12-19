@@ -300,8 +300,11 @@ public partial class ReceivePage : UserControl, IDisposable
     {
         if (ChosenDevice() is not { } device)
         {
-            ShowError(AppSettings.Current.InputDeviceId is null
+            string? id = AppSettings.Current.InputDeviceId;
+            ShowError(id is null
                 ? "Pick the radio's sound input in Settings (Radio tab) first."
+                : PcSound.ProgramOf(id) is { } program
+                ? $"{program} isn't playing sound on this PC now. Start it playing, then click Start listening again."
                 : "The sound input chosen in Settings (Radio tab) isn't connected. Switch on or plug in the radio, or pick another device there.");
             return;
         }
