@@ -353,7 +353,7 @@ If the slider is already at the right-hand end and the bar is still yellow, turn
 
 #### Listening to this PC's sound
 
-New in the next release. RFpix can listen to sound the computer itself is playing, not only to the radio: a WebSDR or KiwiSDR in your web browser, an SDR program, or a recording playing in another program. No virtual audio cable is needed. In **Settings > Radio**, under **Sound devices**, tick **Show this PC's sound**, pick one of the **This PC's sound** choices in the **Receive** list, then **Start listening** on the Receive tab. (While one is picked, the box stays ticked: pick the radio's input again before unticking it.)
+New in the next release. RFpix can listen to sound the computer itself is playing, not only to the radio: a WebSDR or KiwiSDR in your web browser, an SDR program, or a recording playing in another program. No virtual audio cable is needed. In **Settings > Radio**, under **Sound devices**, tick **Show this PC's sound**, pick one of the **This PC's sound** choices in the **Receive** list, then **Start listening** on the Receive tab. Unticking it while one is picked goes back to the sound input you had before (or the first one listed).
 
 - **This PC's sound: Speakers (…)**, one for each output: everything played there, as a sound card's "Stereo Mix" would. It hears alerts and other programs too, so keep those quiet while a picture comes in. Every Windows 10 and 11 PC has these.
 - **This PC's sound: Google Chrome** (say), one for each program with sound open: only that program, so nothing else gets in. On Windows 11 (Windows 10 build 20348 or newer). Start the program playing first; click **Refresh** if it isn't listed.

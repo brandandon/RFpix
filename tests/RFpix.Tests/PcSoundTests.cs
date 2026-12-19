@@ -79,4 +79,20 @@ public class PcSoundTests
         Assert.False(PcSound.IsListed("Microphone (USB Audio CODEC)"));
         Assert.False(PcSound.IsListed(null));
     }
+
+    [Fact]
+    public void Hiding_this_PCs_sound_goes_back_to_the_input_picked_before_or_else_the_first()
+    {
+        var devices = new[]
+        {
+            new AudioDeviceInfo("mic", "Microphone"),
+            new AudioDeviceInfo("usb", "USB Audio CODEC"),
+            new AudioDeviceInfo(PcSound.DeviceId("spk"), PcSound.NamePrefix + "Speakers"),
+            new AudioDeviceInfo("alsa.monitor", PcSound.NamePrefix + "Built-in Audio"),
+        };
+        Assert.Equal("usb", PcSound.InputAfterHiding(devices, "usb")?.Id);
+        Assert.Equal("mic", PcSound.InputAfterHiding(devices, "unplugged")?.Id);
+        Assert.Equal("mic", PcSound.InputAfterHiding(devices, null)?.Id);
+        Assert.Null(PcSound.InputAfterHiding(devices[2..], "usb"));
+    }
 }
