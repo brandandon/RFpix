@@ -1,8 +1,8 @@
 # RFpix User Manual
 
-Version 0.9.1 beta · Dec 13, 2026 · KD9DD
+Version 0.9.2 beta · Dec 19, 2026 · KD9DD
 
-This manual covers RFpix version 0.9.1 beta for Windows 10 and 11, the Mac (macOS 14 or newer) and Linux (64-bit PCs and Raspberry Pi). If you're new to RFpix, read Part 1 and follow the setup checklist in section 3; it takes about 20 minutes and ends with your first picture received and sent.
+This manual covers RFpix version 0.9.2 beta for Windows 10 and 11, the Mac (macOS 14 or newer) and Linux (64-bit PCs and Raspberry Pi). If you're new to RFpix, read Part 1 and follow the setup checklist in section 3; it takes about 20 minutes and ends with your first picture received and sent.
 
 The manual follows what you do, with a part for each of RFpix's four modes (Analog SSTV, DRM, RF-FM+ and RF-Hybrid) inside receiving and sending:
 
@@ -61,14 +61,14 @@ RFpix is free to download from its [releases page on GitHub](https://github.com/
 
 | File | What it is | Choose it if |
 | --- | --- | --- |
-| **RFpix-Setup-0.9.1-beta-windows.exe** | An installer | You want RFpix in the Start menu and easy to update (recommended) |
-| **RFpix-0.9.1-beta-windows-portable.exe** | The program in one file, nothing to install | You want to run it from a folder or a USB stick |
+| **RFpix-Setup-0.9.2-beta-windows.exe** | An installer | You want RFpix in the Start menu and easy to update (recommended) |
+| **RFpix-0.9.2-beta-windows-portable.exe** | The program in one file, nothing to install | You want to run it from a folder or a USB stick |
 
 Every download's name says which system it's for (*windows*, *mac* or *linux*) and its version. (Before 0.6.2 the Windows files were *RFpix-Setup-….exe* and *RFpix.exe*.)
 
 #### Installing with the installer
 
-1. Download **RFpix-Setup-0.9.1-beta-windows.exe** and open it.
+1. Download **RFpix-Setup-0.9.2-beta-windows.exe** and open it.
 2. If Windows says *"Windows protected your PC"*, click **More info**, then **Run anyway**. Windows says this about programs that aren't signed; it doesn't mean anything is wrong.
 3. Accept the license, and choose where to put RFpix. The suggested folder needs no administrator password.
 4. Tick **Put a shortcut on the desktop** if you want one.
@@ -80,7 +80,7 @@ Every download's name says which system it's for (*windows*, *mac* or *linux*) a
 
 #### Running RFpix without installing
 
-Put **RFpix-0.9.1-beta-windows-portable.exe** in any folder and double-click it (you can rename it, to *RFpix.exe* say). The first time each new version runs, it takes a few seconds longer while it unpacks its parts into a hidden folder. The *"Windows protected your PC"* message may appear here too; click **More info**, then **Run anyway**.
+Put **RFpix-0.9.2-beta-windows-portable.exe** in any folder and double-click it (you can rename it, to *RFpix.exe* say). The first time each new version runs, it takes a few seconds longer while it unpacks its parts into a hidden folder. The *"Windows protected your PC"* message may appear here too; click **More info**, then **Run anyway**.
 
 #### Updating
 
@@ -94,8 +94,8 @@ The Mac version is new in 0.5.2 beta, and hasn't yet been tried with a radio. Ea
 
 | File | For |
 | --- | --- |
-| **RFpix-0.9.1-beta-mac-apple-silicon.pkg** | Apple Silicon Macs (M1 and newer) |
-| **RFpix-0.9.1-beta-mac-intel.pkg** | Intel Macs |
+| **RFpix-0.9.2-beta-mac-apple-silicon.pkg** | Apple Silicon Macs (M1 and newer) |
+| **RFpix-0.9.2-beta-mac-intel.pkg** | Intel Macs |
 
 1. Download the installer for your Mac and open it.
 2. macOS says the installer was *"Not Opened"*, because RFpix isn't signed by Apple. Click **Done**. This doesn't mean anything is wrong.
@@ -121,10 +121,10 @@ The Linux version is new in 0.6.0 beta, and hasn't yet been tried with a radio. 
 
 | File | What it is | For |
 | --- | --- | --- |
-| **rfpix_0.9.1-beta_linux_amd64.deb** | An installer package | PCs with Ubuntu, Mint or Debian (recommended there) |
-| **rfpix_0.9.1-beta_linux_arm64.deb** | An installer package | Raspberry Pi OS (64-bit) |
-| **RFpix-0.9.1-beta-linux-x64.AppImage** | The program in one file, nothing to install | Any other Linux on a PC (Fedora, openSUSE...) |
-| **RFpix-0.9.1-beta-linux-arm64.AppImage** | The program in one file | Any other 64-bit Linux on a Raspberry Pi |
+| **rfpix_0.9.2-beta_linux_amd64.deb** | An installer package | PCs with Ubuntu, Mint or Debian (recommended there) |
+| **rfpix_0.9.2-beta_linux_arm64.deb** | An installer package | Raspberry Pi OS (64-bit) |
+| **RFpix-0.9.2-beta-linux-x64.AppImage** | The program in one file, nothing to install | Any other Linux on a PC (Fedora, openSUSE...) |
+| **RFpix-0.9.2-beta-linux-arm64.AppImage** | The program in one file | Any other 64-bit Linux on a Raspberry Pi |
 
 **With the .deb:** download it and open it (double-click it, or right-click it and choose to open it with the software installer), then click **Install**. Or, in a terminal, in the folder where it was downloaded: `sudo apt install ./rfpix_*_linux_amd64.deb` (`arm64` on a Raspberry Pi). RFpix then appears in the menu (under Internet, or Ham Radio), and `rfpix` starts it from a terminal.
 
@@ -225,7 +225,7 @@ The **Settings** page has five tabs: **Radio**, **Operator**, **Misc**, **Loggin
 | **In FM data mode, add the treble boost (pre-emphasis) to RFpix's digital pictures** | On to start with. In data mode, radios send RFpix's sound without FM's usual treble boost, but receiving radios in plain FM still cut the treble, so the top of the picture arrived about 12 dB weak. With this on, RFpix adds the boost itself when a digital picture goes out in data mode: the radio is in DATA-FM (FM-D), or RFpix switches it there as it keys (**Switch to data mode while transmitting**). Since 0.7.5 beta it doesn't in plain FM, where the radio adds the boost itself (adding RFpix's too boosted the treble twice). It never applies on SSB, or when RFpix isn't connected to the radio (VOX only). Untick it if the stations you send to receive in data mode. |
 | **Connect / Disconnect** | Opens the connection to the radio. Once connected, the radio's frequency and mode are shown and updated every second. The radio settings above can't be changed while connected. |
 | **Test PTT (2 seconds)** | Keys the transmitter for 2 seconds with no audio, then always releases it. Use a dummy load, or low power on a clear frequency. |
-| **Sound devices** | **Receive** is the radio's sound input (what RFpix listens to); **Send** is the radio's sound output (what RFpix plays into). **Refresh** looks for devices again. A change takes effect at once, even while listening. Tick **Show this PC's sound** under it to add the **This PC's sound** choices to the **Receive** list (new in the next release; unticked to start with, so the list holds only sound inputs): see [Listening to this PC's sound](#listening-to-this-pcs-sound). |
+| **Sound devices** | **Receive** is the radio's sound input (what RFpix listens to); **Send** is the radio's sound output (what RFpix plays into). **Refresh** looks for devices again. A change takes effect at once, even while listening. Tick **Show this PC's sound** under it to add the **This PC's sound** choices to the **Receive** list (new in 0.9.2; unticked to start with, so the list holds only sound inputs): see [Listening to this PC's sound](#listening-to-this-pcs-sound). |
 | **Sound-card calibration** | Shows how fast or slow each sound device's clock runs, and when it was measured. **Measure (2 minutes)** measures both against the computer's clock while the radio stays receiving (RFpix doesn't key it); set Windows' clock right first. **Set back to none** forgets the measurements. A measurement belongs to one device: pick a different device and it needs measuring again. |
 
 **A FlexRadio** (FLEX-6000 or FLEX-8000, through SmartSDR) has no USB sound card or COM port of its own: FlexRadio's **SmartSDR CAT** makes COM ports for control and keying, and **DAX** makes the sound devices. Pick **DAX RX 1** (or the DAX channel your slice uses) for **Receive** and **DAX TX** for **Send**, and in SmartSDR turn on **DAX** for transmitting (the transmit panel). Then, for keying, any one of these:
@@ -286,7 +286,7 @@ Section 17 explains setting it up and how the upload works. In short:
 | **Upload analog pictures found without their VIS code, when at least … arrived** | Whether analog pictures found partway through (no VIS code) are uploaded, and how much of the picture must have arrived: 25%, 50% (to start with), 75% or 100%. |
 | **Connection**, **Server address**, **Port** | FTP (plain), FTPS (FTP with encryption) or SFTP (over SSH); the server's name; usually port 21, or 22 for SFTP. |
 | **User name**, **Password** | Your web host's login. The password is kept encrypted (on Windows, for your Windows account; on the Mac and Linux, with a key only your account can read). |
-| **Upload all pictures to one folder** | New in the next release. Ticked: every kind of picture goes to one folder on the server, with one numbering and one **Pictures shown**. Unticked (to start with): each kind has its own. |
+| **Upload all pictures to one folder** | New in 0.9.2. Ticked: every kind of picture goes to one folder on the server, with one numbering and one **Pictures shown**. Unticked (to start with): each kind has its own. |
 | **Folder on the server for digital / analog / RF-Hybrid pictures** | Where each kind goes on the site; blank for the folder you log in to. |
 | **Pictures shown Digital / Analog / RF-Hybrid** | How many of each the site keeps (image1 to imageN). |
 | **File name (start, number, end)** | The names on the site: image, then the number, then .jpg. |
@@ -353,7 +353,7 @@ If the slider is already at the right-hand end and the bar is still yellow, turn
 
 #### Listening to this PC's sound
 
-New in the next release. RFpix can listen to sound the computer itself is playing, not only to the radio: a WebSDR or KiwiSDR in your web browser, an SDR program, or a recording playing in another program. No virtual audio cable is needed. In **Settings > Radio**, under **Sound devices**, tick **Show this PC's sound**, pick one of the **This PC's sound** choices in the **Receive** list, then **Start listening** on the Receive tab. Unticking it while one is picked goes back to the sound input you had before (or the first one listed).
+New in 0.9.2. RFpix can listen to sound the computer itself is playing, not only to the radio: a WebSDR or KiwiSDR in your web browser, an SDR program, or a recording playing in another program. No virtual audio cable is needed. In **Settings > Radio**, under **Sound devices**, tick **Show this PC's sound**, pick one of the **This PC's sound** choices in the **Receive** list, then **Start listening** on the Receive tab. Unticking it while one is picked goes back to the sound input you had before (or the first one listed).
 
 - **This PC's sound: Speakers (…)**, one for each output: everything played there, as a sound card's "Stereo Mix" would. It hears alerts and other programs too, so keep those quiet while a picture comes in. Every Windows 10 and 11 PC has these.
 - **This PC's sound: Google Chrome** (say), one for each program with sound open: only that program, so nothing else gets in. On Windows 11 (Windows 10 build 20348 or newer). Start the program playing first; click **Refresh** if it isn't listed.
@@ -375,7 +375,7 @@ On SSB, a signal sitting off its marks means the two stations are off frequency 
 
 #### Where pictures are saved
 
-DRM and RF-FM+ pictures go to **Documents\RFpix\Received\Digital**, analog SSTV pictures to **Documents\RFpix\Received\Analog**, and RF-Hybrid pictures to **Documents\RFpix\Received\RF-Hybrid** (new in the next release: 0.9.1 kept them with the analog pictures, and 0.9.0 and earlier with the digital ones; RFpix moves those to RF-Hybrid when it starts). Each file is named with the date, time and sender, for example *2026-10-22 2130 N0ABC tower.jpg*. (If you've moved your pictures with **Change folder…** on the Gallery page, they go to that folder's Received instead.) Every picture also appears in the **Gallery** (section 16), and can be copied to your website (section 17).
+DRM and RF-FM+ pictures go to **Documents\RFpix\Received\Digital**, analog SSTV pictures to **Documents\RFpix\Received\Analog**, and RF-Hybrid pictures to **Documents\RFpix\Received\RF-Hybrid** (new in 0.9.2: 0.9.1 kept them with the analog pictures, and 0.9.0 and earlier with the digital ones; RFpix moves those to RF-Hybrid when it starts). Each file is named with the date, time and sender, for example *2026-10-22 2130 N0ABC tower.jpg*. (If you've moved your pictures with **Change folder…** on the Gallery page, they go to that folder's Received instead.) Every picture also appears in the **Gallery** (section 16), and can be copied to your website (section 17).
 
 #### Recording each picture
 
@@ -749,7 +749,7 @@ Since 0.9.1, RFpix's RF-Hybrid receiver checks whether the noise is the same on 
 - **Your callsign and the picture's name go with it**, in the digital part: the receiving station sees who sent it.
 - **Send my callsign in CW after the picture** is ticked to start with: half a second after the picture, your callsign in Morse code (750 Hz, 15 words per minute). That identifies your station in a way everyone can read.
 - **It's for HF,** so there's no repeater time-out or lead-in. Use your normal digital transmit level (as for DRM): the radio's ALC barely moving.
-- **Write RF-Hybrid on the waterfall before the picture** (new in the next release, unticked to start with): a Video ID, "RF-Hybrid" written on everyone's waterfall just before the picture, so anyone watching (MMSSTV, EasyPal, an SDR) can see what the signal is. Only the mode: RFpix stations already get your callsign and the speed with the picture. It adds a few seconds, shown in the time box.
+- **Write RF-Hybrid on the waterfall before the picture** (new in 0.9.2, unticked to start with): a Video ID, "RF-Hybrid" written on everyone's waterfall just before the picture, so anyone watching (MMSSTV, EasyPal, an SDR) can see what the signal is. Only the mode: RFpix stations already get your callsign and the speed with the picture. It adds a few seconds, shown in the time box.
 - **On the FT-991A, send it in plain USB:** untick **Switch the FT-991A to data mode while transmitting** (Settings > Radio). On 10 m in Dec 2026 its DATA-USB sent only the lower half of RF-Hybrid's band; plain USB sent all of it (see Troubleshooting, section 20).
 - **Both stations on the same frequency** gives the best picture. RFpix finds RF-Hybrid with the radios up to about 400 Hz apart, but its three steady tones should sit on the waterfall's marks.
 - **Tested on the air:** 6 m, Dec 4, 2026, KD9DD and W9BED: every picture came through complete, at quality 7 to 10 dB.
@@ -905,9 +905,9 @@ The **Gallery** page shows every picture you've received and sent, newest first,
 
 ![The Gallery, Received tab, with Digital and Analog side by side (before RF-Hybrid had its own list)](images/gallery.png)
 
-*The Received tab: digital pictures on the left, analog beside them, each grouped by day. Since the next release RF-Hybrid has a third list, on the right.*
+*The Received tab: digital pictures on the left, analog beside them, each grouped by day. Since 0.9.2 RF-Hybrid has a third list, on the right.*
 
-- **Received** shows digital pictures (DRM and RF-FM+) on the left, analog SSTV pictures in the middle and RF-Hybrid pictures on the right (its own list since the next release), each with its own count and scroll bar.
+- **Received** shows digital pictures (DRM and RF-FM+) on the left, analog SSTV pictures in the middle and RF-Hybrid pictures on the right (its own list since 0.9.2), each with its own count and scroll bar.
 - **Sent** shows the pictures you've sent, each marked **Digital**, **Analog** or **RF-Hybrid** beside its time.
 - **Find** narrows the list to pictures whose callsign or name contains what you type.
 - **Open folder** opens the folder the pictures are in. The line under the tabs says where that is.
@@ -950,10 +950,10 @@ RFpix can keep your website showing the latest pictures you've received. It work
 2. **Folder:** where the copies go (C:\FTPIMAGE to start with). Digital, analog and RF-Hybrid copies are kept apart, in its **Digital**, **Analog** and **RF-Hybrid** folders.
 3. **Upload:** tick **Upload new pictures from that folder to my website**. Below it, **Upload analog pictures found without their VIS code, when at least … of the picture arrived** decides what happens to analog pictures that RFpix found partway through (you started listening late, or the VIS code was lost in noise): untick it to never upload them, or choose how much must have arrived (25%, 50%, 75% or 100%). Pictures that came with their VIS code are always uploaded. (Whether they're kept in the Gallery is a separate setting, on **Settings > Misc**.)
 4. **Server:** choose the **Connection** (FTP, FTPS or SFTP, as your web host says), and type the **Server address**, **Port** (21 for FTP and FTPS, 22 for SFTP), **User name** and **Password**. The password is kept encrypted, for your Windows account only.
-5. **Folder on the server** for digital, analog and RF-Hybrid pictures: where on the site each kind goes. Leave one blank for the folder you log in to. Or tick **Upload all pictures to one folder** and fill in just one (new in the next release).
+5. **Folder on the server** for digital, analog and RF-Hybrid pictures: where on the site each kind goes. Leave one blank for the folder you log in to. Or tick **Upload all pictures to one folder** and fill in just one (new in 0.9.2).
 6. **On the website:** **Pictures shown Digital**, **Analog** and **RF-Hybrid** say how many of each the site keeps (for example 3 digital, because they're bigger, and 12 analog). With **Upload all pictures to one folder**, one **Pictures shown All** counts them all. The file names are **image1.jpg**, **image2.jpg** and so on, unless you change **File name**.
 
-**RF-Hybrid's own folder** (new in the next release): RF-Hybrid pictures used to go up with the analog ones. Updating keeps it that way: the RF-Hybrid folder and number start as the analog ones, so your site doesn't change until you change them. Kinds given the same server folder share one numbering: image1 is the newest of any of them, and the largest **Pictures shown** set for them counts.
+**RF-Hybrid's own folder** (new in 0.9.2): RF-Hybrid pictures used to go up with the analog ones. Updating keeps it that way: the RF-Hybrid folder and number start as the analog ones, so your site doesn't change until you change them. Kinds given the same server folder share one numbering: image1 is the newest of any of them, and the largest **Pictures shown** set for them counts.
 7. Click **Save**. Nothing changes until you do.
 8. Click **Test the connection**: RFpix logs in and says what it finds in each server folder.
 

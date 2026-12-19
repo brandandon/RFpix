@@ -21,7 +21,7 @@ signed. Click **More info**, then **Run anyway**.
 Your settings live in %AppData%\RFpix, and your received pictures, recordings and test results
 in Documents\RFpix. Uninstalling asks whether to remove the settings, and never removes your files.
 
-## Since v0.9.1 beta (for the next release)
+## RF-Hybrid's own folder and Video ID, and listening to this PC's sound (new in v0.9.2 beta)
 
 - **RF-Hybrid's Video ID:** with RF-Hybrid picked on the Send tab, tick **Write RF-Hybrid on the waterfall before the
   picture**. "RF-Hybrid" is written on everyone's waterfall just before the picture (nothing else: RFpix stations get
