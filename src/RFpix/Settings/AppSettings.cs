@@ -84,6 +84,9 @@ public sealed class AppSettings
     /// <summary>RF-Hybrid's Video ID: "RF-Hybrid" written on the waterfall before the picture (HybridVideoId; Dan,
     /// Dec 16, 2026). Unticked to start with.</summary>
     public bool HybridVideoId { get; set; }
+    /// <summary>The This PC's sound choices shown in Settings' Receive list (Dan, Dec 19, 2026). Unticked to start with,
+    /// so the list holds only sound inputs; shown anyway while one is the input picked.</summary>
+    public bool ShowPcSound { get; set; }
 
     /// <summary>The kind of picture the Send and Receive tabs are set to (one choice, shown on both tabs): kept in
     /// SendAnalog, SendHybrid and the send settings' FM speed (0 for DRM), as before the four choices.</summary>

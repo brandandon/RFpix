@@ -31,6 +31,9 @@ public static class PcSound
         id is not null && (id.StartsWith(DevicePrefix, StringComparison.Ordinal) || id.StartsWith(ProgramPrefix, StringComparison.Ordinal));
 
     /// <summary>The output a "whole output" choice listens to, or null.</summary>
+    /// <summary>A This PC's sound choice in the Receive list, by its name (Windows' and Linux's alike).</summary>
+    public static bool IsListed(string? name) => name is not null && name.StartsWith(NamePrefix, StringComparison.Ordinal);
+
     public static string? OutputOf(string id) => id.StartsWith(DevicePrefix, StringComparison.Ordinal) ? id[DevicePrefix.Length..] : null;
 
     /// <summary>The program (process name) a program choice listens to, or null.</summary>

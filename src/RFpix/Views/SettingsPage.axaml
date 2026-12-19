@@ -166,6 +166,8 @@
                             SelectionChanged="OnInputChanged" />
                   <Button Content="Refresh" Click="OnRefreshClick" />
                 </StackPanel>
+                <CheckBox x:Name="ShowPcSoundBox" Content="Show this PC's sound (a web SDR or program playing on this PC)"
+                          IsCheckedChanged="OnShowPcSoundChanged" />
               </StackPanel>
 
               <StackPanel Spacing="6">
