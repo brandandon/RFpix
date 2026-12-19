@@ -21,6 +21,26 @@ signed. Click **More info**, then **Run anyway**.
 Your settings live in %AppData%\RFpix, and your received pictures, recordings and test results
 in Documents\RFpix. Uninstalling asks whether to remove the settings, and never removes your files.
 
+## Since v0.9.1 beta (for the next release)
+
+- **RF-Hybrid's Video ID:** with RF-Hybrid picked on the Send tab, tick **Write RF-Hybrid on the waterfall before the
+  picture**. "RF-Hybrid" is written on everyone's waterfall just before the picture (nothing else: RFpix stations get
+  your callsign and the speed with the picture). Please check it reads on MMSSTV's or an SDR's waterfall, that the
+  time box counts it, and that RFpix stations still find and decode the picture after it.
+- **RF-Hybrid pictures in their own folder:** received RF-Hybrid pictures go to `Received\RF-Hybrid`, with a third
+  list, **RF-Hybrid**, on the Gallery's Received tab; sent ones are marked RF-Hybrid. Pictures 0.9.1 kept in
+  `Received\Analog` (and 0.9.0 in `Received\Digital`) move there when RFpix starts. Please check yours moved, with
+  their details.
+- **Website upload for RF-Hybrid:** website copies go to the copies folder's **RF-Hybrid** folder, and Settings > FTP
+  server has a folder and **Pictures shown** for RF-Hybrid, starting as the analog ones (so your site doesn't change).
+  Or tick **Upload all pictures to one folder** for one folder and one numbering. Please try both, and **Test the
+  connection**.
+- **This PC's sound:** in Settings > Radio, the **Receive** list offers **This PC's sound** choices: an output (every
+  program played there) or, on Windows 11, one program (Chrome, say). Play a WebSDR or KiwiSDR with an SSTV, DRM or
+  RF-Hybrid picture in your browser, pick it, and **Start listening**. Please tell us whether pictures decode, whether
+  the waterfall keeps moving while nothing plays, and which Windows version you have. (Linux: the "Monitor of" inputs,
+  listed the same way.)
+
 ## RF-Hybrid further down, the QSL card and log as one, a Tune button and a suggested report (new in v0.9.1 beta)
 
 - **A Tune button on the Send tab,** beside **CW**: a steady 750 Hz tone at the Transmit level, to tune an antenna,
