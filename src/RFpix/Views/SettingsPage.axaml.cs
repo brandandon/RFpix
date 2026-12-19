@@ -155,14 +155,23 @@ public partial class SettingsPage : UserControl, IDisposable
     {
         if (_loading) return;
         bool show = ShowPcSoundBox.IsChecked == true;
+        AppSettings.Current.ShowPcSound = show;
+        // Hidden while one is picked: back to the sound input picked before it (or the first one listed).
         if (!show && (PcSound.Is(AppSettings.Current.InputDeviceId) || PcSound.IsListed((InputBox.SelectedItem as AudioDeviceInfo)?.Name)))
         {
-            ShowPcSoundBox.IsChecked = true;   // hiding it would hide the input picked: pick the radio first
-            DeviceProblemText.Text = "This PC's sound is the input picked now. Pick the radio's sound input first, then untick this.";
-            DeviceProblemText.IsVisible = true;
+            AudioDeviceInfo? back = null;
+            try { back = PcSound.InputAfterHiding(_input.GetDevices(), AppSettings.Current.RadioInputDeviceId); }
+            catch (Exception) { /* the devices couldn't be listed: LoadDevices says so */ }
+            AppSettings.Current.InputDeviceId = back?.Id;
+            AppLog.Info("Settings", back is null
+                ? "This PC's sound hidden: no other sound input is connected"
+                : $"This PC's sound hidden: sound input (receive) back to {back.Name}");
+            AppSettings.Current.Save();
+            LoadDevices();
+            AppSettings.RaiseSoundDevicesChanged();
+            ShowCalibration();   // a measurement belongs to one device
             return;
         }
-        AppSettings.Current.ShowPcSound = show;
         AppSettings.Current.Save();
         LoadDevices();
     }
@@ -177,6 +186,7 @@ public partial class SettingsPage : UserControl, IDisposable
     {
         if (_loading || InputBox.SelectedItem is not AudioDeviceInfo device) return;
         AppSettings.Current.InputDeviceId = device.Id;
+        if (!PcSound.Is(device.Id) && !PcSound.IsListed(device.Name)) AppSettings.Current.RadioInputDeviceId = device.Id;
         AppSettings.Current.Save();
         AppLog.Info("Settings", $"Sound input (receive) chosen: {device.Name}");
         AppSettings.RaiseSoundDevicesChanged();

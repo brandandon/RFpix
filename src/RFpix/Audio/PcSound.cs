@@ -34,6 +34,14 @@ public static class PcSound
     /// <summary>A This PC's sound choice in the Receive list, by its name (Windows' and Linux's alike).</summary>
     public static bool IsListed(string? name) => name is not null && name.StartsWith(NamePrefix, StringComparison.Ordinal);
 
+    /// <summary>The input to go back to when This PC's sound is hidden while one of its choices is picked: the sound
+    /// input picked before it, if it's still connected, else the first one listed (null: none connected).</summary>
+    public static AudioDeviceInfo? InputAfterHiding(IEnumerable<AudioDeviceInfo> devices, string? before)
+    {
+        var inputs = devices.Where(d => !IsListed(d.Name) && !Is(d.Id)).ToList();
+        return inputs.FirstOrDefault(d => d.Id == before) ?? inputs.FirstOrDefault();
+    }
+
     public static string? OutputOf(string id) => id.StartsWith(DevicePrefix, StringComparison.Ordinal) ? id[DevicePrefix.Length..] : null;
 
     /// <summary>The program (process name) a program choice listens to, or null.</summary>

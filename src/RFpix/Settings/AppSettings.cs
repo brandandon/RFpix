@@ -87,6 +87,9 @@ public sealed class AppSettings
     /// <summary>The This PC's sound choices shown in Settings' Receive list (Dan, Dec 19, 2026). Unticked to start with,
     /// so the list holds only sound inputs; shown anyway while one is the input picked.</summary>
     public bool ShowPcSound { get; set; }
+    /// <summary>The last sound input picked that isn't This PC's sound: gone back to when Show this PC's sound is
+    /// unticked (Dan, Dec 19, 2026).</summary>
+    public string? RadioInputDeviceId { get; set; }
 
     /// <summary>The kind of picture the Send and Receive tabs are set to (one choice, shown on both tabs): kept in
     /// SendAnalog, SendHybrid and the send settings' FM speed (0 for DRM), as before the four choices.</summary>

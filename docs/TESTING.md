@@ -35,7 +35,7 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   server has a folder and **Pictures shown** for RF-Hybrid, starting as the analog ones (so your site doesn't change).
   Or tick **Upload all pictures to one folder** for one folder and one numbering. Please try both, and **Test the
   connection**.
-- **This PC's sound:** in Settings > Radio, tick **Show this PC's sound**, and the **Receive** list offers **This PC's sound** choices: an output (every
+- **This PC's sound:** in Settings > Radio, tick **Show this PC's sound** (unticking it goes back to the radio's input), and the **Receive** list offers **This PC's sound** choices: an output (every
   program played there) or, on Windows 11, one program (Chrome, say). Play a WebSDR or KiwiSDR with an SSTV, DRM or
   RF-Hybrid picture in your browser, pick it, and **Start listening**. Please tell us whether pictures decode, whether
   the waterfall keeps moving while nothing plays, and which Windows version you have. (Linux: the "Monitor of" inputs,
