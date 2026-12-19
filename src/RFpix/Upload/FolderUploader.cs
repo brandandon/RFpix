@@ -9,12 +9,16 @@
 //   4. Move the file into the folder's "Archives" subfolder, named by its date and time.
 // If the server can't be reached, it tries again 30 seconds later.
 //
-// RFpix keeps digital and analog pictures apart: copies go to the folder's Digital and Analog
-// subfolders, each watched by its own uploader and sent to its own folder on the server, each
-// with its own image1 to image12 (UploadService). Anything else that saves JPEGs in one of those
-// folders (MMSSTV, say) is uploaded too.
+// RFpix keeps digital, analog and RF-Hybrid pictures apart: copies go to the folder's Digital, Analog and
+// RF-Hybrid subfolders, each watched by its own uploader and sent to its own folder on the server, each with its
+// own image1 to image12 (UploadService). "Upload all pictures to one folder" (Dan, Dec 16, 2026) sends all three
+// to one server folder instead; kinds sent to the same server folder share one numbering (image1 is the newest of
+// any of them), their uploads taking turns. Anything else that saves JPEGs in one of the copy folders (MMSSTV,
+// say) is uploaded too.
 
+using System.Collections.Concurrent;
 using System.Globalization;
+using RFpix.Gallery;
 
 namespace RFpix.Upload;
 
@@ -66,30 +70,70 @@ public sealed class UploadSettings
     public int Port { get; set; } = 21;
     public string Username { get; set; } = "";
     public string? ProtectedPassword { get; set; }
-    /// <summary>The folder on the server for digital (HamDRM) pictures, after logging in ("" for the login folder).</summary>
+    /// <summary>Upload every kind of picture to one folder on the server (<see cref="RemoteFolder"/>), sharing one
+    /// numbering and <see cref="ImageCount"/> (Dan, Dec 16, 2026). Unticked to start with: each kind has its own.</summary>
+    public bool AllInOne { get; set; }
+    /// <summary>The folder on the server for digital (HamDRM, RF-FM+) pictures, after logging in ("" for the login
+    /// folder); with <see cref="AllInOne"/>, for every picture.</summary>
     public string RemoteFolder { get; set; } = "";
     /// <summary>The folder on the server for analog SSTV pictures ("" for the login folder).</summary>
     public string RemoteFolderAnalog { get; set; } = "";
+    /// <summary>The folder on the server for RF-Hybrid pictures. Null (settings from before Dec 16, 2026): the analog
+    /// one, where RF-Hybrid pictures went until then, so a website stays as it was until this is changed.</summary>
+    public string? RemoteFolderHybrid { get; set; }
 
-    /// <summary>The copies are kept apart: Folder\Digital and Folder\Analog.</summary>
-    public const string DigitalSubfolder = "Digital", AnalogSubfolder = "Analog";
+    /// <summary>The copies are kept apart: Folder\Digital, Folder\Analog and Folder\RF-Hybrid.</summary>
+    public const string DigitalSubfolder = "Digital", AnalogSubfolder = "Analog", HybridSubfolder = "RF-Hybrid";
 
-    public string CopyFolder(bool analog) => System.IO.Path.Combine(Folder, analog ? AnalogSubfolder : DigitalSubfolder);
+    public string CopyFolder(PictureKind kind) => System.IO.Path.Combine(Folder, kind.Name());
 
-    /// <summary>The settings one uploader works from: the Digital or Analog copy folder, and its server folder.</summary>
-    public UploadSettings For(bool analog)
+    /// <summary>The server folder a kind of picture goes to.</summary>
+    public string RemoteFolderOf(PictureKind kind) => AllInOne ? RemoteFolder : kind switch
+    {
+        PictureKind.Analog => RemoteFolderAnalog,
+        PictureKind.Hybrid => RemoteFolderHybrid ?? RemoteFolderAnalog,
+        _ => RemoteFolder,
+    };
+
+    /// <summary>How many pictures of a kind the website shows, as set (<see cref="SharedCount"/> is what's used).</summary>
+    public int ImageCountOf(PictureKind kind) => AllInOne ? ImageCount : kind switch
+    {
+        PictureKind.Analog => ImageCountAnalog,
+        PictureKind.Hybrid => ImageCountHybrid ?? ImageCountAnalog,
+        _ => ImageCount,
+    };
+
+    /// <summary>The kinds sent to the same server folder as this one (itself included): they share one numbering.</summary>
+    public PictureKind[] SharingWith(PictureKind kind) =>
+        PictureKinds.All.Where(k => SameFolder(RemoteFolderOf(k), RemoteFolderOf(kind))).ToArray();
+
+    /// <summary>The number of pictures a kind's uploader keeps on the server: the largest set for any kind sharing its
+    /// server folder, so one doesn't delete the others' (image1 to imageN is one numbering there).</summary>
+    public int SharedCount(PictureKind kind) => SharingWith(kind).Max(ImageCountOf);
+
+    private static bool SameFolder(string a, string b) =>
+        string.Equals(a.Trim().Trim('/'), b.Trim().Trim('/'), StringComparison.Ordinal);
+
+    /// <summary>The settings one uploader works from: the kind's copy folder, its server folder and count.</summary>
+    public UploadSettings For(PictureKind kind)
     {
         var copy = (UploadSettings)MemberwiseClone();
-        copy.Folder = CopyFolder(analog);
-        copy.RemoteFolder = analog ? RemoteFolderAnalog : RemoteFolder;
-        copy.ImageCount = analog ? ImageCountAnalog : ImageCount;
+        copy.Folder = CopyFolder(kind);
+        copy.RemoteFolder = RemoteFolderOf(kind);
+        copy.ImageCount = SharedCount(kind);
+        copy.AllInOne = false;
         return copy;
     }
+
+    /// <summary>The server folder, as one key: uploads to the same one take turns (they shift the same pictures).</summary>
+    public string ServerFolderKey => $"{Protocol}|{Host.Trim().ToLowerInvariant()}|{Port}|{Username}|{RemoteFolder.Trim().Trim('/')}";
     public double StableSeconds { get; set; } = 3;
-    /// <summary>How many digital pictures the website shows (image1 to imageN).</summary>
+    /// <summary>How many digital pictures the website shows (image1 to imageN); with <see cref="AllInOne"/>, all pictures.</summary>
     public int ImageCount { get; set; } = 12;
     /// <summary>How many analog pictures the website shows.</summary>
     public int ImageCountAnalog { get; set; } = 12;
+    /// <summary>How many RF-Hybrid pictures the website shows. Null (settings from before Dec 16, 2026): the analog count.</summary>
+    public int? ImageCountHybrid { get; set; }
     public string RemotePrefix { get; set; } = "image";
     public string RemoteExtension { get; set; } = ".jpg";
 
@@ -101,7 +145,7 @@ public sealed class UploadSettings
         if (string.IsNullOrWhiteSpace(Host)) return "Enter the server address.";
         if (string.IsNullOrWhiteSpace(Username)) return "Enter the user name.";
         if (Port is < 1 or > 65535) return "The port must be a number from 1 to 65535 (usually 21 for FTP and FTPS, 22 for SFTP).";
-        if (ImageCount < 1 || ImageCountAnalog < 1) return "The number of pictures on the website must be 1 or more.";
+        if (PictureKinds.All.Any(k => ImageCountOf(k) < 1)) return "The number of pictures on the website must be 1 or more.";
         if (string.IsNullOrWhiteSpace(RemotePrefix) || !RemoteExtension.StartsWith('.')) return "Fill in the website file name (such as image and .jpg).";
         return null;
     }
@@ -218,8 +262,17 @@ public sealed class FolderUploader : IDisposable
 
     // ---- uploading ----
 
+    // One lock for each server folder: two kinds sent to the same one take turns, so they don't shift the same
+    // pictures at once.
+    private static readonly ConcurrentDictionary<string, object> ServerFolderLocks = new();
+
     /// <summary>Uploads one picture as image1, shifting the others up (steps 2 and 3).</summary>
     public void UploadOne(string path)
+    {
+        lock (ServerFolderLocks.GetOrAdd(_settings.ServerFolderKey, _ => new object())) UploadOneNow(path);
+    }
+
+    private void UploadOneNow(string path)
     {
         var s = _settings;
         long size = new FileInfo(path).Length;

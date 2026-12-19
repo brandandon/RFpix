@@ -1,7 +1,7 @@
 // PictureFolders.cs - where the Gallery's pictures are kept, and moving them somewhere else.
 //
 // The pictures folder (Documents\RFpix to start with) holds two folders:
-//   Received - pictures received, in its Digital and Analog folders
+//   Received - pictures received, in its Digital, Analog and RF-Hybrid folders
 //   Sent     - pictures you've sent
 // Each of those keeps its hidden Gallery file (see GalleryIndex) beside its pictures.
 // The Gallery page's "Change folder…" picks a new pictures folder, and either moves the
@@ -29,46 +29,49 @@ public static class PictureFolders
     /// <summary>The pictures folder now in use.</summary>
     public static string Root => AppSettings.Current.PicturesFolder is { Length: > 0 } root ? root : DefaultRoot;
 
-    /// <summary>Where received pictures go (in its Digital and Analog folders).</summary>
+    /// <summary>Where received pictures go (in its Digital, Analog and RF-Hybrid folders).</summary>
     public static string Received => AppSettings.Current.ReceivedFolder is { Length: > 0 } older ? older : Path.Combine(Root, ReceivedName);
 
-    /// <summary>Where received digital (HamDRM, RF-FM+) and analog (analog SSTV, RF-Hybrid) pictures go: the
-    /// Received folder's own two.</summary>
-    public static string ReceivedDigital => Path.Combine(Received, RFpix.Receive.ReceivedFileSaver.DigitalSubfolder);
-    public static string ReceivedAnalog => Path.Combine(Received, RFpix.Receive.ReceivedFileSaver.AnalogSubfolder);
+    /// <summary>Where received digital (HamDRM, RF-FM+), analog SSTV and RF-Hybrid pictures go: the Received
+    /// folder's own three.</summary>
+    public static string ReceivedDigital => ReceivedFolder(PictureKind.Digital);
+    public static string ReceivedAnalog => ReceivedFolder(PictureKind.Analog);
+    public static string ReceivedHybrid => ReceivedFolder(PictureKind.Hybrid);
+    public static string ReceivedFolder(PictureKind kind) => Path.Combine(Received, kind.Name());
 
-    /// <summary>Every folder received pictures are in: the Digital and Analog folders, and the Received
+    /// <summary>Every folder received pictures are in: the Digital, Analog and RF-Hybrid folders, and the Received
     /// folder itself (pictures from before they were kept apart).</summary>
-    public static string[] AllReceived => new[] { Received, ReceivedDigital, ReceivedAnalog };
+    public static string[] AllReceived => new[] { Received, ReceivedDigital, ReceivedAnalog, ReceivedHybrid };
 
-    /// <summary>Moves the RF-Hybrid pictures that RFpix 0.9.0 and earlier saved in the Digital folder to the Analog
-    /// folder, where RF-Hybrid pictures go now (mostly analog; Dan, Dec 10, 2026), with what the Gallery knows about
-    /// them. Run at each start: once they've moved there's nothing to do. Returns how many moved.</summary>
-    public static int MoveHybridToAnalog() => MoveHybridToAnalog(ReceivedDigital, ReceivedAnalog);
+    /// <summary>Moves the RF-Hybrid pictures that RFpix 0.9.1 saved in the Analog folder, and 0.9.0 and earlier in the
+    /// Digital folder, to their own RF-Hybrid folder (Dan, Dec 16, 2026), with what the Gallery knows about them. Run
+    /// at each start: once they've moved there's nothing to do. Returns how many moved.</summary>
+    public static int MoveHybridPictures() =>
+        MoveHybrid(ReceivedDigital, ReceivedHybrid) + MoveHybrid(ReceivedAnalog, ReceivedHybrid);
 
-    internal static int MoveHybridToAnalog(string digital, string analog)
+    internal static int MoveHybrid(string from, string to)
     {
-        if (!Directory.Exists(digital)) return 0;
-        var hybrid = GalleryIndex.Entries(digital).Where(e => e.IsHybrid && File.Exists(Path.Combine(digital, e.File)))
+        if (!Directory.Exists(from)) return 0;
+        var hybrid = GalleryIndex.Entries(from).Where(e => e.IsHybrid && File.Exists(Path.Combine(from, e.File)))
                                  .OrderBy(e => e.File, StringComparer.Ordinal).ToList();
         int moved = 0;
         foreach (var entry in hybrid)
         {
             try
             {
-                Directory.CreateDirectory(analog);
-                string to = Path.Combine(analog, entry.File);
+                Directory.CreateDirectory(to);
+                string dest = Path.Combine(to, entry.File);
                 string stem = Path.GetFileNameWithoutExtension(entry.File), ext = Path.GetExtension(entry.File);
-                for (int n = 2; File.Exists(to); n++) to = Path.Combine(analog, $"{stem} ({n}){ext}");
-                File.Move(Path.Combine(digital, entry.File), to);
+                for (int n = 2; File.Exists(dest); n++) dest = Path.Combine(to, $"{stem} ({n}){ext}");
+                File.Move(Path.Combine(from, entry.File), dest);
                 // Then what the Gallery knows about it (a Gallery file keeps notes only for pictures that are there).
-                GalleryIndex.Add(analog, entry with { File = Path.GetFileName(to) });
-                GalleryIndex.Remove(digital, entry.File);
+                GalleryIndex.Add(to, entry with { File = Path.GetFileName(dest) });
+                GalleryIndex.Remove(from, entry.File);
                 moved++;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Open in another program, say: it stays where it is (the Gallery still lists it with the analog
+                // Open in another program, say: it stays where it is (the Gallery still lists it with the RF-Hybrid
                 // pictures), and the next start tries again.
             }
         }

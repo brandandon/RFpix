@@ -2,6 +2,7 @@
 // opens, and again whenever the FTP server settings change), saves the JPEG copies it
 // uploads, and keeps the last lines of its log for the FTP server tab.
 
+using RFpix.Gallery;
 using RFpix.Imaging;
 using RFpix.Settings;
 
@@ -10,7 +11,7 @@ namespace RFpix.Upload;
 public static class UploadService
 {
     private static readonly object Lock = new();
-    private static readonly List<FolderUploader> _uploaders = new();   // digital and analog
+    private static readonly List<FolderUploader> _uploaders = new();   // digital, analog and RF-Hybrid
     private static readonly List<string> _log = new();
 
     /// <summary>A line was added to the log (raised on the uploader's thread).</summary>
@@ -37,8 +38,8 @@ public static class UploadService
         Logged?.Invoke(line);
     }
 
-    /// <summary>Starts (or restarts, or stops) uploading, as the settings say: one uploader for the
-    /// Digital copies, one for the Analog ones. Restart and Stop are called on the screen's thread
+    /// <summary>Starts (or restarts, or stops) uploading, as the settings say: one uploader each for the
+    /// Digital, Analog and RF-Hybrid copies. Restart and Stop are called on the screen's thread
     /// only (RFpix starting and closing, and the FTP server tab's Save), so they never overlap: keep
     /// it that way, or two could start uploaders for the same folders.</summary>
     public static void Restart()
@@ -48,13 +49,13 @@ public static class UploadService
         if (!s.Upload) return;
         if (s.Problem() is { } problem) { Add($"Not uploading: {problem}"); return; }
         var started = new List<FolderUploader>();
-        foreach (bool analog in new[] { false, true })
+        foreach (var kind in PictureKinds.All)
         {
-            var kind = Copy(s).For(analog);
-            try { Directory.CreateDirectory(kind.Folder); }
-            catch (Exception ex) { Add($"Not uploading {(analog ? "analog" : "digital")} pictures: couldn't use the folder {kind.Folder} ({ex.Message})."); continue; }
-            var uploader = new FolderUploader(kind, RemoteFolders.Connect);
-            string what = analog ? "Analog" : "Digital";
+            var settings = Copy(s).For(kind);
+            string what = kind.Name();
+            try { Directory.CreateDirectory(settings.Folder); }
+            catch (Exception ex) { Add($"Not uploading {what} pictures: couldn't use the folder {settings.Folder} ({ex.Message})."); continue; }
+            var uploader = new FolderUploader(settings, RemoteFolders.Connect);
             uploader.Log += m => Add($"{what}: {m}");
             started.Add(uploader);
         }
@@ -73,15 +74,15 @@ public static class UploadService
     private static UploadSettings Copy(UploadSettings s) =>
         System.Text.Json.JsonSerializer.Deserialize<UploadSettings>(System.Text.Json.JsonSerializer.Serialize(s))!;
 
-    /// <summary>Saves a JPEG copy of a picture in the upload folder (its Digital or Analog
+    /// <summary>Saves a JPEG copy of a picture in the upload folder (its Digital, Analog or RF-Hybrid
     /// subfolder), stamped with the time (if that's set), for the website. Returns the path, or
     /// null if copies are off.</summary>
     /// <param name="sent">True for a picture you sent (copied only if that's ticked).</param>
-    public static string? SaveCopy(DecodedPicture picture, DateTime when, bool analog, bool sent = false)
+    public static string? SaveCopy(DecodedPicture picture, DateTime when, PictureKind kind, bool sent = false)
     {
         var s = AppSettings.Current.Upload;
         if (!s.SaveCopies || (sent && !s.CopySent)) return null;
-        string folder = s.CopyFolder(analog);
+        string folder = s.CopyFolder(kind);
         try
         {
             Directory.CreateDirectory(folder);
@@ -182,11 +183,11 @@ public static class UploadService
     }
 
     /// <summary>The same for a picture's file (decoded first).</summary>
-    public static string? SaveCopy(byte[] pictureFile, DateTime when, bool analog, bool sent = false)
+    public static string? SaveCopy(byte[] pictureFile, DateTime when, PictureKind kind, bool sent = false)
     {
         var s = AppSettings.Current.Upload;
         if (!s.SaveCopies || (sent && !s.CopySent)) return null;
-        try { return SaveCopy(Pictures.Decode(pictureFile), when, analog, sent); }
+        try { return SaveCopy(Pictures.Decode(pictureFile), when, kind, sent); }
         catch (PictureException ex) { Add($"Couldn't make a copy for the website: {ex.Message}"); return null; }
     }
 }

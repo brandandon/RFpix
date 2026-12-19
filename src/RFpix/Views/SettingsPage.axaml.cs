@@ -124,8 +124,10 @@ public partial class SettingsPage : UserControl, IDisposable
             InputBox.ItemsSource = inputs;
             InputBox.SelectedItem = inputs.FirstOrDefault(d => d.Id == AppSettings.Current.InputDeviceId);
             if (inputs.Count == 0) problems.Add("No recording devices found. Check the radio's USB cable and power, then click Refresh.");
-            else if (AppSettings.Current.InputDeviceId is not null && InputBox.SelectedItem is null)
-                problems.Add("The sound input used last time isn't connected. Switch on or plug in the radio and click Refresh, or pick another.");
+            else if (AppSettings.Current.InputDeviceId is { } id && InputBox.SelectedItem is null)
+                problems.Add(PcSound.ProgramOf(id) is { } program
+                    ? $"{program} isn't playing sound now (picked last time for This PC's sound). Start it playing and click Refresh, or pick another."
+                    : "The sound input used last time isn't connected. Switch on or plug in the radio and click Refresh, or pick another.");
         }
         catch (Exception ex) { problems.Add(AudioErrors.Explain(ex)); }
         try

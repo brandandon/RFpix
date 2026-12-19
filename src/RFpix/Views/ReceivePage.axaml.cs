@@ -300,8 +300,11 @@ public partial class ReceivePage : UserControl, IDisposable
     {
         if (ChosenDevice() is not { } device)
         {
-            ShowError(AppSettings.Current.InputDeviceId is null
+            string? id = AppSettings.Current.InputDeviceId;
+            ShowError(id is null
                 ? "Pick the radio's sound input in Settings (Radio tab) first."
+                : PcSound.ProgramOf(id) is { } program
+                ? $"{program} isn't playing sound on this PC now. Start it playing, then click Start listening again."
                 : "The sound input chosen in Settings (Radio tab) isn't connected. Switch on or plug in the radio, or pick another device there.");
             return;
         }
@@ -759,6 +762,7 @@ public partial class ReceivePage : UserControl, IDisposable
     // Digital (HamDRM) and analog SSTV pictures are kept apart, in two folders inside it.
     private static string DigitalFolder => PictureFolders.ReceivedDigital;
     private static string AnalogFolder => PictureFolders.ReceivedAnalog;
+    private static string HybridFolder => PictureFolders.ReceivedHybrid;
 
     // Counts received pictures, so a slow decode can't replace a newer picture on the screen.
     private int _pictureCount;
@@ -778,7 +782,7 @@ public partial class ReceivePage : UserControl, IDisposable
             SendSupport.RaiseGalleryChanged();
             // A JPEG copy for the website, stamped with the time (Settings, FTP server tab).
             var data = file.Data;
-            if (PictureFormats.Detect(data) is not null) _ = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(data, when, analog: false));
+            if (PictureFormats.Detect(data) is not null) _ = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(data, when, PictureKind.Digital));
         }
         catch (Exception ex)
         {

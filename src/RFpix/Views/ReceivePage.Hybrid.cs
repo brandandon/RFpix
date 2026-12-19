@@ -115,13 +115,13 @@ public partial class ReceivePage
         if (from is not null)
             LastPicture = new(from, when.ToUniversalTime(), Digital: false, "RF-Hybrid",
                               RFpix.Logbook.Reports.Hybrid(r.SnrDb, HybridEstimate.P(mode, r.SnrDb)));
-        // Kept with the analog pictures: RF-Hybrid is mostly analog (Dan, Dec 10, 2026).
-        _ = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(picture, when, analog: true));
+        // In their own folder (Dan, Dec 16, 2026; 0.9.1 kept them with the analog pictures).
+        _ = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(picture, when, RFpix.Gallery.PictureKind.Hybrid));
         try
         {
             var png = await Task.Run(() => Pictures.EncodePng(picture));
-            string savedAs = Path.GetFileName(ReceivedFileSaver.Save(new ReceivedFile(name, png, 0), AnalogFolder, from, when));
-            GalleryIndex.Add(AnalogFolder, new GalleryEntry(savedAs, when, name, from, $"RF-Hybrid  ·  {mode.Name}  ·  {aboutP}", null, r.SnrDb));
+            string savedAs = Path.GetFileName(ReceivedFileSaver.Save(new ReceivedFile(name, png, 0), HybridFolder, from, when));
+            GalleryIndex.Add(HybridFolder, new GalleryEntry(savedAs, when, name, from, $"RF-Hybrid  ·  {mode.Name}  ·  {aboutP}", null, r.SnrDb));
             SendSupport.RaiseGalleryChanged();
             LiveCaption = $"{caption}\nSaved as \"{savedAs}\"";
             AppLog.Info("Receive", $"RF-Hybrid {mode.Name}" + (from is null ? "" : $" from {from}") +
@@ -129,7 +129,7 @@ public partial class ReceivePage
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PictureException)
         {
-            ShowError($"Received an RF-Hybrid picture ({mode.Name}), but couldn't save it to {AnalogFolder}: {ex.Message}");
+            ShowError($"Received an RF-Hybrid picture ({mode.Name}), but couldn't save it to {HybridFolder}: {ex.Message}");
         }
     }
 }

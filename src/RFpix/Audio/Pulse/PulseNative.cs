@@ -164,23 +164,32 @@ internal static class PulseNative
 
     private static string Text(IntPtr info, int offset) => Marshal.PtrToStringUTF8(Marshal.ReadIntPtr(info, offset)) ?? "";
 
-    /// <summary>The recording devices (not the "monitor of" ones), or the playback devices.</summary>
+    /// <summary>The recording devices, then the "monitor of" ones (what an output plays) as "This PC's sound: …"
+    /// (PcSound.cs; Dan, Dec 19, 2026); or the playback devices.</summary>
     public static List<AudioDeviceInfo> ListDevices(bool input)
     {
         Need64Bit();
         var devices = new List<AudioDeviceInfo>();
+        var monitors = new List<AudioDeviceInfo>();
         InfoCallback callback = (_, info, eol, _) =>
         {
             if (eol != 0 || info == IntPtr.Zero) return;
-            if (input && (uint)Marshal.ReadInt32(info, SourceMonitorOf) != InvalidIndex) return;   // a monitor of an output
             string name = Text(info, InfoName), description = Text(info, InfoDescription);
-            if (name.Length > 0) lock (devices) devices.Add(new AudioDeviceInfo(name, description.Length > 0 ? description : name));
+            if (name.Length == 0) return;
+            if (input && (uint)Marshal.ReadInt32(info, SourceMonitorOf) != InvalidIndex)   // a monitor of an output
+            {
+                const string prefix = "Monitor of ";
+                string output = description.StartsWith(prefix, StringComparison.Ordinal) ? description[prefix.Length..] : description;
+                lock (devices) monitors.Add(new AudioDeviceInfo(name, PcSound.NamePrefix + (output.Length > 0 ? output : name)));
+                return;
+            }
+            lock (devices) devices.Add(new AudioDeviceInfo(name, description.Length > 0 ? description : name));
         };
         using var connection = new Connection();
         connection.Run(() => input ? pa_context_get_source_info_list(connection.Context, callback, IntPtr.Zero)
                                    : pa_context_get_sink_info_list(connection.Context, callback, IntPtr.Zero));
         GC.KeepAlive(callback);
-        lock (devices) return devices.ToList();
+        lock (devices) return devices.Concat(monitors).ToList();
     }
 
     /// <summary>A recording device's level, 0 to 1 (the loudest of its channels), or null if it isn't there.</summary>

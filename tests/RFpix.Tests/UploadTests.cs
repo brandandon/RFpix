@@ -1,5 +1,6 @@
 // UploadTests.cs - checks the website upload (with a pretend server) and the time stamp.
 
+using RFpix.Gallery;
 using RFpix.Imaging;
 using RFpix.Upload;
 using Xunit;
@@ -270,16 +271,92 @@ public class UploadTests
     }
 
     [Fact]
-    public void Digital_and_analog_copies_go_to_their_own_folders_here_and_on_the_server()
+    public void Each_kind_of_copy_goes_to_its_own_folder_here_and_on_the_server()
     {
-        var s = new UploadSettings { Folder = @"D:\Copies", RemoteFolder = "/sstv/digital", RemoteFolderAnalog = "/sstv/analog", ImageCount = 3, ImageCountAnalog = 12 };
-        Assert.Equal(Path.Combine(@"D:\Copies", "Digital"), s.CopyFolder(analog: false));
-        Assert.Equal(Path.Combine(@"D:\Copies", "Analog"), s.For(analog: true).Folder);
-        Assert.Equal(3, s.For(analog: false).ImageCount);
-        Assert.Equal(12, s.For(analog: true).ImageCount);
-        Assert.Equal("/sstv/digital", s.For(analog: false).RemoteFolder);
-        Assert.Equal("/sstv/analog", s.For(analog: true).RemoteFolder);
+        var s = new UploadSettings
+        {
+            Folder = @"D:\Copies", RemoteFolder = "/sstv/digital", RemoteFolderAnalog = "/sstv/analog", RemoteFolderHybrid = "/sstv/hybrid",
+            ImageCount = 3, ImageCountAnalog = 12, ImageCountHybrid = 6,
+        };
+        Assert.Equal(Path.Combine(@"D:\Copies", "Digital"), s.CopyFolder(PictureKind.Digital));
+        Assert.Equal(Path.Combine(@"D:\Copies", "Analog"), s.For(PictureKind.Analog).Folder);
+        Assert.Equal(Path.Combine(@"D:\Copies", "RF-Hybrid"), s.For(PictureKind.Hybrid).Folder);
+        Assert.Equal(3, s.For(PictureKind.Digital).ImageCount);
+        Assert.Equal(12, s.For(PictureKind.Analog).ImageCount);
+        Assert.Equal(6, s.For(PictureKind.Hybrid).ImageCount);
+        Assert.Equal("/sstv/digital", s.For(PictureKind.Digital).RemoteFolder);
+        Assert.Equal("/sstv/analog", s.For(PictureKind.Analog).RemoteFolder);
+        Assert.Equal("/sstv/hybrid", s.For(PictureKind.Hybrid).RemoteFolder);
         Assert.Equal(@"D:\Copies", s.Folder);   // the settings themselves are unchanged
+    }
+
+    [Fact]
+    public void Settings_from_before_RF_Hybrid_had_its_own_folder_send_it_where_analog_goes()
+    {
+        // Dan, Dec 16, 2026: updating changes nothing on the website until the RF-Hybrid boxes are changed.
+        string old = """{ "Upload": true, "Host": "example.com", "Username": "u", "RemoteFolder": "/d", "RemoteFolderAnalog": "/a", "ImageCount": 3, "ImageCountAnalog": 12 }""";
+        var s = System.Text.Json.JsonSerializer.Deserialize<UploadSettings>(old)!;
+        Assert.False(s.AllInOne);
+        Assert.Null(s.RemoteFolderHybrid);
+        Assert.Equal("/a", s.For(PictureKind.Hybrid).RemoteFolder);
+        Assert.Equal(12, s.For(PictureKind.Hybrid).ImageCount);
+        Assert.Equal(new[] { PictureKind.Analog, PictureKind.Hybrid }, s.SharingWith(PictureKind.Hybrid));
+        Assert.Equal("/d", s.For(PictureKind.Digital).RemoteFolder);
+        Assert.Equal(3, s.For(PictureKind.Digital).ImageCount);
+        Assert.Null(s.Problem());
+    }
+
+    [Fact]
+    public void All_to_one_folder_sends_every_kind_there_with_one_count()
+    {
+        var s = new UploadSettings
+        {
+            AllInOne = true, RemoteFolder = "/sstv", RemoteFolderAnalog = "/a", RemoteFolderHybrid = "/h",
+            ImageCount = 9, ImageCountAnalog = 12, ImageCountHybrid = 6,
+        };
+        foreach (var kind in PictureKinds.All)
+        {
+            Assert.Equal("/sstv", s.For(kind).RemoteFolder);
+            Assert.Equal(9, s.For(kind).ImageCount);
+            Assert.Equal(Path.Combine(s.Folder, kind.Name()), s.For(kind).Folder);   // each kind's copies still apart here
+        }
+        Assert.Equal(PictureKinds.All, s.SharingWith(PictureKind.Digital));
+    }
+
+    [Fact]
+    public void Kinds_sent_to_the_same_server_folder_keep_the_largest_count_and_share_one_numbering()
+    {
+        // Analog and RF-Hybrid to the same folder (with or without slashes), 12 and 6: both keep 12, so one never deletes
+        // the other's pictures. Digital, elsewhere, keeps its own 3.
+        var s = new UploadSettings { RemoteFolder = "/d", RemoteFolderAnalog = "/sstv/", RemoteFolderHybrid = "sstv", ImageCount = 3, ImageCountAnalog = 12, ImageCountHybrid = 6 };
+        Assert.Equal(12, s.For(PictureKind.Hybrid).ImageCount);
+        Assert.Equal(12, s.For(PictureKind.Analog).ImageCount);
+        Assert.Equal(3, s.For(PictureKind.Digital).ImageCount);
+
+        string analog = NewFolder(), hybrid = NewFolder();
+        try
+        {
+            var server = new FakeServer();
+            // Each kind's uploader, as UploadService makes them: the same server folder, written two ways.
+            var a = new FolderUploader(new UploadSettings { Folder = analog, Host = "example.com", Username = "u", RemoteFolder = "/sstv", ImageCount = 3 }, _ => server);
+            var h = new FolderUploader(new UploadSettings { Folder = hybrid, Host = "example.com", Username = "u", RemoteFolder = "sstv", ImageCount = 3 }, _ => server);
+            void Up(FolderUploader u, string folder, byte n)
+            {
+                string path = Path.Combine(folder, $"p{n}.jpg");
+                File.WriteAllBytes(path, new[] { n });
+                u.UploadOne(path);
+            }
+            Up(a, analog, 1);
+            Up(h, hybrid, 2);
+            Up(a, analog, 3);
+            Up(h, hybrid, 4);
+            // One numbering: the newest of either is image1.
+            Assert.Equal(new byte[] { 4 }, server.Files["image1.jpg"]);
+            Assert.Equal(new byte[] { 3 }, server.Files["image2.jpg"]);
+            Assert.Equal(new byte[] { 2 }, server.Files["image3.jpg"]);
+            Assert.Equal(3, server.Files.Count);
+        }
+        finally { Directory.Delete(analog, true); Directory.Delete(hybrid, true); }
     }
 
     // Code review, Oct 2026: two copies saved in the same second could pick the same name; one

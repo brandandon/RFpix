@@ -325,6 +325,8 @@
             <StackPanel x:Name="HybridPanel" Spacing="6" IsVisible="False">
               <TextBlock Text="Speed" FontWeight="SemiBold" />
               <ComboBox x:Name="HybridSpeedBox" HorizontalAlignment="Stretch" />
+              <CheckBox x:Name="HybridVideoIdBox" Content="Write RF-Hybrid on the waterfall before the picture"
+                        ToolTip.Tip="A Video ID: anyone watching a waterfall can see what the signal is. RFpix stations get your callsign and the speed with the picture." />
               <CheckBox x:Name="HybridCwBox" Content="Send my callsign in CW after the picture"
                         ToolTip.Tip="Half a second after the picture ends, your callsign in Morse code: the same 750 Hz tone at 15 words per minute as the CW button." />
             </StackPanel>

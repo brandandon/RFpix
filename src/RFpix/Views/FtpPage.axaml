@@ -64,14 +64,20 @@
             <TextBox x:Name="PasswordBox" Width="220" PasswordChar="●" />
           </StackPanel>
         </WrapPanel>
+        <CheckBox x:Name="AllInOneBox" Content="Upload all pictures to one folder"
+                  ToolTip.Tip="Ticked: digital, analog and RF-Hybrid pictures all go to one folder on the server, with one numbering (image1 is the newest of any kind). Unticked: each kind has its own folder and number of pictures." />
         <WrapPanel>
           <StackPanel Spacing="4" Margin="0,0,14,8">
-            <TextBlock Text="Folder on the server for digital pictures" FontSize="13" />
+            <TextBlock x:Name="RemoteFolderLabel" Text="Folder on the server for digital pictures" FontSize="13" />
             <TextBox x:Name="RemoteFolderBox" Width="300" Watermark="blank: the folder you log in to" />
           </StackPanel>
-          <StackPanel Spacing="4" Margin="0,0,14,8">
+          <StackPanel x:Name="RemoteFolderAnalogPanel" Spacing="4" Margin="0,0,14,8">
             <TextBlock Text="Folder on the server for analog pictures" FontSize="13" />
             <TextBox x:Name="RemoteFolderAnalogBox" Width="300" Watermark="blank: the folder you log in to" />
+          </StackPanel>
+          <StackPanel x:Name="RemoteFolderHybridPanel" Spacing="4" Margin="0,0,14,8">
+            <TextBlock Text="Folder on the server for RF-Hybrid pictures" FontSize="13" />
+            <TextBox x:Name="RemoteFolderHybridBox" Width="300" Watermark="blank: the folder you log in to" />
           </StackPanel>
         </WrapPanel>
         <TextBlock x:Name="PasswordHint" Classes="Hint" TextWrapping="Wrap"
@@ -83,12 +89,16 @@
         <TextBlock Text="On the website" FontWeight="SemiBold" />
         <WrapPanel>
           <StackPanel Spacing="4" Margin="0,0,14,8" VerticalAlignment="Bottom">
-            <TextBlock Text="Pictures shown&#10;Digital" FontSize="13" TextAlignment="Center" />
+            <TextBlock x:Name="CountLabel" Text="Pictures shown&#10;Digital" FontSize="13" TextAlignment="Center" />
             <TextBox x:Name="CountBox" Width="100" />
           </StackPanel>
-          <StackPanel Spacing="4" Margin="0,0,14,8" VerticalAlignment="Bottom">
+          <StackPanel x:Name="CountAnalogPanel" Spacing="4" Margin="0,0,14,8" VerticalAlignment="Bottom">
             <TextBlock Text="Pictures shown&#10;Analog" FontSize="13" TextAlignment="Center" />
             <TextBox x:Name="CountAnalogBox" Width="100" />
+          </StackPanel>
+          <StackPanel x:Name="CountHybridPanel" Spacing="4" Margin="0,0,14,8" VerticalAlignment="Bottom">
+            <TextBlock Text="Pictures shown&#10;RF-Hybrid" FontSize="13" TextAlignment="Center" />
+            <TextBox x:Name="CountHybridBox" Width="100" />
           </StackPanel>
           <StackPanel Spacing="4" Margin="0,0,14,8" VerticalAlignment="Bottom">
             <TextBlock Text="File name (start, number, end)" FontSize="13" />

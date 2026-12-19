@@ -127,6 +127,7 @@ public partial class SendPage : UserControl, IDisposable
         HybridSpeedBox.ItemsSource = HybridMode.Speeds.Select(m => m.Details).ToList();
         HybridSpeedBox.SelectedIndex = Math.Max(0, HybridMode.Speeds.ToList().FindIndex(m => m.Id == settings.HybridSpeed));
         HybridCwBox.IsChecked = settings.HybridCw;
+        HybridVideoIdBox.IsChecked = settings.HybridVideoId;
         ModeButton(settings.Mode).IsChecked = true;
         ShowSendAs();
         _updating = false;
@@ -162,6 +163,7 @@ public partial class SendPage : UserControl, IDisposable
         AppSettings.ShowRepeaterChanged += () => Dispatcher.UIThread.Post(() => { ShowSendAs(); Refit(auto: true); });   // Settings > Operator
         HybridSpeedBox.SelectionChanged += (_, _) => OnHybridChanged();
         HybridCwBox.IsCheckedChanged += (_, _) => OnHybridChanged();
+        HybridVideoIdBox.IsCheckedChanged += (_, _) => OnHybridChanged();
         AnalogModeBox.SelectionChanged += (_, _) => OnAnalogChanged();
         // Fill and Whole: each acts only when it's the one switched on (as for Digital and Analog).
         FillButton.IsCheckedChanged += (_, _) => { if (FillButton.IsChecked == true) OnAnalogChanged(); };
