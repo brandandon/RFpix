@@ -42,20 +42,21 @@ public partial class MainWindow : Window
         _ = CheckForUpdateAsync(version);
     }
 
-    /// <summary>RF-Hybrid pictures saved with the digital ones by 0.9.0 and earlier move to the Analog folder
-    /// (RFpix.Gallery.PictureFolders.MoveHybridToAnalog), in the background; the Gallery is told if any did.</summary>
+    /// <summary>RF-Hybrid pictures saved with the analog ones by 0.9.1 (and the digital ones by 0.9.0 and earlier) move
+    /// to their own RF-Hybrid folder (RFpix.Gallery.PictureFolders.MoveHybridPictures), in the background; the Gallery
+    /// is told if any did.</summary>
     private static void MoveHybridPictures()
     {
         try
         {
-            int moved = RFpix.Gallery.PictureFolders.MoveHybridToAnalog();
+            int moved = RFpix.Gallery.PictureFolders.MoveHybridPictures();
             if (moved == 0) return;
-            RFpix.Diagnostics.AppLog.Info("Gallery", $"Moved {moved} RF-Hybrid picture{(moved == 1 ? "" : "s")} from the Received folder's Digital folder to its Analog folder.");
+            RFpix.Diagnostics.AppLog.Info("Gallery", $"Moved {moved} RF-Hybrid picture{(moved == 1 ? "" : "s")} to the Received folder's RF-Hybrid folder.");
             Avalonia.Threading.Dispatcher.UIThread.Post(RFpix.Views.SendSupport.RaiseGalleryChanged);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            RFpix.Diagnostics.AppLog.Info("Gallery", $"Couldn't move the RF-Hybrid pictures to the Analog folder: {ex.Message}");
+            RFpix.Diagnostics.AppLog.Info("Gallery", $"Couldn't move the RF-Hybrid pictures to the RF-Hybrid folder: {ex.Message}");
         }
     }
 

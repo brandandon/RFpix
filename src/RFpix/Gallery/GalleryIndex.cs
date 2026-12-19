@@ -34,15 +34,29 @@ public sealed record GalleryEntry(string File, DateTime When, string? Name = nul
     [System.Text.Json.Serialization.JsonIgnore]
     public string FullPath => System.IO.Path.Combine(Folder ?? "", File);
 
-    /// <summary>Kept with the analog pictures (else with the digital ones: HamDRM and RF-FM+): analog SSTV or
-    /// RF-Hybrid (mostly analog; Dan, Dec 10, 2026). It's in an Analog folder, or was noted as analog SSTV or
-    /// RF-Hybrid (the Sent folder, and pictures from before they were kept apart), or has the name RFpix gives
-    /// analog pictures.</summary>
+    /// <summary>Which kind it is (Dan, Dec 16, 2026: RF-Hybrid its own). RF-Hybrid: it's in an RF-Hybrid folder, or
+    /// was noted as RF-Hybrid (wherever it is: the Sent folder, or the Analog or Digital folder before it's moved).
+    /// Analog: it's in an Analog folder, or was noted as analog SSTV (the Sent folder, and pictures from before they
+    /// were kept apart), or has the name RFpix gives analog pictures. Else digital (HamDRM and RF-FM+).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsAnalog =>
-        System.IO.Path.GetFileName((Folder ?? "").TrimEnd('/', '\\')).Equals(RFpix.Receive.ReceivedFileSaver.AnalogSubfolder, StringComparison.OrdinalIgnoreCase)
-        || Settings?.StartsWith("Analog SSTV", StringComparison.Ordinal) == true || IsHybrid
-        || Settings is null && Name is { } n && n.StartsWith("SSTV ", StringComparison.Ordinal) && n.EndsWith(".png", StringComparison.OrdinalIgnoreCase);
+    public PictureKind Kind
+    {
+        get
+        {
+            string folder = System.IO.Path.GetFileName((Folder ?? "").TrimEnd('/', '\\'));
+            if (IsHybrid || folder.Equals(RFpix.Receive.ReceivedFileSaver.HybridSubfolder, StringComparison.OrdinalIgnoreCase))
+                return PictureKind.Hybrid;
+            if (folder.Equals(RFpix.Receive.ReceivedFileSaver.AnalogSubfolder, StringComparison.OrdinalIgnoreCase)
+                || Settings?.StartsWith("Analog SSTV", StringComparison.Ordinal) == true
+                || Settings is null && Name is { } n && n.StartsWith("SSTV ", StringComparison.Ordinal) && n.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                return PictureKind.Analog;
+            return PictureKind.Digital;
+        }
+    }
+
+    /// <summary>An analog SSTV picture (<see cref="Kind"/>).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsAnalog => Kind == PictureKind.Analog;
 
     /// <summary>An RF-Hybrid picture (its settings, as noted when it was received or sent, say so).</summary>
     [System.Text.Json.Serialization.JsonIgnore]

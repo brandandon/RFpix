@@ -150,24 +150,29 @@ public class GalleryTests
         Assert.False(new GalleryEntry("c.jp2", DateTime.Now, "tower.jp2", "N0ABC", "Mode B, 2.5 kHz") { Folder = root }.IsAnalog);
         Assert.True(GalleryIndex.FromName("2026-10-20 1942 SSTV Martin 1.png", DateTime.MinValue).IsAnalog);
         Assert.False(GalleryIndex.FromName("2026-10-20 1942 N0ABC tower.jp2", DateTime.MinValue).IsAnalog);
-        // RF-Hybrid goes with the analog pictures (Dan, Dec 10, 2026), wherever it is (the Sent folder, or the Digital
-        // folder before it's moved); RF-FM+ stays digital.
+        // RF-Hybrid is its own kind (Dan, Dec 16, 2026), wherever it is (the Sent folder, or the Digital or Analog folder
+        // before it's moved); RF-FM+ stays digital.
         var hybrid = new GalleryEntry("d.png", DateTime.Now, "RFPIX-TEST-18.png", "KD9DD", "RF-Hybrid  ·  DD20  ·  about P1");
         Assert.True(hybrid.IsHybrid);
-        Assert.True((hybrid with { Folder = Path.Combine(root, "Digital") }).IsAnalog);
-        Assert.True((hybrid with { Folder = Path.Combine("x", "Sent") }).IsAnalog);
-        Assert.False(new GalleryEntry("e.jpg", DateTime.Now, "e.jpg", null, "RF-FM+ speed 3, fountain 20%") { Folder = root }.IsAnalog);
+        Assert.Equal(PictureKind.Hybrid, (hybrid with { Folder = Path.Combine(root, "Digital") }).Kind);
+        Assert.Equal(PictureKind.Hybrid, (hybrid with { Folder = Path.Combine(root, "Analog") }).Kind);
+        Assert.Equal(PictureKind.Hybrid, (hybrid with { Folder = Path.Combine("x", "Sent") }).Kind);
+        Assert.False((hybrid with { Folder = Path.Combine(root, "Analog") }).IsAnalog);
+        Assert.Equal(PictureKind.Hybrid, new GalleryEntry("f.png", DateTime.Now) { Folder = Path.Combine(root, "RF-Hybrid") }.Kind);
+        Assert.Equal(PictureKind.Analog, new GalleryEntry("a.png", DateTime.Now) { Folder = Path.Combine(root, "Analog") }.Kind);
+        Assert.Equal(PictureKind.Digital, new GalleryEntry("e.jpg", DateTime.Now, "e.jpg", null, "RF-FM+ speed 3, fountain 20%") { Folder = root }.Kind);
     }
 
     [Fact]
-    public void RF_Hybrid_pictures_saved_with_the_digital_ones_move_to_Analog_with_their_details()
+    public void RF_Hybrid_pictures_saved_with_the_digital_or_analog_ones_move_to_their_own_folder_with_their_details()
     {
         string received = NewFolder();
-        string digital = Path.Combine(received, "Digital"), analog = Path.Combine(received, "Analog");
+        string digital = Path.Combine(received, "Digital"), analog = Path.Combine(received, "Analog"), own = Path.Combine(received, "RF-Hybrid");
         try
         {
             Directory.CreateDirectory(digital);
             Directory.CreateDirectory(analog);
+            Directory.CreateDirectory(own);
             var when = new DateTime(2026, 12, 9, 20, 25, 0);
             void Picture(string folder, string file, string settings, byte content)
             {
@@ -177,24 +182,30 @@ public class GalleryTests
             Picture(digital, "2026-12-09 2025 KD9DD TEST-18.png", "RF-Hybrid  ·  DD20  ·  about P1", 1);
             Picture(digital, "2026-12-09 2026 KD9DD tower.jp2", "Mode B · 2.5 kHz", 2);                  // HamDRM: stays
             Picture(digital, "2026-12-09 2027 KD9DD fm.jpg", "RF-FM+ speed 3, fountain 20%", 3);         // RF-FM+: stays
-            Picture(digital, "2026-12-09 2028 KD9DD same.png", "RF-Hybrid  ·  DD20W  ·  about P2", 4);
-            Picture(analog, "2026-12-09 2028 KD9DD same.png", "Analog SSTV  ·  Martin 1", 5);           // the name's taken
+            Picture(analog, "2026-12-09 2028 KD9DD same.png", "RF-Hybrid  ·  DD20W  ·  about P2", 4);   // saved by 0.9.1
+            Picture(analog, "2026-12-09 2029 KD9DD martin.png", "Analog SSTV  ·  Martin 1", 5);         // analog: stays
+            Picture(own, "2026-12-09 2028 KD9DD same.png", "RF-Hybrid  ·  DD60  ·  about P3", 6);       // the name's taken
 
-            Assert.Equal(2, PictureFolders.MoveHybridToAnalog(digital, analog));
+            Assert.Equal(1, PictureFolders.MoveHybrid(digital, own));
+            Assert.Equal(1, PictureFolders.MoveHybrid(analog, own));
 
             Assert.Equal(new[] { "2026-12-09 2026 KD9DD tower.jp2", "2026-12-09 2027 KD9DD fm.jpg" },
                          GalleryIndex.List(digital).Select(e => e.File).OrderBy(f => f).ToArray());
-            var moved = GalleryIndex.List(analog).ToDictionary(e => e.File);
+            Assert.Equal(new[] { "2026-12-09 2029 KD9DD martin.png" }, GalleryIndex.List(analog).Select(e => e.File).ToArray());
+            var moved = GalleryIndex.List(own).ToDictionary(e => e.File);
             Assert.Equal(3, moved.Count);
+            Assert.All(moved.Values, e => Assert.Equal(PictureKind.Hybrid, e.Kind));
             Assert.Equal("RF-Hybrid  ·  DD20  ·  about P1", moved["2026-12-09 2025 KD9DD TEST-18.png"].Settings);
             Assert.Equal(1.0, moved["2026-12-09 2025 KD9DD TEST-18.png"].QualityDb);
             Assert.Equal("RF-Hybrid  ·  DD20W  ·  about P2", moved["2026-12-09 2028 KD9DD same (2).png"].Settings);
-            Assert.Equal(new byte[] { 4 }, File.ReadAllBytes(Path.Combine(analog, "2026-12-09 2028 KD9DD same (2).png")));
-            Assert.Equal("Analog SSTV  ·  Martin 1", moved["2026-12-09 2028 KD9DD same.png"].Settings);   // untouched
+            Assert.Equal(new byte[] { 4 }, File.ReadAllBytes(Path.Combine(own, "2026-12-09 2028 KD9DD same (2).png")));
+            Assert.Equal("RF-Hybrid  ·  DD60  ·  about P3", moved["2026-12-09 2028 KD9DD same.png"].Settings);   // untouched
             Assert.DoesNotContain(GalleryIndex.Entries(digital), e => e.IsHybrid);
+            Assert.DoesNotContain(GalleryIndex.Entries(analog), e => e.IsHybrid);
 
-            Assert.Equal(0, PictureFolders.MoveHybridToAnalog(digital, analog));                         // nothing left to do
-            Assert.Equal(0, PictureFolders.MoveHybridToAnalog(Path.Combine(received, "none"), analog)); // no Digital folder
+            Assert.Equal(0, PictureFolders.MoveHybrid(digital, own));                         // nothing left to do
+            Assert.Equal(0, PictureFolders.MoveHybrid(analog, own));
+            Assert.Equal(0, PictureFolders.MoveHybrid(Path.Combine(received, "none"), own)); // no such folder
         }
         finally { Directory.Delete(received, true); }
     }

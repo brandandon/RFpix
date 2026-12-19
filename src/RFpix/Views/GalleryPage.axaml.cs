@@ -3,9 +3,9 @@
 // What happens here:
 //   1. Each time the page is shown (or a picture is received or sent while it shows), the
 //      chosen folder is listed (GalleryIndex): the newest first, grouped by day, filtered
-//      by the Find box. Received pictures are shown in two halves side by side, digital
-//      (HamDRM) on the left and analog SSTV on the right; sent ones in one list, each saying
-//      which it went out as.
+//      by the Find box. Received pictures are shown in three lists side by side, digital
+//      (HamDRM, RF-FM+) on the left, analog SSTV in the middle and RF-Hybrid on the right (its own
+//      since Dan, Dec 16, 2026); sent ones in one list, each saying which it went out as.
 //   2. A tile is made for each picture, and the thumbnails are drawn one by one in the
 //      background (a big JPEG 2000 or AVIF takes a moment to decode). They're kept, so
 //      coming back to the page is quick.
@@ -65,7 +65,7 @@ public partial class GalleryPage : UserControl
 
     private string Folder => ShowingSent ? PictureFolders.Sent : PictureFolders.Received;
 
-    // Received pictures are in the Received folder's Digital and Analog folders (and, from
+    // Received pictures are in the Received folder's Digital, Analog and RF-Hybrid folders (and, from
     // before they were kept apart, the Received folder itself).
     private string[] Folders => ShowingSent ? new[] { Folder } : PictureFolders.AllReceived;
 
@@ -121,6 +121,7 @@ public partial class GalleryPage : UserControl
         DaysPanel.Children.Clear();
         DigitalDays.Children.Clear();
         AnalogDays.Children.Clear();
+        HybridDays.Children.Clear();
         _tiles.Clear();
         EmptyText.IsVisible = false;
         if (ShowingSent)
@@ -130,20 +131,24 @@ public partial class GalleryPage : UserControl
         }
         else
         {
-            // Each half shows its newest pictures.
-            var digital = entries.Where(e => !e.IsAnalog).ToList();
-            var analog = entries.Where(e => e.IsAnalog).ToList();
+            // Each list shows its newest pictures.
+            var digital = entries.Where(e => e.Kind == PictureKind.Digital).ToList();
+            var analog = entries.Where(e => e.Kind == PictureKind.Analog).ToList();
+            var hybrid = entries.Where(e => e.Kind == PictureKind.Hybrid).ToList();
             DigitalHeading.Text = $"Digital ({digital.Count})";
             AnalogHeading.Text = $"Analog ({analog.Count})";
+            HybridHeading.Text = $"RF-Hybrid ({hybrid.Count})";
             var shownDigital = digital.Take(MaxShown).ToList();
             var shownAnalog = analog.Take(MaxShown).ToList();
-            BuildDays(DigitalDays, DigitalEmpty, shownDigital, digital.Count, "Digital (HamDRM) pictures you receive are kept here.");
+            var shownHybrid = hybrid.Take(MaxShown).ToList();
+            BuildDays(DigitalDays, DigitalEmpty, shownDigital, digital.Count, "Digital (DRM and RF-FM+) pictures you receive are kept here.");
             BuildDays(AnalogDays, AnalogEmpty, shownAnalog, analog.Count, "Analog SSTV pictures you receive are kept here.");
-            _entries = shownDigital.Concat(shownAnalog).OrderByDescending(e => e.When).ToList();
+            BuildDays(HybridDays, HybridEmpty, shownHybrid, hybrid.Count, "RF-Hybrid pictures you receive are kept here.");
+            _entries = shownDigital.Concat(shownAnalog).Concat(shownHybrid).OrderByDescending(e => e.When).ToList();
         }
         if (problem is not null)
         {
-            DigitalEmpty.IsVisible = AnalogEmpty.IsVisible = false;
+            DigitalEmpty.IsVisible = AnalogEmpty.IsVisible = HybridEmpty.IsVisible = false;
             EmptyText.Text = problem;
             EmptyText.IsVisible = true;
         }
@@ -204,7 +209,7 @@ public partial class GalleryPage : UserControl
         RenderOptions.SetBitmapInterpolationMode(image, BitmapInterpolationMode.HighQuality);
         if (_thumbnails.TryGetValue(Key(entry), out var t)) image.Source = t.Bitmap;
         string who = ShowingSent ? "" : entry.Callsign is { Length: > 0 } c ? $"{c}  ·  " : "";
-        string kind = ShowingSent ? (entry.IsAnalog ? "  ·  Analog" : "  ·  Digital") : "";
+        string kind = ShowingSent ? $"  ·  {entry.Kind.Name()}" : "";
         var tile = new Button
         {
             Classes = { "Tile" },

@@ -1,6 +1,6 @@
 <!--
   GalleryPage.axaml - the Gallery page: every picture received and sent, newest first,
-  grouped by day; received pictures in two halves, digital (HamDRM) and analog SSTV. Click one for its details (who, when, the settings it came with, the
+  grouped by day; received pictures in three lists, digital (HamDRM, RF-FM+), analog SSTV and RF-Hybrid. Click one for its details (who, when, the settings it came with, the
   signal); double-click to open it full size. "Send this picture" opens it on the Send tab.
   The pictures are the files in the Received and Sent folders; the tiles are made in the code.
 -->
@@ -76,8 +76,8 @@
           <StackPanel x:Name="DaysPanel" Margin="0,0,12,12" />
         </ScrollViewer>
       </controls:Flex>
-      <!-- Received: digital pictures on the left, analog on the right, each by day -->
-      <Grid Grid.Column="0" x:Name="SplitPanel" ColumnDefinitions="*,*" ColumnSpacing="16" IsVisible="False">
+      <!-- Received: digital pictures on the left, analog in the middle, RF-Hybrid on the right, each by day -->
+      <Grid Grid.Column="0" x:Name="SplitPanel" ColumnDefinitions="*,*,*" ColumnSpacing="16" IsVisible="False">
         <Grid Grid.Column="0" RowDefinitions="Auto,*">
           <TextBlock x:Name="DigitalHeading" Text="Digital" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,6" />
           <controls:Flex Grid.Row="1" Min="200">
@@ -96,6 +96,16 @@
             </ScrollViewer>
           </controls:Flex>
           <TextBlock Grid.Row="1" x:Name="AnalogEmpty" Classes="Hint" TextWrapping="Wrap" IsVisible="False"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" MaxWidth="260" />
+        </Grid>
+        <Grid Grid.Column="2" RowDefinitions="Auto,*">
+          <TextBlock x:Name="HybridHeading" Text="RF-Hybrid" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,6" />
+          <controls:Flex Grid.Row="1" Min="200">
+            <ScrollViewer>
+              <StackPanel x:Name="HybridDays" Margin="0,0,12,12" />
+            </ScrollViewer>
+          </controls:Flex>
+          <TextBlock Grid.Row="1" x:Name="HybridEmpty" Classes="Hint" TextWrapping="Wrap" IsVisible="False"
                      HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" MaxWidth="260" />
         </Grid>
       </Grid>

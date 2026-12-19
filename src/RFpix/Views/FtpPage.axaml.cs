@@ -7,6 +7,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using RFpix.Gallery;
 using RFpix.Settings;
 using RFpix.Upload;
 
@@ -28,6 +29,7 @@ public partial class FtpPage : UserControl, IDisposable
         SaveCopiesBox.IsCheckedChanged += (_, _) => StampBox.IsEnabled = CopySentBox.IsEnabled = SaveCopiesBox.IsChecked == true;
         NoVisPercentBox.ItemsSource = UploadSettings.NoVisPercents.Select(p => $"{p}%").ToArray();
         NoVisBox.IsCheckedChanged += (_, _) => NoVisPercentBox.IsEnabled = NoVisBox.IsChecked == true;
+        AllInOneBox.IsCheckedChanged += (_, _) => ShowAllInOne();
         Show(AppSettings.Current.Upload);
         LogBox.Text = string.Join("\n", UploadService.RecentLog);
         UploadService.Logged += OnLogged;
@@ -50,14 +52,28 @@ public partial class FtpPage : UserControl, IDisposable
         UserBox.Text = s.Username;
         PasswordBox.Text = "";
         PasswordBox.Watermark = s.ProtectedPassword is null ? "" : "(saved; type to change)";
+        AllInOneBox.IsChecked = s.AllInOne;
         RemoteFolderBox.Text = s.RemoteFolder;
         RemoteFolderAnalogBox.Text = s.RemoteFolderAnalog;
+        RemoteFolderHybridBox.Text = s.RemoteFolderHybrid ?? s.RemoteFolderAnalog;   // until set: the analog one, as before
         CountBox.Text = s.ImageCount.ToString();
         CountAnalogBox.Text = s.ImageCountAnalog.ToString();
+        CountHybridBox.Text = (s.ImageCountHybrid ?? s.ImageCountAnalog).ToString();
+        ShowAllInOne();
         PrefixBox.Text = s.RemotePrefix;
         ExtensionBox.Text = s.RemoteExtension;
         ArchiveBox.Text = s.ArchiveName;
         StableBox.Text = s.StableSeconds.ToString("0.#");
+    }
+
+    /// <summary>"Upload all pictures to one folder": one server folder and one count for every kind, or one each.</summary>
+    private void ShowAllInOne()
+    {
+        bool one = AllInOneBox.IsChecked == true;
+        RemoteFolderLabel.Text = one ? "Folder on the server for all pictures" : "Folder on the server for digital pictures";
+        CountLabel.Text = one ? "Pictures shown\nAll" : "Pictures shown\nDigital";
+        RemoteFolderAnalogPanel.IsVisible = RemoteFolderHybridPanel.IsVisible = !one;
+        CountAnalogPanel.IsVisible = CountHybridPanel.IsVisible = !one;
     }
 
     // FTP and FTPS use port 21, SFTP 22: switch it if it's still one of those.
@@ -72,8 +88,19 @@ public partial class FtpPage : UserControl, IDisposable
     {
         var old = AppSettings.Current.Upload;
         if (!int.TryParse(PortBox.Text?.Trim(), out int port)) return (null, "The port must be a number (usually 21, or 22 for SFTP).");
-        if (!int.TryParse(CountBox.Text?.Trim(), out int count) || count < 1) return (null, "Pictures shown (digital) must be a whole number, 1 or more.");
-        if (!int.TryParse(CountAnalogBox.Text?.Trim(), out int countAnalog) || countAnalog < 1) return (null, "Pictures shown (analog) must be a whole number, 1 or more.");
+        bool one = AllInOneBox.IsChecked == true;
+        if (!int.TryParse(CountBox.Text?.Trim(), out int count) || count < 1) return (null, $"Pictures shown ({(one ? "all" : "digital")}) must be a whole number, 1 or more.");
+        // Hidden with "all to one folder": kept as they were if they don't read.
+        if (!int.TryParse(CountAnalogBox.Text?.Trim(), out int countAnalog) || countAnalog < 1)
+        {
+            if (!one) return (null, "Pictures shown (analog) must be a whole number, 1 or more.");
+            countAnalog = old.ImageCountAnalog;
+        }
+        if (!int.TryParse(CountHybridBox.Text?.Trim(), out int countHybrid) || countHybrid < 1)
+        {
+            if (!one) return (null, "Pictures shown (RF-Hybrid) must be a whole number, 1 or more.");
+            countHybrid = old.ImageCountHybrid ?? old.ImageCountAnalog;
+        }
         if (!double.TryParse(StableBox.Text?.Trim(), out double stable) || stable < 0) return (null, "The wait must be a number of seconds (0 or more).");
         string ext = (ExtensionBox.Text ?? "").Trim();
         if (ext.Length > 0 && !ext.StartsWith('.')) ext = "." + ext;
@@ -97,11 +124,14 @@ public partial class FtpPage : UserControl, IDisposable
             Port = port,
             Username = (UserBox.Text ?? "").Trim(),
             ProtectedPassword = typed.Length > 0 ? Secrets.Protect(typed) : old.ProtectedPassword,
+            AllInOne = one,
             RemoteFolder = (RemoteFolderBox.Text ?? "").Trim(),
             RemoteFolderAnalog = (RemoteFolderAnalogBox.Text ?? "").Trim(),
+            RemoteFolderHybrid = (RemoteFolderHybridBox.Text ?? "").Trim(),
             StableSeconds = stable,
             ImageCount = count,
             ImageCountAnalog = countAnalog,
+            ImageCountHybrid = countHybrid,
             RemotePrefix = (PrefixBox.Text ?? "").Trim(),
             RemoteExtension = ext,
         };
@@ -117,9 +147,20 @@ public partial class FtpPage : UserControl, IDisposable
         AppSettings.Current.Save();
         UploadService.Restart();
         Show(s);
-        ShowStatus(s.Upload ? $"Saved. Uploading new pictures from {s.CopyFolder(false)} and {s.CopyFolder(true)} to {s.Host}."
-                   : s.SaveCopies ? $"Saved. Copies go to {s.CopyFolder(false)} and {s.CopyFolder(true)}; uploading is off."
+        string folders = $"the Digital, Analog and RF-Hybrid folders in {s.Folder}";
+        ShowStatus(s.Upload ? $"Saved. Uploading new pictures from {folders} to {s.Host}.{Sharing(s)}"
+                   : s.SaveCopies ? $"Saved. Copies go to {folders}; uploading is off."
                    : "Saved. Copies and uploading are off.", problem: false);
+    }
+
+    /// <summary>A note when kinds share a server folder (not all of them, which "all to one folder" already says): they
+    /// share one numbering, image1 to the largest number set for them.</summary>
+    private static string Sharing(UploadSettings s)
+    {
+        if (s.AllInOne) return $" All of them go to one folder, image1 to image{s.ImageCount}.";
+        var groups = PictureKinds.All.Select(s.SharingWith).Where(g => g.Length > 1).DistinctBy(g => g[0]).ToList();
+        return string.Concat(groups.Select(g =>
+            $" {string.Join(" and ", g.Select(k => k.Name()))} go to the same server folder, so they share one numbering, image1 to image{s.SharedCount(g[0])}."));
     }
 
     /// <summary>Forgets the server's remembered identity (FTPS and SFTP), for one that really changed: the next
@@ -153,10 +194,10 @@ public partial class FtpPage : UserControl, IDisposable
         ShowStatus($"Connecting to {s.Host} ({s.Protocol}, port {s.Port})…", problem: false);
         try
         {
-            // Both folders on the server: digital, then analog.
-            string result = await Task.Run(() =>
-                "Digital: " + FolderUploader.Test(s.For(analog: false), RemoteFolders.Connect) + "\n" +
-                "Analog: " + FolderUploader.Test(s.For(analog: true), RemoteFolders.Connect));
+            // Each folder on the server (kinds sharing one are tested once): digital, analog, RF-Hybrid.
+            var groups = PictureKinds.All.Select(s.SharingWith).DistinctBy(g => g[0]).ToList();
+            string result = await Task.Run(() => string.Join("\n", groups.Select(g =>
+                $"{string.Join(", ", g.Select(k => k.Name()))}: {FolderUploader.Test(s.For(g[0]), RemoteFolders.Connect)}")));
             ShowStatus(result, problem: false);
             UploadService.Add($"Test: {result}");
         }
