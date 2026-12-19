@@ -122,6 +122,17 @@ public sealed class WasapiAudioInput : IAudioInput
 
     public void Start(string deviceId)
     {
+        // One program's sound: Windows hands its sound client over on one of its own (MTA) threads, and that client
+        // can't be passed to the app's window (STA) thread: used there, it fails with "Specified cast is not valid"
+        // (0x80004002). So it's set up on a pool thread (MTA); the loop's own thread is MTA too.
+        if (PcSound.ProgramOf(deviceId) is not null && Thread.CurrentThread.GetApartmentState() != ApartmentState.MTA)
+            Task.Run(() => StartHere(deviceId)).GetAwaiter().GetResult();
+        else
+            StartHere(deviceId);
+    }
+
+    private void StartHere(string deviceId)
+    {
         Stop();
         AudioClient? client = null;
         EventWaitHandle? ready = null;

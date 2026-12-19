@@ -70,4 +70,13 @@ public class PcSoundTests
         Assert.Equal(0, clock.SilenceNeeded(3.6));
         Assert.InRange(clock.SilenceNeeded(3.8), 0.3 * 48000 - 1, 0.3 * 48000 + 1);   // from the last sound on
     }
+
+    [Fact]
+    public void This_PCs_sound_is_known_by_its_name_on_Windows_and_Linux_alike()
+    {
+        Assert.True(PcSound.IsListed(PcSound.NamePrefix + "Speakers (Realtek)"));
+        Assert.True(PcSound.IsListed(PcSound.NamePrefix + "Google Chrome"));
+        Assert.False(PcSound.IsListed("Microphone (USB Audio CODEC)"));
+        Assert.False(PcSound.IsListed(null));
+    }
 }

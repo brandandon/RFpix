@@ -120,7 +120,13 @@ public partial class SettingsPage : UserControl, IDisposable
         var problems = new List<string>();
         try
         {
-            var inputs = _input.GetDevices();
+            // This PC's sound only when ticked, or when it's the input picked (so the choice still shows).
+            var all = _input.GetDevices();
+            string? pickedId = AppSettings.Current.InputDeviceId;
+            if (pickedId is not null && (PcSound.Is(pickedId) || PcSound.IsListed(all.FirstOrDefault(d => d.Id == pickedId)?.Name)))
+                AppSettings.Current.ShowPcSound = true;
+            ShowPcSoundBox.IsChecked = AppSettings.Current.ShowPcSound;
+            var inputs = all.Where(d => AppSettings.Current.ShowPcSound || !PcSound.IsListed(d.Name)).ToList();
             InputBox.ItemsSource = inputs;
             InputBox.SelectedItem = inputs.FirstOrDefault(d => d.Id == AppSettings.Current.InputDeviceId);
             if (inputs.Count == 0) problems.Add("No recording devices found. Check the radio's USB cable and power, then click Refresh.");
@@ -143,6 +149,22 @@ public partial class SettingsPage : UserControl, IDisposable
         DeviceProblemText.Text = string.Join("\n", problems.Distinct());
         DeviceProblemText.IsVisible = problems.Count > 0;
         foreach (string problem in problems.Distinct()) AppLog.Error("Settings", problem);
+    }
+
+    private void OnShowPcSoundChanged(object? sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        bool show = ShowPcSoundBox.IsChecked == true;
+        if (!show && (PcSound.Is(AppSettings.Current.InputDeviceId) || PcSound.IsListed((InputBox.SelectedItem as AudioDeviceInfo)?.Name)))
+        {
+            ShowPcSoundBox.IsChecked = true;   // hiding it would hide the input picked: pick the radio first
+            DeviceProblemText.Text = "This PC's sound is the input picked now. Pick the radio's sound input first, then untick this.";
+            DeviceProblemText.IsVisible = true;
+            return;
+        }
+        AppSettings.Current.ShowPcSound = show;
+        AppSettings.Current.Save();
+        LoadDevices();
     }
 
     private void OnRefreshClick(object? sender, RoutedEventArgs e)
