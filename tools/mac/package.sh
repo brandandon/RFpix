@@ -87,9 +87,12 @@ plutil -lint "$APP/Contents/Info.plist"
 # counts everything in Contents/MacOS as part of the program), then the program, then the app ----
 # codesign says "replacing existing signature" for each file that was already signed; that's kept
 # out of the way in sign.log, but if signing fails, its messages are shown here.
-# --timestamp=none: an ad hoc signature needs no time from Apple's server, and asking for one failed on GitHub's
-# Apple Silicon machines in Dec 2026 ("timestamps differ by 182 seconds - check your system clock", on .NET's
-# libclrgc.dylib, which comes signed and timestamped by Microsoft).
+# Dec 2026: on GitHub's Apple Silicon machines codesign refused .NET's libclrgc.dylib ("timestamps differ by 182
+# seconds - check your system clock"), as it came, signed by Microsoft. So each file's old signature is taken off,
+# and its date set to now, before it's signed ad hoc; and no time is asked of Apple's server (--timestamp=none: an
+# ad hoc signature needs none).
+find "$APP" -exec touch {} +
+find "$APP/Contents/MacOS" -type f ! -name RFpix -print0 | xargs -0 -n 50 codesign --remove-signature 2> /dev/null || true
 if ! find "$APP/Contents/MacOS" -type f ! -name RFpix -print0 | xargs -0 -n 50 codesign --force --timestamp=none --sign - 2> "$WORK/sign.log"; then
   grep -v "replacing existing signature" "$WORK/sign.log" >&2 || true
   echo "Signing the files inside RFpix.app failed (the messages above say which)." >&2
