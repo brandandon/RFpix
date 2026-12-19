@@ -87,13 +87,16 @@ plutil -lint "$APP/Contents/Info.plist"
 # counts everything in Contents/MacOS as part of the program), then the program, then the app ----
 # codesign says "replacing existing signature" for each file that was already signed; that's kept
 # out of the way in sign.log, but if signing fails, its messages are shown here.
-if ! find "$APP/Contents/MacOS" -type f ! -name RFpix -print0 | xargs -0 -n 50 codesign --force --sign - 2> "$WORK/sign.log"; then
+# --timestamp=none: an ad hoc signature needs no time from Apple's server, and asking for one failed on GitHub's
+# Apple Silicon machines in Dec 2026 ("timestamps differ by 182 seconds - check your system clock", on .NET's
+# libclrgc.dylib, which comes signed and timestamped by Microsoft).
+if ! find "$APP/Contents/MacOS" -type f ! -name RFpix -print0 | xargs -0 -n 50 codesign --force --timestamp=none --sign - 2> "$WORK/sign.log"; then
   grep -v "replacing existing signature" "$WORK/sign.log" >&2 || true
   echo "Signing the files inside RFpix.app failed (the messages above say which)." >&2
   exit 1
 fi
-codesign --force --sign - --entitlements tools/mac/RFpix.entitlements "$APP/Contents/MacOS/RFpix"
-codesign --force --sign - --entitlements tools/mac/RFpix.entitlements "$APP"
+codesign --force --timestamp=none --sign - --entitlements tools/mac/RFpix.entitlements "$APP/Contents/MacOS/RFpix"
+codesign --force --timestamp=none --sign - --entitlements tools/mac/RFpix.entitlements "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
 
 # ---- 5. the installer ----
