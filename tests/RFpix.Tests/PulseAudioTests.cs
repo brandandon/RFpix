@@ -22,14 +22,19 @@ public class PulseAudioTests
     private static bool Ready => OperatingSystem.IsLinux() && Environment.GetEnvironmentVariable("RFPIX_PULSE_TEST") == "1";
 
     [Fact]
-    public void The_sound_devices_are_listed_without_the_monitors()
+    public void The_sound_devices_are_listed_with_the_monitors_last_as_this_PCs_sound()
     {
         if (!Ready) return;
         using var input = new PulseAudioInput();
         using var output = new PulseAudioOutput();
-        var inputs = input.GetDevices();
+        var inputs = input.GetDevices().ToList();
         Assert.Contains(inputs, d => d.Id == In);
-        Assert.DoesNotContain(inputs, d => d.Id.EndsWith(".monitor"));
+        // The monitors (what an output plays) come after the real inputs, as "This PC's sound: …" (Dec 19, 2026).
+        var monitors = inputs.Where(d => d.Id.EndsWith(".monitor", StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(monitors);
+        Assert.All(monitors, m => Assert.StartsWith(PcSound.NamePrefix, m.Name));
+        Assert.True(inputs.FindIndex(d => d.Id == In) < inputs.IndexOf(monitors[0]));
+        Assert.DoesNotContain(inputs, d => !d.Id.EndsWith(".monitor", StringComparison.Ordinal) && d.Name.StartsWith(PcSound.NamePrefix, StringComparison.Ordinal));
         Assert.Contains(output.GetDevices(), d => d.Id == Out);
     }
 
