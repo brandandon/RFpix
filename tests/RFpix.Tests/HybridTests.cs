@@ -155,6 +155,29 @@ public class HybridTests
     }
 
     [Fact]
+    public void The_Video_ID_writes_RF_Hybrid_before_the_picture_and_the_picture_still_comes_through()
+    {
+        // Dan, Dec 16, 2026: "RF-Hybrid" on the waterfall before the picture, nothing else.
+        Assert.Equal("RF-Hybrid", HybridVideoId.Text);
+        var mode = HybridMode.Quick;
+        var sent = Picture(mode);
+        var picture = HybridPicture.Transmit(sent, mode, "N0CALL", "videoid.jpg");
+        var sound = HybridVideoId.Before(picture);
+        double extra = (sound.Length - picture.Length) / 48000.0;
+        Assert.Equal(HybridVideoId.Time.TotalSeconds, extra, 2);
+        Assert.InRange(extra, 1, 8);
+        // The text is first: the picture's sound is the end of it, unchanged.
+        Assert.Equal(picture, sound[^picture.Length..]);
+        Assert.Contains(sound[..(int)(0.5 * 48000)], v => v != 0);
+
+        var (events, final) = Listen(HfPictureBench.Heard(sound, HfCondition.Moderate, 6, seed: 6));
+        Assert.Equal(1, events.Count(e => e.StartsWith("started")));
+        Assert.Equal("finished with a picture", events[^1]);
+        Assert.Equal("N0CALL", final!.Callsign);
+        Assert.True(PictureQuality.Psnr(sent, PictureQuality.Align(sent, final.Picture!)) > 20);
+    }
+
+    [Fact]
     public void Live_two_pictures_one_after_the_other_both_come_through()
     {
         var mode = HybridMode.Quick;
