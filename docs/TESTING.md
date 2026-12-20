@@ -30,6 +30,9 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
 - **The whole manual on the Help page:** the contents on the left (a section at a time), **Search the manual**, the
   manual's pictures, links inside it going to that part of it, and the buttons to the sections either side. Close and
   reopen RFpix: the Help page opens where you left it. Tell us anything that shows wrongly (a table, a list, a picture).
+- **RF-Hybrid pictures not found:** if one is on the waterfall but never shows *Receiving RF-Hybrid*, click **Record**
+  before the next one and send the recording with your log. The log now notes how each RF-Hybrid search went, and when
+  This PC's sound stops and starts.
 - **RF-Hybrid's P is a step stricter** from P2 up (P5 36 dB PSNR and up, P4 30, P3 26, P2 22, P1 13): what RFpix called
   P2 should now look P1 to you, and P3 P2. Tell us how the "about P" on received pictures compares with what you'd give.
 

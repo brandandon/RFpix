@@ -46,6 +46,7 @@ public partial class ReceivePage
         _hybrid.Started += mode => Dispatcher.UIThread.Post(() => ShowHybridStart(mode));
         _hybrid.Progress += (r, share) => Dispatcher.UIThread.Post(() => ShowHybridProgress(r, share));
         _hybrid.Finished += (mode, r) => Dispatcher.UIThread.Post(() => ShowHybridPicture(mode, r));
+        _hybrid.Note += note => AppLog.Info("Receive", note);   // how the search and decodes go (Dec 20, 2026)
     }
 
     /// <summary>An RF-Hybrid test (18 to 20) scored against RFpix's own copy, or a transmission that didn't come

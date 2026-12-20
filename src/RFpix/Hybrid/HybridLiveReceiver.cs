@@ -48,6 +48,16 @@ public sealed class HybridLiveReceiver
     private HybridReception? _latest;
     private Task _work = Task.CompletedTask;
 
+    // The safety net (Dan, Dec 20, 2026: on the air, pictures sent minutes apart weren't found, though the sound was
+    // fine, until RFpix was restarted). Each search or decode has a number; one that runs past StuckSeconds is given
+    // up on (logged), and its result, if it ever comes, is ignored, so the receiver keeps looking.
+    private int _job;                                         // the number of the search or decode running
+    private long _busySince;                                  // when it started (Environment.TickCount64)
+    // For the log: searches that saw something like RF-Hybrid but couldn't find its start, since the last note.
+    private int _unfound;
+    private double _unfoundLongest;
+    private long _unfoundSince;
+
     /// <summary>A transmission was found: its speed (on a worker thread or the audio thread).</summary>
     public event Action<HybridMode>? Started;
 
@@ -58,6 +68,14 @@ public sealed class HybridLiveReceiver
     /// <summary>The transmission is over: the final decode (its Picture is null if the digital part never
     /// came through).</summary>
     public event Action<HybridMode, HybridReception?>? Finished;
+
+    /// <summary>A line for the log, about how the search and decodes are going (Dec 20, 2026): how long after its
+    /// start a transmission was found and how long the search took, searches that run long, something like RF-Hybrid
+    /// heard whose start couldn't be found, and a search or decode given up on.</summary>
+    public event Action<string>? Note;
+
+    /// <summary>How long a search or decode may run before it's given up on and the receiver looks afresh.</summary>
+    public double StuckSeconds { get; init; } = 60;
 
     /// <summary>How far back the longer look goes, in seconds, when the quick look sees something but the last 8 seconds
     /// can't say which speed it is or where it started (0: no longer look). Benched Dec 11, 2026 (white noise through a
@@ -115,11 +133,13 @@ public sealed class HybridLiveReceiver
     /// <summary>Forget everything (switching between the radio and a recording).</summary>
     public void Reset()
     {
-        _work.Wait();
+        // Waits for a search or decode to finish, but not for one that's stuck: it's given up on below.
+        _work.Wait(TimeSpan.FromSeconds(Inline ? 0 : 5));
         lock (_lock)
         {
             _soundStart = 0; _soundCount = 0; _nextLook = LookBack; _nextLongLook = 0; _lastEnd = long.MinValue / 2;
             _mode = null; _latest = null; _decoding = _finishing = false;
+            _job++; _unfound = 0; _unfoundLongest = 0;
         }
     }
 
@@ -147,6 +167,18 @@ public sealed class HybridLiveReceiver
     private void Step(bool atEnd)
     {
         Action? job = null;
+        string? note = null;
+        lock (_lock)
+        {
+            if (_decoding && !Inline && (Environment.TickCount64 - _busySince) / 1000.0 > StuckSeconds)
+            {
+                // Given up on: a newer job's number means its result is ignored if it ever comes.
+                note = $"RF-Hybrid: a {(_mode is null ? "search" : "decode")} has taken over {StuckSeconds:0} s; given up on, looking afresh.";
+                _job++;
+                _decoding = false;
+            }
+        }
+        if (note is not null) Note?.Invoke(note);
         lock (_lock)
         {
             if (_decoding) return;                     // one decode at a time; the next step looks again
@@ -167,7 +199,9 @@ public sealed class HybridLiveReceiver
                     if (longer.Length <= look.Length) longer = null;
                 }
                 _decoding = true;
-                job = () => Look(look, lookStart, longer, longerStart, atEnd);
+                _busySince = Environment.TickCount64;
+                int number = ++_job;
+                job = () => Look(number, look, lookStart, longer, longerStart, atEnd);
             }
             else
             {
@@ -175,12 +209,14 @@ public sealed class HybridLiveReceiver
                 bool over = End >= _start + _length + Margin || atEnd;
                 if (!over && share < _nextDecodeShare) return;
                 _decoding = true;
+                _busySince = Environment.TickCount64;
                 _finishing = over;
                 _nextDecodeShare = share + DecodeEvery;
                 var mode = _mode;
                 long from = _start - Margin;
                 var audio = Copy(from, Math.Min(End, _start + _length + Margin));
-                job = () => Decode(mode, audio, over);
+                int number = ++_job;
+                job = () => Decode(number, mode, audio, over);
             }
         }
         Run(job);
@@ -198,21 +234,27 @@ public sealed class HybridLiveReceiver
     /// <summary>The share of the transmission that must have arrived before the first try at a picture.</summary>
     public double FirstDecodeAt { get; init; } = 0.25;
 
-    private void Look(float[] look, long lookStart, float[]? longer, long longerStart, bool atEnd)
+    private void Look(int number, float[] look, long lookStart, float[]? longer, long longerStart, bool atEnd)
     {
         HybridMode? started = null;
+        var notes = new List<string>();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             var found = HybridPicture.Find(look);
+            double quick = clock.Elapsed.TotalSeconds, slow = 0;
             if (found is null && longer is not null)
             {
                 found = HybridPicture.Find(longer);
+                slow = clock.Elapsed.TotalSeconds - quick;
                 lookStart = longerStart;
-                lock (_lock) _nextLongLook = End + LongLookEvery;   // from when it finished: it takes a few seconds
+                lock (_lock) if (number == _job) _nextLongLook = End + LongLookEvery;   // from when it finished: it takes a few seconds
             }
-            if (found is { } f)
+            double took = clock.Elapsed.TotalSeconds;
+            lock (_lock)
             {
-                lock (_lock)
+                if (number != _job) return;              // given up on (Step): a newer search is running
+                if (found is { } f)
                 {
                     _mode = f.Mode;
                     _start = lookStart + (long)Math.Round(f.Start);
@@ -220,10 +262,23 @@ public sealed class HybridLiveReceiver
                     _nextDecodeShare = FirstDecodeAt;
                     _latest = null;
                     started = f.Mode;
+                    notes.Add($"RF-Hybrid {f.Mode.Name}: found {(End - _start) / (double)Rate:0} s after it started (the search took {took:0.0} s"
+                              + (slow > 0 ? $", {LongLookSeconds} s back" : "") + ").");
+                    if (_unfound > 0) notes.Add(UnfoundNote());
                 }
+                else
+                {
+                    // Something like RF-Hybrid, but no start found: noted at most every 30 s.
+                    if (_unfound++ == 0) _unfoundSince = Environment.TickCount64;
+                    _unfoundLongest = Math.Max(_unfoundLongest, took);
+                    if ((Environment.TickCount64 - _unfoundSince) / 1000.0 >= 30) notes.Add(UnfoundNote());
+                }
+                if (quick > 6 || slow > 20) notes.Add($"RF-Hybrid: a slow search ({quick:0.0} s over {look.Length / (double)Rate:0} s of sound"
+                                                      + (slow > 0 ? $", {slow:0.0} s over {LongLookSeconds} s" : "") + "): is the computer busy?");
             }
         }
-        finally { lock (_lock) _decoding = false; }
+        finally { lock (_lock) if (number == _job) _decoding = false; }
+        foreach (var note in notes) Note?.Invoke(note);
         if (started is not null)
         {
             Started?.Invoke(started);
@@ -231,14 +286,28 @@ public sealed class HybridLiveReceiver
         }
     }
 
-    private void Decode(HybridMode mode, float[] audio, bool final)
+    // (Called inside the lock.) The searches since the last note that saw something like RF-Hybrid but found no start.
+    private string UnfoundNote()
+    {
+        var note = $"RF-Hybrid: something like it heard {_unfound} time(s) in the last {(Environment.TickCount64 - _unfoundSince) / 1000.0:0} s, "
+                   + $"but its start couldn't be found (the longest search took {_unfoundLongest:0.0} s).";
+        _unfound = 0;
+        _unfoundLongest = 0;
+        return note;
+    }
+
+    private void Decode(int number, HybridMode mode, float[] audio, bool final)
     {
         HybridReception? r = null;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        string? failed = null;
         try { r = HybridPicture.Receive(audio, mode); }
-        catch (Exception) { r = null; }
+        catch (Exception ex) { r = null; failed = ex.Message; }
+        double took = clock.Elapsed.TotalSeconds;
         double share;
         lock (_lock)
         {
+            if (number != _job) return;                  // given up on (Step): a newer decode is running
             share = Math.Clamp((End - _start) / (double)_length, 0, 1);
             if (r?.Picture is not null) _latest = r;
             if (final)
@@ -251,6 +320,8 @@ public sealed class HybridLiveReceiver
             }
             _decoding = false;
         }
+        if (failed is not null) Note?.Invoke($"RF-Hybrid {mode.Name}: a decode failed: {failed}");
+        if (final) Note?.Invoke($"RF-Hybrid {mode.Name}: the last decode took {took:0.0} s.");
         if (final) Finished?.Invoke(mode, r);
         else if (r?.Picture is not null) Progress?.Invoke(r, share);
     }
