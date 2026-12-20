@@ -87,6 +87,9 @@ public sealed class AppSettings
     /// <summary>The This PC's sound choices shown in Settings' Receive list (Dan, Dec 19, 2026). Unticked to start with,
     /// so the list holds only sound inputs; shown anyway while one is the input picked.</summary>
     public bool ShowPcSound { get; set; }
+    /// <summary>The part of the manual the Help page showed last (its link name, "20-troubleshooting"): it opens there
+    /// next time (Dan, Dec 20, 2026). Null: Troubleshooting.</summary>
+    public string? HelpSection { get; set; }
     /// <summary>The last sound input picked that isn't This PC's sound: gone back to when Show this PC's sound is
     /// unticked (Dan, Dec 19, 2026).</summary>
     public string? RadioInputDeviceId { get; set; }

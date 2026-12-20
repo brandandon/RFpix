@@ -6,6 +6,9 @@
 // the speed's own size, so it scores what arrived against it: PSNR (how big the errors are: about 20 dB is rough,
 // 30 good, 35 hard to tell apart) and, from that, an estimate of the P report (the P scale's wording, matched by
 // eye against the test bench's photos; test pictures with sharp edges score a little lower for the same look).
+// The scale was made 4 dB stricter from P2 up on Dec 20, 2026 (Dan, from pictures received on the air on Dec 19: what it
+// called P2 he'd call P1, and P3 P2): P5 36 dB and up, P4 30, P3 26, P2 22, P1 13 (before: 32, 26, 22, 18, 13). P1 keeps
+// its floor, so a picture that came through whole isn't called P0, nothing usable.
 // If the digital part didn't come through there's no header, so which test it was can't be told: that's logged
 // too, as an RF-Hybrid transmission of that speed with no picture.
 
@@ -28,7 +31,7 @@ public sealed record HybridTestResult(TestTransmission? Test, HybridMode Mode, H
     public bool Arrived => Reception?.Picture is not null;
 
     /// <summary>"P4", from the PSNR (see the top of the file).</summary>
-    public static string PLevel(double psnr) => psnr >= 32 ? "P5" : psnr >= 26 ? "P4" : psnr >= 22 ? "P3" : psnr >= 18 ? "P2" : psnr >= 13 ? "P1" : "P0";
+    public static string PLevel(double psnr) => psnr >= 36 ? "P5" : psnr >= 30 ? "P4" : psnr >= 26 ? "P3" : psnr >= 22 ? "P2" : psnr >= 13 ? "P1" : "P0";
 
     public string Outcome =>
         !Arrived ? "no picture (the digital part didn't come through)"
