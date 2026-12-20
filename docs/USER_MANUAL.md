@@ -1,8 +1,8 @@
 # RFpix User Manual
 
-Version 0.9.2 beta · Dec 19, 2026 · KD9DD
+Version 0.9.3 beta · Dec 20, 2026 · KD9DD
 
-This manual covers RFpix version 0.9.2 beta for Windows 10 and 11, the Mac (macOS 14 or newer) and Linux (64-bit PCs and Raspberry Pi). If you're new to RFpix, read Part 1 and follow the setup checklist in section 3; it takes about 20 minutes and ends with your first picture received and sent.
+This manual covers RFpix version 0.9.3 beta for Windows 10 and 11, the Mac (macOS 14 or newer) and Linux (64-bit PCs and Raspberry Pi). If you're new to RFpix, read Part 1 and follow the setup checklist in section 3; it takes about 20 minutes and ends with your first picture received and sent.
 
 The manual follows what you do, with a part for each of RFpix's four modes (Analog SSTV, DRM, RF-FM+ and RF-Hybrid) inside receiving and sending:
 
@@ -61,14 +61,14 @@ RFpix is free to download from its [releases page on GitHub](https://github.com/
 
 | File | What it is | Choose it if |
 | --- | --- | --- |
-| **RFpix-Setup-0.9.2-beta-windows.exe** | An installer | You want RFpix in the Start menu and easy to update (recommended) |
-| **RFpix-0.9.2-beta-windows-portable.exe** | The program in one file, nothing to install | You want to run it from a folder or a USB stick |
+| **RFpix-Setup-0.9.3-beta-windows.exe** | An installer | You want RFpix in the Start menu and easy to update (recommended) |
+| **RFpix-0.9.3-beta-windows-portable.exe** | The program in one file, nothing to install | You want to run it from a folder or a USB stick |
 
 Every download's name says which system it's for (*windows*, *mac* or *linux*) and its version. (Before 0.6.2 the Windows files were *RFpix-Setup-….exe* and *RFpix.exe*.)
 
 #### Installing with the installer
 
-1. Download **RFpix-Setup-0.9.2-beta-windows.exe** and open it.
+1. Download **RFpix-Setup-0.9.3-beta-windows.exe** and open it.
 2. If Windows says *"Windows protected your PC"*, click **More info**, then **Run anyway**. Windows says this about programs that aren't signed; it doesn't mean anything is wrong.
 3. Accept the license, and choose where to put RFpix. The suggested folder needs no administrator password.
 4. Tick **Put a shortcut on the desktop** if you want one.
@@ -80,7 +80,7 @@ Every download's name says which system it's for (*windows*, *mac* or *linux*) a
 
 #### Running RFpix without installing
 
-Put **RFpix-0.9.2-beta-windows-portable.exe** in any folder and double-click it (you can rename it, to *RFpix.exe* say). The first time each new version runs, it takes a few seconds longer while it unpacks its parts into a hidden folder. The *"Windows protected your PC"* message may appear here too; click **More info**, then **Run anyway**.
+Put **RFpix-0.9.3-beta-windows-portable.exe** in any folder and double-click it (you can rename it, to *RFpix.exe* say). The first time each new version runs, it takes a few seconds longer while it unpacks its parts into a hidden folder. The *"Windows protected your PC"* message may appear here too; click **More info**, then **Run anyway**.
 
 #### Updating
 
@@ -94,8 +94,8 @@ The Mac version is new in 0.5.2 beta, and hasn't yet been tried with a radio. Ea
 
 | File | For |
 | --- | --- |
-| **RFpix-0.9.2-beta-mac-apple-silicon.pkg** | Apple Silicon Macs (M1 and newer) |
-| **RFpix-0.9.2-beta-mac-intel.pkg** | Intel Macs |
+| **RFpix-0.9.3-beta-mac-apple-silicon.pkg** | Apple Silicon Macs (M1 and newer) |
+| **RFpix-0.9.3-beta-mac-intel.pkg** | Intel Macs |
 
 1. Download the installer for your Mac and open it.
 2. macOS says the installer was *"Not Opened"*, because RFpix isn't signed by Apple. Click **Done**. This doesn't mean anything is wrong.
@@ -121,10 +121,10 @@ The Linux version is new in 0.6.0 beta, and hasn't yet been tried with a radio. 
 
 | File | What it is | For |
 | --- | --- | --- |
-| **rfpix_0.9.2-beta_linux_amd64.deb** | An installer package | PCs with Ubuntu, Mint or Debian (recommended there) |
-| **rfpix_0.9.2-beta_linux_arm64.deb** | An installer package | Raspberry Pi OS (64-bit) |
-| **RFpix-0.9.2-beta-linux-x64.AppImage** | The program in one file, nothing to install | Any other Linux on a PC (Fedora, openSUSE...) |
-| **RFpix-0.9.2-beta-linux-arm64.AppImage** | The program in one file | Any other 64-bit Linux on a Raspberry Pi |
+| **rfpix_0.9.3-beta_linux_amd64.deb** | An installer package | PCs with Ubuntu, Mint or Debian (recommended there) |
+| **rfpix_0.9.3-beta_linux_arm64.deb** | An installer package | Raspberry Pi OS (64-bit) |
+| **RFpix-0.9.3-beta-linux-x64.AppImage** | The program in one file, nothing to install | Any other Linux on a PC (Fedora, openSUSE...) |
+| **RFpix-0.9.3-beta-linux-arm64.AppImage** | The program in one file | Any other 64-bit Linux on a Raspberry Pi |
 
 **With the .deb:** download it and open it (double-click it, or right-click it and choose to open it with the software installer), then click **Install**. Or, in a terminal, in the folder where it was downloaded: `sudo apt install ./rfpix_*_linux_amd64.deb` (`arm64` on a Raspberry Pi). RFpix then appears in the menu (under Internet, or Ham Radio), and `rfpix` starts it from a terminal.
 
@@ -498,7 +498,7 @@ When a station sends a **Level check** (section 13), every RFpix listening for R
 
 Pick **RF-Hybrid** under **Listening for**. RF-Hybrid is RFpix's own picture mode for HF (section 14); only RFpix 0.8.0 or newer sends and receives it. The Receive tab says *Receiving RF-Hybrid* a few seconds into a transmission. Every part of an RF-Hybrid picture is spread over the whole transmission, so a **grainy whole picture appears once about a quarter has arrived**, and sharpens every few seconds until the end. The boxes show the speed (**DD20**, **DD60** or **DD90**: section 14), how much has **Arrived**, the **Quality** (about 0 dB gives a grainy picture, 20 dB a sharp one), the **Picture** it should give, and who it's **From**.
 
-**Picture** (since 0.8.1) is an estimate of the picture's P report from the Quality, such as *about P3*: what a photo usually looks like at that Quality and speed, measured on RFpix's test bench over HF paths from clean to poor. It's an estimate, so "about": at each Quality, about 7 photos in 10 got that P, and the rest a step either side. Pictures with sharp text or line drawings score lower for the same look, so may look a step worse (the test cards, for one, measure about a step below the estimate). Since 0.9.1 the estimate also covers weak signals properly (before, it said about P3 below a Quality of 0 dB, as two stations found on the air on Dec 12, 2026). New in the next release, the P scale below is a step stricter from P2 up, to match how operators judged pictures received on the air on Dec 19, 2026: a picture RFpix called P2 they'd call P1, and P3 P2. Below a Quality of 0 dB a photo is now usually about P1. It goes in the caption, the Gallery's details and the log too, and clears when the next picture starts. A test transmission's P is measured exactly, against RFpix's own copy of the picture (in the test result line).
+**Picture** (since 0.8.1) is an estimate of the picture's P report from the Quality, such as *about P3*: what a photo usually looks like at that Quality and speed, measured on RFpix's test bench over HF paths from clean to poor. It's an estimate, so "about": at each Quality, about 7 photos in 10 got that P, and the rest a step either side. Pictures with sharp text or line drawings score lower for the same look, so may look a step worse (the test cards, for one, measure about a step below the estimate). Since 0.9.1 the estimate also covers weak signals properly (before, it said about P3 below a Quality of 0 dB, as two stations found on the air on Dec 12, 2026). New in 0.9.3, the P scale below is a step stricter from P2 up, to match how operators judged pictures received on the air on Dec 19, 2026: a picture RFpix called P2 they'd call P1, and P3 P2. Below a Quality of 0 dB a photo is now usually about P1. It goes in the caption, the Gallery's details and the log too, and clears when the next picture starts. A test transmission's P is measured exactly, against RFpix's own copy of the picture (in the test result line).
 
 | P report | Meaning | PSNR (photos) |
 | --- | --- | --- |
@@ -1061,7 +1061,7 @@ RFpix says what went wrong in plain words, in orange, near what you were doing. 
 
 ![The Help page: the version and log buttons across the top, the contents and search on the left, and a section of the manual on the right](images/help-page.png)
 
-**The Help page** (in the list on the left) has this whole manual, pictures and all, from the copy that comes with RFpix, so it's there without the internet and matches the version you have (new in the next release; since 0.8.1 it had this Troubleshooting section only). Pick a section from the contents on the left, or type in **Search the manual** to list every place a word appears and click one to go there. A link in the manual goes to that part of it, and the buttons at the bottom of a section go to the ones either side. It opens where you left it. Across the top: RFpix's version with **Check for new versions now**, the log buttons (below), **Your files…** (where RFpix keeps pictures, recordings, test results, logs and settings, each with an **Open** button), and **The manual online**, which opens it on GitHub in your web browser.
+**The Help page** (in the list on the left) has this whole manual, pictures and all, from the copy that comes with RFpix, so it's there without the internet and matches the version you have (new in 0.9.3; since 0.8.1 it had this Troubleshooting section only). Pick a section from the contents on the left, or type in **Search the manual** to list every place a word appears and click one to go there. A link in the manual goes to that part of it, and the buttons at the bottom of a section go to the ones either side. It opens where you left it. Across the top: RFpix's version with **Check for new versions now**, the log buttons (below), **Your files…** (where RFpix keeps pictures, recordings, test results, logs and settings, each with an **Open** button), and **The manual online**, which opens it on GitHub in your web browser.
 
 #### Getting help: the log
 
@@ -1082,7 +1082,7 @@ When something goes wrong and you'd like help, open the **Help** page and click 
 | *Another program has taken over this sound device.* | Close other radio or sound programs (WSJT-X, fldigi, MMSSTV and so on) and try again. |
 | *The sound device disappeared.* | The radio may have been switched off or its USB cable unplugged. Check it, then click **Refresh**. |
 | *Windows refused the sound format for this device.* | In Windows **Sound settings**, open the radio's device, then its properties, and set the default format to **16 bit, 48000 Hz**. |
-| Nothing decodes in analog or RF-Hybrid, though another program decodes the same signal, and the log says the sound comes at 44100 Hz | Before the next release, RFpix's analog, RF-FM+ and RF-Hybrid receivers worked only with the radio's sound at 48000 Hz, and said nothing at 44100 (seen Dec 19, 2026, with a SignaLink set to 44100 in Windows). Set the device's default format to **16 bit, 48000 Hz** as above, or update: new in the next release, RFpix converts sound at any rate to 48000 Hz itself, and the log says so (*The sound comes at 44100 Hz: RFpix converts it to 48000 Hz*). |
+| Nothing decodes in analog or RF-Hybrid, though another program decodes the same signal, and the log says the sound comes at 44100 Hz | Before 0.9.3, RFpix's analog, RF-FM+ and RF-Hybrid receivers worked only with the radio's sound at 48000 Hz, and said nothing at 44100 (seen Dec 19, 2026, with a SignaLink set to 44100 in Windows). Set the device's default format to **16 bit, 48000 Hz** as above, or update: since 0.9.3, RFpix converts sound at any rate to 48000 Hz itself, and the log says so (*The sound comes at 44100 Hz: RFpix converts it to 48000 Hz*). |
 | The **Level** bar is orange | The radio's sound is too loud: move the **Receive level** slider left until the bar is no longer orange while a picture comes in (see [Setting the receive level](#setting-the-receive-level)). |
 | The **Level** bar is yellow while a picture comes in | The radio's sound is too quiet, and pictures may not decode: move the **Receive level** slider right, or turn up the radio's USB audio output level in its menu (see [Setting the receive level](#setting-the-receive-level)). |
 | A signal shows on the waterfall but nothing decodes | Check the radio is on USB (on HF) with a filter at least 2.5 kHz wide, and that the signal sits on its marks (for DRM, its three bright lines). If the **Quality** box is red, the signal is too weak for those settings; wait for the end and use **Ask for them (BSR)**. |

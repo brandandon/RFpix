@@ -21,7 +21,7 @@ signed. Click **More info**, then **Run anyway**.
 Your settings live in %AppData%\RFpix, and your received pictures, recordings and test results
 in Documents\RFpix. Uninstalling asks whether to remove the settings, and never removes your files.
 
-## Since v0.9.2 beta (for the next release)
+## Sound at any rate, the whole manual on the Help page, and a stricter P (new in v0.9.3 beta)
 
 - **Sound at any rate:** RFpix now converts the radio's sound to the 48000 Hz its receivers use, so a card set to
   44100 Hz in Windows (or any other rate) decodes analog, RF-FM+ and RF-Hybrid too. Before, those got nothing at
