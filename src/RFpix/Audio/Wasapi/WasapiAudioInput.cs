@@ -239,6 +239,7 @@ public sealed class WasapiAudioInput : IAudioInput
             // This PC's sound: Windows sends nothing while nothing plays, so the clock keeps time moving.
             var clock = System.Diagnostics.Stopwatch.StartNew();
             var pcClock = session.PcSound ? new PcSoundClock(format.SampleRate) : null;
+            double? quietSince = null;   // when this PC's sound went quiet (for the log)
 
             while (session.Running)
             {
@@ -266,8 +267,24 @@ public sealed class WasapiAudioInput : IAudioInput
                 if (pcClock is not null)
                 {
                     double now = clock.Elapsed.TotalSeconds;
-                    if (heard) pcClock.Heard(now);
-                    else if (pcClock.SilenceNeeded(now) is long quiet and > 0) Silence(quiet, format.SampleRate);
+                    if (heard)
+                    {
+                        // For the log (Dec 20, 2026): when this PC's sound stops and starts, so a picture that wasn't
+                        // received can be told from one that never reached RFpix.
+                        if (quietSince is double since)
+                            RFpix.Diagnostics.AppLog.Info("Sound", $"This PC's sound: playing again, after {now - since:0} s with nothing.");
+                        quietSince = null;
+                        pcClock.Heard(now);
+                    }
+                    else if (pcClock.SilenceNeeded(now) is long quiet and > 0)
+                    {
+                        if (quietSince is null)
+                        {
+                            quietSince = now - quiet / (double)format.SampleRate;
+                            RFpix.Diagnostics.AppLog.Info("Sound", "This PC's sound: nothing playing (silence filled in until it plays again).");
+                        }
+                        Silence(quiet, format.SampleRate);
+                    }
                 }
             }
         }

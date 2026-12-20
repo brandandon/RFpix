@@ -439,6 +439,23 @@ public partial class ReceivePage : UserControl, IDisposable
     private readonly RFpix.Dsp.RateConverter _toReceiverRate = new(), _toReceiverRatePlayed = new();
     private int _rateLogged;
 
+    // For the log (Dec 20, 2026): when the sound processing falls more than 5 s behind, or sound is lost because it
+    // fell 30 s behind; at most once every 30 s.
+    private long _backlogNotedAt = long.MinValue / 2;
+    private int _droppedNoted;
+
+    private void NoteBacklog(int count, int sampleRate)
+    {
+        if (count <= 0 || sampleRate <= 0) return;
+        double behind = _pump.Waiting * count / (double)sampleRate;
+        int dropped = _pump.Dropped;
+        if ((behind <= 5 && dropped == _droppedNoted) || Environment.TickCount64 - _backlogNotedAt < 30_000) return;
+        _backlogNotedAt = Environment.TickCount64;
+        AppLog.Info("Sound", $"The sound processing is about {behind:0} s behind"
+                             + (dropped > _droppedNoted ? $", and {dropped - _droppedNoted} chunks of sound were lost (the computer is too busy)." : "."));
+        _droppedNoted = dropped;
+    }
+
     private void ProcessSamples(float[] samples, int count, int sampleRate, object? source)
     {
         if (sampleRate != RFpix.Dsp.RateConverter.OutputRate && sampleRate > 0)
@@ -451,6 +468,7 @@ public partial class ReceivePage : UserControl, IDisposable
             (samples, count) = (source == _input ? _toReceiverRate : _toReceiverRatePlayed).Convert(samples, count, sampleRate);
             sampleRate = RFpix.Dsp.RateConverter.OutputRate;
         }
+        NoteBacklog(count, sampleRate);
         var e = new AudioSamplesEventArgs(samples, count, sampleRate);
         // RMS ("root mean square") is the usual way to measure how loud audio is.
         double sum = 0;

@@ -344,4 +344,45 @@ public class HybridTests
         var r = HybridPicture.Receive(HfPictureBench.Heard(HybridPicture.Transmit(Picture(mode), mode, "N0CALL", "holiday"), HfCondition.NoiseOnly, 25, seed: 10), mode);
         Assert.Null(RFpix.Receive.HybridTestResults.Recognise(mode, r, null, DateTime.Now));
     }
+
+    // ---- the log's notes and the safety net (Dec 20, 2026) ----
+
+    [Fact]
+    public void Live_the_log_says_how_soon_a_picture_was_found_and_how_long_its_last_decode_took()
+    {
+        var mode = HybridMode.Quick;
+        var heard = HfPictureBench.Heard(HybridPicture.Transmit(Picture(mode), mode, "N0CALL", "notes"), HfCondition.NoiseOnly, 10, seed: 21);
+        var notes = new List<string>();
+        var rx = new HybridLiveReceiver { Inline = true };
+        rx.Note += notes.Add;
+        for (int pos = 0; pos < heard.Length; pos += 4800) rx.AddSamples(heard[pos..Math.Min(heard.Length, pos + 4800)], Math.Min(4800, heard.Length - pos), 48000);
+        rx.EndOfAudio();
+        Assert.Contains(notes, n => n.StartsWith("RF-Hybrid DD20: found ") && n.Contains(" s after it started (the search took "));
+        Assert.Contains(notes, n => n.StartsWith("RF-Hybrid DD20: the last decode took "));
+    }
+
+    [Fact]
+    public async Task Live_a_search_that_runs_too_long_is_given_up_on_and_logged()
+    {
+        // With no time allowed, every search running when more sound arrives is given up on: the receiver doesn't
+        // wait on it (on the air, Dec 20, 2026, pictures weren't found until RFpix was restarted).
+        var mode = HybridMode.Quick;
+        var heard = HfPictureBench.Heard(HybridPicture.Transmit(Picture(mode), mode, "N0CALL", "stuck"), HfCondition.NoiseOnly, 10, seed: 22);
+        var notes = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        var rx = new HybridLiveReceiver { StuckSeconds = 0 };
+        rx.Note += notes.Enqueue;
+        var run = Task.Run(() =>
+        {
+            for (int pos = 0; pos < heard.Length; pos += 4800)
+            {
+                rx.AddSamples(heard[pos..Math.Min(heard.Length, pos + 4800)], Math.Min(4800, heard.Length - pos), 48000);
+                Thread.Sleep(20);
+            }
+            rx.EndOfAudio();
+            rx.Reset();
+        });
+        Assert.Same(run, await Task.WhenAny(run, Task.Delay(TimeSpan.FromMinutes(3))));   // (else it waited on a search)
+        await run;
+        Assert.Contains(notes, n => n.Contains("has taken over 0 s; given up on, looking afresh"));
+    }
 }
