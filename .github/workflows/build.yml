@@ -109,6 +109,8 @@ jobs:
           Write-Output "Uninstalled cleanly."
 
       - name: Keep the program for download
+        id: keep
+        continue-on-error: true   # tried again below (after the release step, if any)
         uses: actions/upload-artifact@v6
         with:
           name: RFpix-windows-x64
@@ -140,6 +142,23 @@ jobs:
           } else {
             gh release create $tag @files --title "RFpix $tag" --notes-file docs/TESTING.md
           }
+
+      # GitHub's machine sometimes can't reach its own storage for a moment ("ENOTFOUND": the Intel Mac on
+      # Dec 19 and 20, 2026). The upload above then fails without stopping the job, so a release still gets its
+      # files, and is tried once more here, 30 seconds on; failing again, the job fails.
+      - name: Wait before trying again (Keep the program for download)
+        if: steps.keep.outcome == 'failure'
+        shell: bash
+        run: sleep 30
+      - name: Keep the program for download (again, after a network hiccup)
+        if: steps.keep.outcome == 'failure'
+        uses: actions/upload-artifact@v6
+        with:
+          name: RFpix-windows-x64
+          path: |
+            publish/RFpix-*-windows-portable.exe
+            installer-output/RFpix-Setup-*-windows.exe
+          overwrite: true
 
   # The Mac: one installer for each kind of Mac, each built and tested on a Mac of that kind.
   mac:
@@ -204,6 +223,8 @@ jobs:
           echo "Installed twice cleanly."
 
       - name: Keep the installer for download
+        id: keep
+        continue-on-error: true   # tried again below (after the release step, if any)
         uses: actions/upload-artifact@v6
         with:
           name: RFpix-mac-${{ matrix.kind }}
@@ -226,6 +247,21 @@ jobs:
             exit 1
           }
           gh release upload "$TAG" dist/RFpix-*-mac-${{ matrix.kind }}.pkg --clobber
+
+      # GitHub's machine sometimes can't reach its own storage for a moment ("ENOTFOUND": the Intel Mac on
+      # Dec 19 and 20, 2026). The upload above then fails without stopping the job, so a release still gets its
+      # files, and is tried once more here, 30 seconds on; failing again, the job fails.
+      - name: Wait before trying again (Keep the installer for download)
+        if: steps.keep.outcome == 'failure'
+        shell: bash
+        run: sleep 30
+      - name: Keep the installer for download (again, after a network hiccup)
+        if: steps.keep.outcome == 'failure'
+        uses: actions/upload-artifact@v6
+        with:
+          name: RFpix-mac-${{ matrix.kind }}
+          path: dist/RFpix-*-mac-${{ matrix.kind }}.pkg
+          overwrite: true
 
   # Linux: an AppImage and a .deb for 64-bit PCs and for the Raspberry Pi (64-bit), each built and
   # tested on a computer of that kind. Built on Ubuntu 22.04, so they run on it and anything newer.
@@ -309,6 +345,8 @@ jobs:
           echo "Packages installed and started."
 
       - name: Keep the packages for download
+        id: keep
+        continue-on-error: true   # tried again below (after the release step, if any)
         uses: actions/upload-artifact@v6
         with:
           name: RFpix-linux-${{ matrix.arch }}
@@ -331,3 +369,20 @@ jobs:
             exit 1
           }
           gh release upload "$TAG" dist/RFpix-*-linux-${{ matrix.arch }}.AppImage dist/rfpix_*_${{ matrix.deb }}.deb --clobber
+
+      # GitHub's machine sometimes can't reach its own storage for a moment ("ENOTFOUND": the Intel Mac on
+      # Dec 19 and 20, 2026). The upload above then fails without stopping the job, so a release still gets its
+      # files, and is tried once more here, 30 seconds on; failing again, the job fails.
+      - name: Wait before trying again (Keep the packages for download)
+        if: steps.keep.outcome == 'failure'
+        shell: bash
+        run: sleep 30
+      - name: Keep the packages for download (again, after a network hiccup)
+        if: steps.keep.outcome == 'failure'
+        uses: actions/upload-artifact@v6
+        with:
+          name: RFpix-linux-${{ matrix.arch }}
+          path: |
+            dist/RFpix-*-linux-${{ matrix.arch }}.AppImage
+            dist/rfpix_*_${{ matrix.deb }}.deb
+          overwrite: true
