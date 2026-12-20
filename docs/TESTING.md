@@ -21,6 +21,13 @@ signed. Click **More info**, then **Run anyway**.
 Your settings live in %AppData%\RFpix, and your received pictures, recordings and test results
 in Documents\RFpix. Uninstalling asks whether to remove the settings, and never removes your files.
 
+## Since v0.9.2 beta (for the next release)
+
+- **Sound at any rate:** RFpix now converts the radio's sound to the 48000 Hz its receivers use, so a card set to
+  44100 Hz in Windows (or any other rate) decodes analog, RF-FM+ and RF-Hybrid too. Before, those got nothing at
+  44100 and said nothing (KF5KWO's SignaLink, Dec 19, 2026). If your radio's device is set to 44100 Hz, please try
+  receiving every mode, and check the log says *The sound comes at 44100 Hz: RFpix converts it to 48000 Hz*.
+
 ## RF-Hybrid's own folder and Video ID, and listening to this PC's sound (new in v0.9.2 beta)
 
 - **RF-Hybrid's Video ID:** with RF-Hybrid picked on the Send tab, tick **Write RF-Hybrid on the waterfall before the

@@ -433,8 +433,24 @@ public partial class ReceivePage : UserControl, IDisposable
     }
 
     // On the pump's worker thread, chunk by chunk, in order.
+    // Sound at another rate (a card set to 44 100 Hz, as KF5KWO's SignaLink was on Dec 19, 2026), converted to the
+    // 48 000 the receivers work at: before, analog, RF-FM+ and RF-Hybrid got nothing from it, and said nothing.
+    // One for the radio's sound, one for a recording played (each keeps its own last few samples).
+    private readonly RFpix.Dsp.RateConverter _toReceiverRate = new(), _toReceiverRatePlayed = new();
+    private int _rateLogged;
+
     private void ProcessSamples(float[] samples, int count, int sampleRate, object? source)
     {
+        if (sampleRate != RFpix.Dsp.RateConverter.OutputRate && sampleRate > 0)
+        {
+            if (sampleRate != _rateLogged)
+            {
+                _rateLogged = sampleRate;
+                AppLog.Info("Sound", $"The sound comes at {sampleRate} Hz: RFpix converts it to {RFpix.Dsp.RateConverter.OutputRate} Hz for the receivers.");
+            }
+            (samples, count) = (source == _input ? _toReceiverRate : _toReceiverRatePlayed).Convert(samples, count, sampleRate);
+            sampleRate = RFpix.Dsp.RateConverter.OutputRate;
+        }
         var e = new AudioSamplesEventArgs(samples, count, sampleRate);
         // RMS ("root mean square") is the usual way to measure how loud audio is.
         double sum = 0;
@@ -537,7 +553,7 @@ public partial class ReceivePage : UserControl, IDisposable
     private void ShowSignal()
     {
         // Above the boxes: a problem; otherwise nothing.
-        string line = _receiver.Problem ?? "";
+        string line = _receiver.Problem ?? _hybrid.Problem ?? _fm.Problem ?? "";
         SignalText.Text = line;
         SignalText.IsVisible = line.Length > 0;
 
