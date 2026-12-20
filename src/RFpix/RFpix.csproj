@@ -78,6 +78,8 @@
     <EmbeddedResource Include="Assets\TestPictures\*.png" LogicalName="RFpix.TestPictures.%(Filename)%(Extension)" />
     <!-- The user manual, for the Help page (Help/ManualText.cs) -->
     <EmbeddedResource Include="..\..\docs\USER_MANUAL.md" LogicalName="RFpix.USER_MANUAL.md" Link="Help\USER_MANUAL.md" />
+    <!-- The manual's pictures, for the Help page (Dan, Dec 20, 2026): docs/images, kept at 256 colours (about 1.2 MB). -->
+    <EmbeddedResource Include="..\..\docs\images\*.png" LogicalName="RFpix.ManualImages.%(Filename)%(Extension)" Link="Help\images\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

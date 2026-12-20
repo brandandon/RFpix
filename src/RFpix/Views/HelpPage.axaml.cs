@@ -1,6 +1,7 @@
 // HelpPage.axaml.cs - the Help page (HelpPage.axaml): RFpix's version and a check for new versions, the log (moved from
-// Settings > Misc, Dan, Dec 5, 2026), where RFpix keeps its files, and the manual's Troubleshooting section, shown from
-// the manual RFpix carries (Help/ManualText.cs), so the two can't drift apart.
+// Settings > Misc, Dan, Dec 5, 2026), where RFpix keeps its files, and the user manual, shown from the copy RFpix
+// carries (Help/ManualText.cs), so the two can't drift apart: the whole manual since Dec 20, 2026 (Dan), a section at a
+// time, with a contents list, a search, its pictures, and links inside it that go to that part of it.
 
 using System.Reflection;
 using Avalonia;
@@ -10,6 +11,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using RFpix.Diagnostics;
 using RFpix.Help;
@@ -27,7 +29,7 @@ public partial class HelpPage : UserControl
         VersionLine.Text = $"Version {RunningVersion.Replace('-', ' ')}, by KD9DD. Free and open source: github.com/brandandon/RFpix";
         CheckButton.IsVisible = Installer is not null;   // (a copy RFpix can't update, such as one built at home: no check)
         ShowFiles();
-        ShowTroubleshooting();
+        ShowManual();
     }
 
     // ---- RFpix's version, and new versions ----
@@ -44,6 +46,7 @@ public partial class HelpPage : UserControl
         CheckButton.IsEnabled = false;
         DownloadButton.IsVisible = false;
         CheckStatus.Text = "Checking…";
+        CheckStatus.IsVisible = true;
         try
         {
             _update = await RFpix.Update.UpdateCheck.CheckAsync(running, installer);
@@ -83,11 +86,13 @@ public partial class HelpPage : UserControl
         {
             string folder = AppLog.HelpFolder();
             string zip = await Task.Run(() => AppLog.SaveForHelp(folder));
+            LogStatus.IsVisible = true;
             StatusLine.Show(LogStatus, $"Saved \"{Path.GetFileName(zip)}\" in {folder}. Attach it to an email to whoever is helping you.", problem: false, "Help");
             ShowInFolder(zip);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
+            LogStatus.IsVisible = true;
             StatusLine.Show(LogStatus, $"Couldn't save the log: {ex.Message}", problem: true, "Help");
         }
         finally
@@ -123,6 +128,7 @@ public partial class HelpPage : UserControl
         }
         catch (Exception ex)
         {
+            status.IsVisible = true;
             StatusLine.Show(status, $"Couldn't open {folder}: {ex.Message}", problem: true, "Help");
         }
     }
@@ -153,36 +159,206 @@ public partial class HelpPage : UserControl
         }
     }
 
-    // ---- the manual's Troubleshooting section ----
+    // ---- the manual ----
 
     private static readonly IBrush RowLine = new SolidColorBrush(Color.FromArgb(0x40, 0x80, 0x80, 0x80));
     private static readonly IBrush HeaderBack = new SolidColorBrush(Color.FromArgb(0x26, 0x80, 0x80, 0x80));
     private static readonly IBrush LinkBrush = new SolidColorBrush(Color.FromRgb(0x1E, 0x88, 0xE5));
+    private static readonly Dictionary<string, Bitmap?> Pictures = new();
 
-    private void ShowTroubleshooting()
+    private IReadOnlyList<ManualSection> _sections = [];
+    private int _shown = -1;
+    private bool _listing;                          // filling the contents list: no section change from it
+    private readonly List<(Control Control, string Text, string? Anchor)> _placed = new();   // the section's blocks, to find a place in it
+
+    private void ShowManual()
     {
-        var lines = ManualText.Section(ManualText.Manual(), "Troubleshooting");
-        if (lines.Count == 0)
+        _sections = ManualText.Sections(ManualText.Manual());
+        ListContents();
+        if (_sections.Count == 0)
         {
-            TroubleshootingPanel.Children.Add(new TextBlock { Text = "The manual's Troubleshooting section isn't in this copy of RFpix: see the user manual online.", TextWrapping = TextWrapping.Wrap });
+            ManualPanel.Children.Add(new TextBlock { Text = "The user manual isn't in this copy of RFpix: click The manual online.", TextWrapping = TextWrapping.Wrap });
             return;
         }
-        foreach (var block in ManualText.Parse(lines))
+        // Where it was left (Dan, Dec 20, 2026), Troubleshooting the first time.
+        int first = AppSettings.Current.HelpSection is { } saved && ManualText.SectionOf(_sections, saved) is int s ? s
+            : _sections.ToList().FindIndex(x => x.Title == "Troubleshooting") is int t and >= 0 ? t : 0;
+        ShowSection(first, null, null);
+    }
+
+    /// <summary>The contents: each part's name, then its sections (or, while searching, the places found).</summary>
+    private void ListContents()
+    {
+        _listing = true;
+        var items = new List<ListBoxItem>();
+        string part = "";
+        for (int i = 0; i < _sections.Count; i++)
         {
-            Control shown = block switch
+            var section = _sections[i];
+            if (section.Part != part && section.Part.Length > 0)
             {
-                ManualHeading h => Text(h.Text, size: h.Level <= 3 ? 18 : 16, bold: true, top: 8),
-                ManualParagraph p => Text(p.Text),
-                ManualBullet b => new Grid
+                part = section.Part;
+                items.Add(new ListBoxItem
                 {
-                    ColumnDefinitions = new ColumnDefinitions("Auto,*"),
-                    Children = { new TextBlock { Text = "•", Margin = new Thickness(6, 0, 8, 0) }, Column(Text(b.Text), 1) },
-                },
-                ManualTable t => Table(t),
-                _ => new TextBlock(),
-            };
-            TroubleshootingPanel.Children.Add(shown);
+                    Content = new TextBlock { Text = part, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap },
+                    IsEnabled = false, Margin = new Thickness(0, items.Count == 0 ? 0 : 8, 0, 0),
+                });
+            }
+            items.Add(new ListBoxItem
+            {
+                Content = new TextBlock { Text = section.Heading, TextWrapping = TextWrapping.Wrap },
+                Tag = new Spot(i, null, null),
+                Padding = new Thickness(section.Part.Length > 0 ? 14 : 4, 4, 4, 4),
+            });
         }
+        ContentsList.ItemsSource = items;
+        ContentsList.SelectedItem = items.FirstOrDefault(x => x.Tag is Spot p && p.Section == _shown);
+        _listing = false;
+    }
+
+    private sealed record Spot(int Section, string? Anchor, string? Words);
+
+    private void OnSearchChanged(object? sender, TextChangedEventArgs e)
+    {
+        string query = SearchBox.Text?.Trim() ?? "";
+        if (query.Length < 2) { ListContents(); return; }
+        _listing = true;
+        var hits = ManualText.Search(_sections, query);
+        var items = new List<ListBoxItem>();
+        if (hits.Count == 0)
+            items.Add(new ListBoxItem { Content = new TextBlock { Text = "Not found in the manual.", TextWrapping = TextWrapping.Wrap }, IsEnabled = false });
+        foreach (var hit in hits)
+        {
+            var text = new StackPanel { Spacing = 1 };
+            text.Children.Add(new TextBlock { Text = _sections[hit.Section].Heading, FontWeight = FontWeight.SemiBold, FontSize = 12, TextWrapping = TextWrapping.Wrap });
+            text.Children.Add(new TextBlock { Text = hit.Snippet, TextWrapping = TextWrapping.Wrap });
+            items.Add(new ListBoxItem { Content = text, Tag = new Spot(hit.Section, hit.Anchor, query), Padding = new Thickness(4, 5) });
+        }
+        ContentsList.ItemsSource = items;
+        _listing = false;
+    }
+
+    private void OnContentsChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_listing || ContentsList.SelectedItem is not ListBoxItem { Tag: Spot place }) return;
+        ShowSection(place.Section, place.Anchor, place.Words);
+    }
+
+    /// <summary>Shows a section, scrolled to the heading <paramref name="anchor"/> or the first block with
+    /// <paramref name="words"/> in it (or its top).</summary>
+    private void ShowSection(int index, string? anchor, string? words)
+    {
+        if (index < 0 || index >= _sections.Count) return;
+        if (index != _shown)
+        {
+            _shown = index;
+            var section = _sections[index];
+            AppSettings.Current.HelpSection = section.Anchor;
+            AppSettings.Current.Save();
+            ManualPanel.Children.Clear();
+            _placed.Clear();
+            if (section.Part.Length > 0) ManualPanel.Children.Add(new TextBlock { Text = section.Part, Classes = { "Hint" } });
+            ManualPanel.Children.Add(new TextBlock { Text = section.Heading, FontSize = 22, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap });
+            foreach (var block in ManualText.Parse(section.Lines)) Place(block);
+            ManualPanel.Children.Add(PreviousNext(index));
+            if (SearchBox.Text?.Trim() is not { Length: >= 2 })
+            {
+                _listing = true;
+                ContentsList.SelectedItem = ContentsList.Items.OfType<ListBoxItem>().FirstOrDefault(x => x.Tag is Spot p && p.Section == index);
+                _listing = false;
+            }
+        }
+        Control? target = null;
+        if (anchor is not null) target = _placed.FirstOrDefault(p => p.Anchor == anchor).Control;
+        if (words is not null)
+        {
+            var all = words.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            int from = target is null ? 0 : _placed.FindIndex(p => p.Control == target);
+            target = _placed.Skip(Math.Max(0, from)).FirstOrDefault(p => all.All(w => p.Text.Contains(w, StringComparison.OrdinalIgnoreCase))).Control ?? target;
+        }
+        // After the new section is laid out: to the place, or the top.
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (target is null) ManualScroll.Offset = new Vector(0, 0);
+            else target.BringIntoView();
+        }, Avalonia.Threading.DispatcherPriority.Background);
+    }
+
+    private void Place(ManualBlock block)
+    {
+        (Control Shown, string Text, string? Anchor) placed = block switch
+        {
+            ManualHeading h => (Text(h.Text, size: h.Level <= 4 ? 18 : 16, bold: true, top: 10), ManualText.Plain(h.Text), h.Anchor),
+            ManualParagraph p => (Indented(Text(p.Text), p.Indent), ManualText.Plain(p.Text), null),
+            ManualBullet b => (Marked(b.Checkbox ? "☐" : b.Indent > 0 ? "◦" : "•", b.Text, b.Indent), ManualText.Plain(b.Text), null),
+            ManualNumbered n => (Marked($"{n.Number}.", n.Text, n.Indent), ManualText.Plain(n.Text), null),
+            ManualTable t => (Indented(Table(t), t.Indent), string.Join(" ", new[] { t.Header }.Concat(t.Rows).SelectMany(r => r).Select(ManualText.Plain)), null),
+            ManualPicture pic => (Picture(pic), pic.Description + " " + (pic.Caption is null ? "" : ManualText.Plain(pic.Caption)), null),
+            _ => (new TextBlock(), "", null),
+        };
+        ManualPanel.Children.Add(placed.Shown);
+        _placed.Add(placed);
+    }
+
+    private static Control Indented(Control c, int indent) { c.Margin = new Thickness(indent * 22, c.Margin.Top, 0, 0); return c; }
+
+    /// <summary>A bullet, a checklist box or a numbered step: its mark, then its text.</summary>
+    private Control Marked(string mark, IReadOnlyList<ManualSpan> spans, int indent) => new Grid
+    {
+        ColumnDefinitions = new ColumnDefinitions("26,*"),
+        Margin = new Thickness(indent * 22, 0, 0, 0),
+        Children = { new TextBlock { Text = mark, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 8, 0) }, Column(Text(spans), 1) },
+    };
+
+    /// <summary>A picture the manual shows, as wide as the page allows (never wider than it was taken), and its caption.</summary>
+    private Control Picture(ManualPicture picture)
+    {
+        var panel = new StackPanel { Spacing = 4, Margin = new Thickness(0, 6, 0, 6) };
+        if (!Pictures.TryGetValue(picture.File, out var bitmap))
+        {
+            try { using var stream = ManualText.Picture(picture.File); bitmap = stream is null ? null : new Bitmap(stream); }
+            catch (Exception) { bitmap = null; }
+            Pictures[picture.File] = bitmap;
+        }
+        if (bitmap is not null)
+        {
+            var image = new Image { Source = bitmap, Stretch = Stretch.Uniform, MaxWidth = bitmap.PixelSize.Width, HorizontalAlignment = HorizontalAlignment.Left };
+            Avalonia.Automation.AutomationProperties.SetName(image, picture.Description);
+            panel.Children.Add(new Border { BorderBrush = RowLine, BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Left, Child = image });
+        }
+        var caption = picture.Caption ?? [new ManualSpan(picture.Description, Italic: true)];
+        var words = Text(caption, size: 13);
+        words.Opacity = 0.8;
+        panel.Children.Add(words);
+        return panel;
+    }
+
+    /// <summary>Buttons to the sections either side.</summary>
+    private Control PreviousNext(int index)
+    {
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(0, 24, 0, 0) };
+        if (index > 0)
+        {
+            var back = new Button { Content = "‹ " + _sections[index - 1].Heading };
+            back.Click += (_, _) => ShowSection(index - 1, null, null);
+            row.Children.Add(back);
+        }
+        if (index + 1 < _sections.Count)
+        {
+            var next = new Button { Content = _sections[index + 1].Heading + " ›" };
+            next.Click += (_, _) => ShowSection(index + 1, null, null);
+            row.Children.Add(Column(next, 2));
+        }
+        return row;
+    }
+
+    /// <summary>Goes to a part of the manual (a link "#setting-the-receive-level"); false if it isn't in it.</summary>
+    private bool GoTo(string link)
+    {
+        if (ManualText.SectionOf(_sections, link) is not int index) return false;
+        string anchor = link.TrimStart('#').ToLowerInvariant();
+        ShowSection(index, _sections[index].Anchor == anchor ? null : anchor, null);
+        return true;
     }
 
     private static Control Column(Control c, int column) { Grid.SetColumn(c, column); return c; }
@@ -217,8 +393,8 @@ public partial class HelpPage : UserControl
         return grid;
     }
 
-    /// <summary>Text with its bold, italic, code and links. A link opens in the web browser (a part of the manual: the
-    /// manual online).</summary>
+    /// <summary>Text with its bold, italic, code and links. A link to a part of the manual goes there; any other opens
+    /// in the web browser.</summary>
     private TextBlock Text(IReadOnlyList<ManualSpan> spans, double size = 14, bool bold = false, double top = 0)
     {
         var text = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = size, Margin = new Thickness(0, top, 0, 0) };
@@ -239,8 +415,14 @@ public partial class HelpPage : UserControl
             // (A TextBlock can't tell which run was clicked: a click opens its first link. The manual's tables have at
             // most one link a cell.)
             text.Cursor = new Cursor(StandardCursorType.Hand);
-            text.PointerPressed += async (_, e) => { if (e.GetCurrentPoint(text).Properties.IsLeftButtonPressed) await Open(ManualText.LinkTarget(first)); };
-            ToolTip.SetTip(text, "Opens that part of the user manual online.");
+            bool inside = first.StartsWith('#');
+            text.PointerPressed += async (_, e) =>
+            {
+                if (!e.GetCurrentPoint(text).Properties.IsLeftButtonPressed) return;
+                if (inside && GoTo(first)) return;
+                await Open(ManualText.LinkTarget(first));
+            };
+            ToolTip.SetTip(text, inside ? "Goes to that part of the manual." : "Opens it in your web browser.");
         }
         return text;
     }

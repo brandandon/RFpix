@@ -498,15 +498,15 @@ When a station sends a **Level check** (section 13), every RFpix listening for R
 
 Pick **RF-Hybrid** under **Listening for**. RF-Hybrid is RFpix's own picture mode for HF (section 14); only RFpix 0.8.0 or newer sends and receives it. The Receive tab says *Receiving RF-Hybrid* a few seconds into a transmission. Every part of an RF-Hybrid picture is spread over the whole transmission, so a **grainy whole picture appears once about a quarter has arrived**, and sharpens every few seconds until the end. The boxes show the speed (**DD20**, **DD60** or **DD90**: section 14), how much has **Arrived**, the **Quality** (about 0 dB gives a grainy picture, 20 dB a sharp one), the **Picture** it should give, and who it's **From**.
 
-**Picture** (since 0.8.1) is an estimate of the picture's P report from the Quality, such as *about P3*: what a photo usually looks like at that Quality and speed, measured on RFpix's test bench over HF paths from clean to poor. It's an estimate, so "about": at each Quality, about 7 photos in 10 got that P, and the rest a step either side. Pictures with sharp text or line drawings score lower for the same look, so may look a step worse (the test cards, for one, measure about a step below the estimate). Since 0.9.1 the estimate also covers weak signals properly: below a Quality of 0 dB a photo is usually about P2 (before, it said about P3 there, as two stations found on the air on Dec 12, 2026). It goes in the caption, the Gallery's details and the log too, and clears when the next picture starts. A test transmission's P is measured exactly, against RFpix's own copy of the picture (in the test result line).
+**Picture** (since 0.8.1) is an estimate of the picture's P report from the Quality, such as *about P3*: what a photo usually looks like at that Quality and speed, measured on RFpix's test bench over HF paths from clean to poor. It's an estimate, so "about": at each Quality, about 7 photos in 10 got that P, and the rest a step either side. Pictures with sharp text or line drawings score lower for the same look, so may look a step worse (the test cards, for one, measure about a step below the estimate). Since 0.9.1 the estimate also covers weak signals properly (before, it said about P3 below a Quality of 0 dB, as two stations found on the air on Dec 12, 2026). New in the next release, the P scale below is a step stricter from P2 up, to match how operators judged pictures received on the air on Dec 19, 2026: a picture RFpix called P2 they'd call P1, and P3 P2. Below a Quality of 0 dB a photo is now usually about P1. It goes in the caption, the Gallery's details and the log too, and clears when the next picture starts. A test transmission's P is measured exactly, against RFpix's own copy of the picture (in the test result line).
 
 | P report | Meaning | PSNR (photos) |
 | --- | --- | --- |
-| P5 | Broadcast quality | 32 dB and up |
-| P4 | Very good, some noise | 26 to 32 dB |
-| P3 | Good, more noisy | 22 to 26 dB |
-| P2 | Fair, noisy | 18 to 22 dB |
-| P1 | Barely visible | 13 to 18 dB |
+| P5 | Broadcast quality | 36 dB and up |
+| P4 | Very good, some noise | 30 to 36 dB |
+| P3 | Good, more noisy | 26 to 30 dB |
+| P2 | Fair, noisy | 22 to 26 dB |
+| P1 | Barely visible | 13 to 22 dB |
 | P0 | Nothing usable | below about 13 dB |
 
 At the end the picture is saved with the sender's callsign and the picture's name, in the received digital pictures.
@@ -1053,15 +1053,15 @@ Tests 11 to 13 can only be received by RFpix, tests 14 to 17 and 21 only by RFpi
 
 #### Receiving a test
 
-Listen on the Receive tab, with the test's mode picked. When a test ends, RFpix shows how it came through, for example **"Test 2 from N0CALL: perfect · quality 24 dB (needs about 11) · at 19:13"**, or how many of its pieces arrived. An RF-Hybrid test is scored against RFpix's own copy of its picture, for example **"Test 18 from N0CALL: picture, 20.1 dB PSNR (about P2), first shown at 36% · quality 7 dB"** (the P report is an estimate from the PSNR, made for photos: the tests' sharp bars and text score a little lower for the same look). Every test received is added to **Documents\RFpix\Test results.csv**, which opens in Excel (**Open test results** on the Receive tab). Email that file to **RFpix.KD9DD@gmail.com** so the tests' results can be compared.
+Listen on the Receive tab, with the test's mode picked. When a test ends, RFpix shows how it came through, for example **"Test 2 from N0CALL: perfect · quality 24 dB (needs about 11) · at 19:13"**, or how many of its pieces arrived. An RF-Hybrid test is scored against RFpix's own copy of its picture, for example **"Test 18 from N0CALL: picture, 20.1 dB PSNR (about P1), first shown at 36% · quality 7 dB"** (the P report is an estimate from the PSNR, made for photos: the tests' sharp bars and text score a little lower for the same look). Every test received is added to **Documents\RFpix\Test results.csv**, which opens in Excel (**Open test results** on the Receive tab). Email that file to **RFpix.KD9DD@gmail.com** so the tests' results can be compared.
 
 ### 20. Troubleshooting
 
 RFpix says what went wrong in plain words, in orange, near what you were doing. This section lists those messages and the most common problems, grouped by what you were trying to do.
 
-![The Help page: RFpix's version, Check for new versions now, and the log buttons](images/help-page.png)
+![The Help page: the version and log buttons across the top, the contents and search on the left, and a section of the manual on the right](images/help-page.png)
 
-**The Help page** (in the list on the left, since 0.8.1) has this Troubleshooting section too, taken from the copy of this manual that comes with RFpix, so it's there without the internet. It also has RFpix's version with **Check for new versions now**, the log buttons (below), **Your files** (where RFpix keeps pictures, recordings, test results, logs and settings, each with an **Open** button), and **The user manual (online)**, which opens the whole manual in your web browser. A link in the Troubleshooting section opens that part of the manual online.
+**The Help page** (in the list on the left) has this whole manual, pictures and all, from the copy that comes with RFpix, so it's there without the internet and matches the version you have (new in the next release; since 0.8.1 it had this Troubleshooting section only). Pick a section from the contents on the left, or type in **Search the manual** to list every place a word appears and click one to go there. A link in the manual goes to that part of it, and the buttons at the bottom of a section go to the ones either side. It opens where you left it. Across the top: RFpix's version with **Check for new versions now**, the log buttons (below), **Your files…** (where RFpix keeps pictures, recordings, test results, logs and settings, each with an **Open** button), and **The manual online**, which opens it on GitHub in your web browser.
 
 #### Getting help: the log
 
