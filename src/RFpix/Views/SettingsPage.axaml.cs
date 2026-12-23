@@ -20,6 +20,7 @@ using RFpix.Diagnostics;
 using RFpix.Send;
 using RFpix.Settings;
 using RFpix.Templates;
+using RFpix.Upload;
 
 namespace RFpix.Views;
 
@@ -146,6 +147,7 @@ public partial class SettingsPage : UserControl, IDisposable
         }
         catch (Exception ex) { problems.Add(AudioErrors.Explain(ex)); }
         _loading = false;
+        ShowNetwork();
         DeviceProblemText.Text = string.Join("\n", problems.Distinct());
         DeviceProblemText.IsVisible = problems.Count > 0;
         foreach (string problem in problems.Distinct()) AppLog.Error("Settings", problem);
@@ -201,6 +203,58 @@ public partial class SettingsPage : UserControl, IDisposable
         AppLog.Info("Settings", $"Sound output (send) chosen: {device.Name}");
         AppSettings.RaiseSoundDevicesChanged();
         ShowCalibration();
+        ShowNetwork();
+    }
+
+    // ---- the network output (a remote radio over a WebSocket) ----
+
+    private void ShowNetwork()
+    {
+        bool network = Audio.Network.NetworkAudioOutput.Is(AppSettings.Current.OutputDeviceId);
+        NetworkPanel.IsVisible = network;
+        if (!network) return;
+        bool was = _loading;
+        _loading = true;
+        if ((NetworkAddressBox.Text ?? "") != (AppSettings.Current.NetworkAudioAddress ?? ""))
+            NetworkAddressBox.Text = AppSettings.Current.NetworkAudioAddress ?? "";
+        NetworkPasswordBox.Watermark = AppSettings.Current.NetworkAudioProtectedPassword is null ? "" : "(saved; type to change)";
+        _loading = was;
+    }
+
+    private void OnNetworkAddressChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (_loading) return;
+        string address = (NetworkAddressBox.Text ?? "").Trim();
+        if (address == (AppSettings.Current.NetworkAudioAddress ?? "")) return;
+        AppSettings.Current.NetworkAudioAddress = address.Length > 0 ? address : null;
+        AppSettings.Current.Save();
+    }
+
+    private void OnNetworkPasswordChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (_loading) return;
+        string typed = NetworkPasswordBox.Text ?? "";
+        if (typed.Length == 0) return;                       // empty: the saved one stays
+        AppSettings.Current.NetworkAudioProtectedPassword = Secrets.Protect(typed);
+        AppSettings.Current.Save();
+    }
+
+    // Connects and logs in, then hangs up: no sound is sent and the radio isn't keyed.
+    private async void OnNetworkTestClick(object? sender, RoutedEventArgs e)
+    {
+        NetworkTestButton.IsEnabled = false;
+        StatusLine.Show(NetworkStatus, "Connecting…", false, "Settings");
+        try
+        {
+            var (address, password) = Audio.Network.NetworkAudioOutput.Saved();
+            using var link = await Audio.Network.ShackAudioLink.ConnectAsync(address, password, 48000, CancellationToken.None);
+            StatusLine.Show(NetworkStatus, $"Connected and logged in to {address}: it's ready for RFpix's sound.", false, "Settings");
+        }
+        catch (Exception ex)
+        {
+            StatusLine.Show(NetworkStatus, AudioErrors.Explain(ex), true, "Settings");
+        }
+        finally { NetworkTestButton.IsEnabled = true; }
     }
 
     // ---- callsign ----

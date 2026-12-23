@@ -90,6 +90,11 @@ public sealed class AppSettings
     /// <summary>The part of the manual the Help page showed last (its link name, "20-troubleshooting"): it opens there
     /// next time (Dan, Dec 20, 2026). Null: Troubleshooting.</summary>
     public string? HelpSection { get; set; }
+    /// <summary>The network output's address (Dec 23, 2026): a remote radio's WebSocket for transmit sound, e.g.
+    /// wss://shack.example.ts.net/api/txaudio.</summary>
+    public string? NetworkAudioAddress { get; set; }
+    /// <summary>The network output's password, kept protected as the FTP one is (Upload/Secrets.cs).</summary>
+    public string? NetworkAudioProtectedPassword { get; set; }
     /// <summary>The last sound input picked that isn't This PC's sound: gone back to when Show this PC's sound is
     /// unticked (Dan, Dec 19, 2026).</summary>
     public string? RadioInputDeviceId { get; set; }

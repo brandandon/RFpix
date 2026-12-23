@@ -36,6 +36,15 @@ internal static class SendSupport
             return AppSettings.Current.OutputDeviceId is null
                 ? "Pick the radio's sound output in Settings (Radio tab) first."
                 : "The sound output chosen in Settings (Radio tab) isn't connected. Switch on or plug in the radio, or pick another there.";
+        if (Audio.Network.NetworkAudioOutput.Is(AppSettings.Current.OutputDeviceId))
+        {
+            // The WebSocket carries only the sound: RFpix keys the remote radio through Hamlib (VOX can't hear it).
+            if (AppSettings.Current.Radio.Keying() == PttMethod.Vox)
+                return "The network output needs RFpix to key the remote radio: on the Radio page, pick \"Shared through rigctld\" " +
+                       "with the remote computer's address, and keying by CAT (not VOX).";
+            if (string.IsNullOrWhiteSpace(AppSettings.Current.NetworkAudioAddress))
+                return "Type the remote station's address in Settings (Radio tab), under the Send list.";
+        }
         return null;
     }
 

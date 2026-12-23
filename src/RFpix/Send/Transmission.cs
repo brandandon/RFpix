@@ -44,6 +44,8 @@ public static class Transmission
                                        Func<double>? level, IProgress<double>? progress, CancellationToken cancel)
     {
         var limit = TimeSpan.FromSeconds(sound.Length / (double)SampleRate) + ExtraKeyTime;
+        // Ready before keying (the network output connects and logs in), so a send that can't go out never keys.
+        await output.PrepareAsync(deviceId, SampleRate, cancel);
         if (radio is not null) await Task.Run(() => radio.Key(limit), cancel);
         try
         {
