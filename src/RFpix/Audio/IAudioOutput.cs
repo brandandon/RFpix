@@ -19,6 +19,11 @@ public interface IAudioOutput : IDisposable
     Task PlayAsync(string deviceId, float[] samples, int sampleRate, Func<double>? level, IProgress<double>? progress,
                    CancellationToken cancel);
 
+    /// <summary>Gets ready to play on a device, before the radio is keyed: the network output connects and logs in
+    /// here, so a wrong address or password never keys the radio. Sound cards need nothing. Throws
+    /// <see cref="AudioException"/> if the device can't be used.</summary>
+    Task PrepareAsync(string deviceId, int sampleRate, CancellationToken cancel) => Task.CompletedTask;
+
     /// <summary>For sound-card calibration: plays silence on a device for <paramref name="duration"/>,
     /// telling <paramref name="reading"/> again and again how many samples the device has played
     /// (by its own count) at that moment (seconds, on the computer's clock), and at what nominal rate.</summary>

@@ -215,12 +215,41 @@ public class SendTests
         Assert.False(radio.IsKeyed);
     }
 
+    [Fact]
+    public async Task The_output_gets_ready_before_the_radio_is_keyed_and_a_failure_there_never_keys_it()
+    {
+        // The network output connects and logs in here: a wrong password or address mustn't key the radio.
+        using var radio = RadioConnection.Open(Dummy());
+        var output = new FakeOutput { WhilePreparing = () => radio.ReadPtt() };
+        await Transmission.SendAsync(new float[4800], output, "radio", radio, null, null, CancellationToken.None);
+        Assert.Equal(new[] { false }, output.KeyedWhilePreparing);
+
+        var refusing = new FakeOutput { WhilePreparing = () => radio.ReadPtt(),
+                                        PrepareFailure = new AudioException("The remote station refused the sound: wrong password.") };
+        var ex = await Assert.ThrowsAsync<AudioException>(() =>
+            Transmission.SendAsync(new float[4800], refusing, "radio", radio, null, null, CancellationToken.None));
+        Assert.Contains("wrong password", ex.Message);
+        Assert.Equal(new[] { false }, refusing.KeyedWhilePreparing);
+        Assert.False(refusing.Played);
+        Assert.False(radio.ReadPtt());
+    }
+
     /// <summary>A pretend sound device: notes what happened instead of playing.</summary>
     private sealed class FakeOutput : IAudioOutput
     {
         public Func<bool>? WhilePlaying { get; init; }
         public Exception? Failure { get; init; }
         public List<bool> KeyedWhilePlaying { get; } = new();
+        public Func<bool>? WhilePreparing { get; init; }
+        public Exception? PrepareFailure { get; init; }
+        public List<bool> KeyedWhilePreparing { get; } = new();
+        public bool Played { get; private set; }
+
+        public Task PrepareAsync(string deviceId, int sampleRate, CancellationToken cancel)
+        {
+            if (WhilePreparing is not null) KeyedWhilePreparing.Add(WhilePreparing());
+            return PrepareFailure is null ? Task.CompletedTask : Task.FromException(PrepareFailure);
+        }
         public double? LevelSeen { get; private set; }
 
         public IReadOnlyList<AudioDeviceInfo> GetDevices() => new[] { new AudioDeviceInfo("radio", "Speakers (USB Audio CODEC)") };
@@ -229,6 +258,7 @@ public class SendTests
                                     CancellationToken cancel)
         {
             await Task.Yield();
+            Played = true;
             if (Failure is not null) throw Failure;
             LevelSeen = level?.Invoke();
             if (WhilePlaying is not null) KeyedWhilePlaying.Add(WhilePlaying());

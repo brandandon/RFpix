@@ -21,6 +21,17 @@ signed. Click **More info**, then **Run anyway**.
 Your settings live in %AppData%\RFpix, and your received pictures, recordings and test results
 in Documents\RFpix. Uninstalling asks whether to remove the settings, and never removes your files.
 
+## Sending to a radio on another computer (new in v0.9.4 beta)
+
+RFpix can now send through a radio on another computer, over the network, if that computer runs a remote-control program that takes transmit sound over a WebSocket (such as KD9DD's FT-991A remote). In **Settings > Radio**, pick **Network: send to a remote radio (WebSocket)** in the **Send** list, type the remote program's address and password under it, and click **Test**. RFpix keys the remote radio through Hamlib: on the **Radio** page, pick **Shared through rigctld** with the remote computer's address. To receive, pick **This PC's sound** for the browser showing the remote program. Please check:
+
+- **Test** says it connected, and a wrong password says so (without keying the radio).
+- Pictures sent this way decode at the other end, analog and digital, with no gaps (the log says how much was played and any gaps).
+- **Stop** in the middle unkeys the radio and stops the sound at once.
+- Unkeying at the remote program stops RFpix's send with its message.
+
+See *Sending to a radio on another computer* in the manual (Help page).
+
 ## Sound at any rate, the whole manual on the Help page, and a stricter P (new in v0.9.3 beta)
 
 - **Sound at any rate:** RFpix now converts the radio's sound to the 48000 Hz its receivers use, so a card set to

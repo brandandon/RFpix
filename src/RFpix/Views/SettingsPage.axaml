@@ -177,6 +177,23 @@
                             SelectionChanged="OnOutputChanged" />
                   <Button Content="Refresh" Click="OnRefreshClick" />
                 </StackPanel>
+                <!-- The network output (a remote radio over a WebSocket): its address and password. -->
+                <StackPanel x:Name="NetworkPanel" Spacing="6" Margin="16,4,0,0" IsVisible="False">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Address" Width="70" VerticalAlignment="Center" />
+                    <TextBox x:Name="NetworkAddressBox" Width="354" Watermark="ws://shack:8073/api/txaudio"
+                             TextChanged="OnNetworkAddressChanged" />
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Password" Width="70" VerticalAlignment="Center" />
+                    <TextBox x:Name="NetworkPasswordBox" Width="250" PasswordChar="•"
+                             TextChanged="OnNetworkPasswordChanged" />
+                    <Button x:Name="NetworkTestButton" Content="Test" Click="OnNetworkTestClick" />
+                  </StackPanel>
+                  <TextBlock x:Name="NetworkStatus" TextWrapping="Wrap" />
+                  <TextBlock Classes="Hint" TextWrapping="Wrap"
+                             Text="Sends the sound to a radio on another computer (a remote-control program that takes transmit sound over a WebSocket). RFpix keys that radio through Hamlib: on the Radio page, pick &quot;Shared through rigctld&quot; with the remote computer's address. To receive, pick This PC's sound and the browser playing the remote's audio." />
+                </StackPanel>
               </StackPanel>
 
               <TextBlock x:Name="DeviceProblemText" TextWrapping="Wrap" Foreground="OrangeRed" IsVisible="False" />

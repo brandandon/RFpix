@@ -25,7 +25,10 @@ public static class AudioSystem
         return new UnsupportedAudioInput();
     }
 
-    public static IAudioOutput CreateOutput()
+    /// <summary>The computer's sound cards, and the network (a remote radio over a WebSocket, Dec 23, 2026).</summary>
+    public static IAudioOutput CreateOutput() => new Network.NetworkAudioOutput(CreateCardOutput());
+
+    private static IAudioOutput CreateCardOutput()
     {
         if (OperatingSystem.IsWindows())
         {
