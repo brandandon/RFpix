@@ -12,7 +12,11 @@
 // Plain FTP has no identity to check (and no encryption).
 //
 // Kept in "known servers.json" beside settings.json, one line per server (protocol, host and port).
-// Settings > FTP server's "Forget the remembered server" clears it, for a server that really changed.
+// If that file is there but can't be read (damaged, or held by another program), RFpix stops rather than take the
+// server for a new one, which would accept a changed server and forget all the others (found in ChatGPT's review of
+// Dec 23, 2026). Before then a damaged file counted as empty.
+// Settings > FTP server's "Forget the remembered server" clears it, for a server that really changed (and sets a damaged file
+// aside, to start afresh).
 
 using System.Text.Json;
 
@@ -29,6 +33,8 @@ public enum ServerCheck
     Renewed,
     /// <summary>Different, and not vouched for: RFpix stops before sending the password.</summary>
     Changed,
+    /// <summary>The file of remembered servers can't be read, so there's no telling: RFpix stops before sending the password.</summary>
+    Unreadable,
 }
 
 /// <summary>The servers' identities RFpix has seen, kept in a small file.</summary>
@@ -48,7 +54,7 @@ public sealed class KnownServers
     /// <summary>The fingerprint remembered for a server, or null.</summary>
     public string? Remembered(string key)
     {
-        lock (_lock) return Load().TryGetValue(key, out var fp) ? fp : null;
+        lock (_lock) return Load() is { } known && known.TryGetValue(key, out var fp) ? fp : null;
     }
 
     /// <summary>Checks a server's identity, remembering it if it's the first time (or a trusted renewal).</summary>
@@ -57,7 +63,7 @@ public sealed class KnownServers
     {
         lock (_lock)
         {
-            var known = Load();
+            if (Load() is not { } known) return ServerCheck.Unreadable;
             if (!known.TryGetValue(key, out var saved))
             {
                 known[key] = fingerprint;
@@ -72,31 +78,44 @@ public sealed class KnownServers
         }
     }
 
-    /// <summary>Forgets a server (the next connection remembers it again). True if there was one.</summary>
+    /// <summary>Forgets a server (the next connection remembers it again). True if there was one. If the file is damaged,
+    /// it's set aside (as .damaged) and every server forgotten: true. Throws <see cref="IOException"/> if it can't be got at.</summary>
     public bool Forget(string key)
     {
         lock (_lock)
         {
-            var known = Load();
+            if (Load() is not { } known)
+            {
+                try { File.Move(_path, _path + ".damaged", overwrite: true); }
+                catch (UnauthorizedAccessException ex) { throw new IOException(ex.Message, ex); }
+                return true;
+            }
             if (!known.Remove(key)) return false;
             Save(known);
             return true;
         }
     }
 
-    private Dictionary<string, string> Load()
+    // What's remembered (nothing, if there's no file yet), or null if the file is there but can't be read.
+    private Dictionary<string, string>? Load()
     {
-        try
+        for (int attempt = 1; ; attempt++)
         {
-            if (!File.Exists(_path)) return new(StringComparer.Ordinal);
-            var read = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(_path));
-            return read is null ? new(StringComparer.Ordinal) : new(read, StringComparer.Ordinal);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
-        {
-            // A damaged file is treated as empty: the next connection is a first one again, as before 0.8.2.
-            RFpix.Diagnostics.AppLog.Error("Upload", $"Couldn't read {Path.GetFileName(_path)} ({ex.Message}); servers will be remembered afresh.");
-            return new(StringComparer.Ordinal);
+            try
+            {
+                if (!File.Exists(_path)) return new(StringComparer.Ordinal);
+                var read = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(_path));
+                return new(read ?? throw new JsonException("it's empty"), StringComparer.Ordinal);
+            }
+            catch (IOException) when (attempt < 5)
+            {
+                Thread.Sleep(100);   // another program (a backup, say) has it for a moment
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+            {
+                RFpix.Diagnostics.AppLog.Error("Upload", $"Couldn't read {Path.GetFileName(_path)}: {ex.Message}");
+                return null;
+            }
         }
     }
 
@@ -126,4 +145,12 @@ public sealed class ServerChangedException(string protocol, string host)
 {
     public string Protocol { get; } = protocol;
     public string Host { get; } = host;
+}
+
+/// <summary>The remembered servers can't be read: RFpix stopped before logging in.</summary>
+public sealed class KnownServersUnreadableException(string host)
+    : IOException($"RFpix can't read its file of remembered servers, so it can't check that {host} is the same one as before, and " +
+                  "stopped before sending your password. Test or upload again in a moment. If this keeps happening, the file is " +
+                  "damaged: click Forget the remembered server on Settings > FTP server to start a new one (it forgets every server).")
+{
 }

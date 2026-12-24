@@ -2,6 +2,10 @@
   <img src="src/RFpix/Assets/RFpix-logo.png" alt="RFpix: images over the air" width="480">
 </p>
 
+<p align="center">
+  <a href="https://www.facebook.com/groups/4781981872031221"><b>Join The Facebook Group</b></a>
+</p>
+
 # RFpix
 
 Pictures over ham radio: send and receive them in four modes: **analog SSTV** (as MMSSTV and QSSTV),

@@ -73,6 +73,16 @@ public class NetworkAudioTests
         Assert.Contains("unkeyed at the radio", ex.Message);
     }
 
+    // An endless message mustn't fill the computer's memory (ChatGPT's review, Dec 23, 2026): the link is dropped instead.
+    [Fact]
+    public async Task A_far_too_long_message_from_the_station_ends_the_link()
+    {
+        await using var shack = await FakeShack.StartAsync(tooLong: true);
+        var ex = await Assert.ThrowsAsync<AudioException>(() =>
+            ShackAudioLink.ConnectAsync(shack.Address, "secret", 48000, CancellationToken.None));
+        Assert.Contains("over 64 kB", ex.Message);
+    }
+
     [Fact]
     public async Task Stop_tells_the_station_to_stop()
     {
@@ -135,6 +145,7 @@ public class NetworkAudioTests
         private readonly HttpListener _listener = new();
         private readonly double _speed;
         private readonly double? _stopAfter;
+        private bool _tooLong;                    // answers the login with a message that's far too long
         private Task _serving = Task.CompletedTask;
 
         public string Address { get; private set; } = "";
@@ -156,9 +167,9 @@ public class NetworkAudioTests
             return port;
         }
 
-        public static Task<FakeShack> StartAsync(double speed = 1, double? stopAfter = null)
+        public static Task<FakeShack> StartAsync(double speed = 1, double? stopAfter = null, bool tooLong = false)
         {
-            var shack = new FakeShack(speed, stopAfter);
+            var shack = new FakeShack(speed, stopAfter) { _tooLong = tooLong };
             int port = FreePort();
             shack._listener.Prefixes.Add($"http://127.0.0.1:{port}/api/txaudio/");
             shack._listener.Start();
@@ -177,6 +188,11 @@ public class NetworkAudioTests
             {
                 await SendAsync(ws, "{\"t\":\"error\",\"msg\":\"wrong password\"}");
                 await ws.CloseAsync(WebSocketCloseStatus.PolicyViolation, "", CancellationToken.None);
+                return;
+            }
+            if (_tooLong)
+            {
+                await SendAsync(ws, "{\"t\":\"ready\",\"x\":\"" + new string('x', ShackAudioLink.LongestMessage) + "\"}");
                 return;
             }
             await SendAsync(ws, "{\"t\":\"ready\",\"rate\":48000,\"ahead\":4.0}");
