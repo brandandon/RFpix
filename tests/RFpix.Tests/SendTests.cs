@@ -231,7 +231,20 @@ public class SendTests
         Assert.Contains("wrong password", ex.Message);
         Assert.Equal(new[] { false }, refusing.KeyedWhilePreparing);
         Assert.False(refusing.Played);
+        Assert.False(refusing.HungUp);
         Assert.False(radio.ReadPtt());
+    }
+
+    [Fact]
+    public async Task If_the_radio_cant_be_keyed_the_output_is_told_nothing_will_play()
+    {
+        var radio = RadioConnection.Open(Dummy());
+        radio.Dispose();                                          // keying it now fails
+        var output = new FakeOutput();
+        await Assert.ThrowsAsync<RadioException>(() =>
+            Transmission.SendAsync(new float[4800], output, "radio", radio, null, null, CancellationToken.None));
+        Assert.True(output.HungUp);
+        Assert.False(output.Played);
     }
 
     /// <summary>A pretend sound device: notes what happened instead of playing.</summary>
@@ -244,6 +257,8 @@ public class SendTests
         public Exception? PrepareFailure { get; init; }
         public List<bool> KeyedWhilePreparing { get; } = new();
         public bool Played { get; private set; }
+        public bool HungUp { get; private set; }
+        public void Unprepare() => HungUp = true;
 
         public Task PrepareAsync(string deviceId, int sampleRate, CancellationToken cancel)
         {

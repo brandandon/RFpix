@@ -73,7 +73,18 @@ public static class RemoteFolders
                 _client.Dispose();
                 throw new ServerChangedException(s.Protocol, s.Host);
             }
-            if (!string.IsNullOrWhiteSpace(s.RemoteFolder)) _client.SetWorkingDirectory(s.RemoteFolder.Trim());
+            catch (Exception)
+            {
+                _client.Dispose();
+                throw;
+            }
+            // (Hung up if the folder isn't there: every retry logs in again, and a host allows only so many.)
+            try { if (!string.IsNullOrWhiteSpace(s.RemoteFolder)) _client.SetWorkingDirectory(s.RemoteFolder.Trim()); }
+            catch (Exception)
+            {
+                Dispose();
+                throw;
+            }
         }
 
         public string WorkingFolder() => _client.GetWorkingDirectory();
@@ -120,7 +131,18 @@ public static class RemoteFolders
                 _client.Dispose();
                 throw new ServerChangedException(s.Protocol, s.Host);
             }
-            if (!string.IsNullOrWhiteSpace(s.RemoteFolder)) _client.ChangeDirectory(s.RemoteFolder.Trim());
+            catch (Exception)
+            {
+                _client.Dispose();
+                throw;
+            }
+            // (Hung up if the folder isn't there: every retry logs in again, and a host allows only so many.)
+            try { if (!string.IsNullOrWhiteSpace(s.RemoteFolder)) _client.ChangeDirectory(s.RemoteFolder.Trim()); }
+            catch (Exception)
+            {
+                Dispose();
+                throw;
+            }
         }
 
         public string WorkingFolder() => _client.WorkingDirectory;

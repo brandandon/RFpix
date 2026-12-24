@@ -125,7 +125,13 @@ public sealed class HybridLiveReceiver
         while (true)
         {
             var work = _work;
-            work.Wait();
+            // Not for ever: a search or decode that's stuck is given up on, as in Step (this is the sound's own thread).
+            if (!work.Wait(TimeSpan.FromSeconds(StuckSeconds)))
+            {
+                lock (_lock) { _job++; _decoding = false; _mode = null; _latest = null; }
+                Note?.Invoke($"RF-Hybrid: a search or decode was still running {StuckSeconds:0} s after the sound ended; given up on.");
+                break;
+            }
             lock (_lock) if (!_decoding && _work == work) break;
         }
     }
@@ -224,9 +230,30 @@ public sealed class HybridLiveReceiver
 
     private void Run(Action job)
     {
-        if (Inline) job();
-        else _work = Task.Run(job);
+        if (Inline) Guarded(job);
+        else _work = Task.Run(() => Guarded(job));
     }
+
+    // An error in a search or decode is noted in the log and forgotten, so it can't stop the receiving (or, waited for
+    // later, switching to another kind of picture): code review, Dec 23, 2026.
+    private void Guarded(Action job)
+    {
+        try { job(); }
+        catch (Exception ex)
+        {
+            lock (_lock)
+            {
+                if (Environment.TickCount64 - _errorNotedAt < 30_000) return;   // the next look may well meet it again
+                _errorNotedAt = Environment.TickCount64;
+            }
+            Note?.Invoke($"RF-Hybrid: a search went wrong: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    private long _errorNotedAt = long.MinValue / 2;
+
+    /// <summary>The search (tests put one that fails or hangs in its place).</summary>
+    internal Func<float[], (HybridMode Mode, double Start)?> Finder { get; init; } = sound => HybridPicture.Find(sound);
 
     /// <summary>How much more must arrive before the picture is decoded again (a share of the transmission).</summary>
     public double DecodeEvery { get; init; } = 0.12;
@@ -241,11 +268,11 @@ public sealed class HybridLiveReceiver
         var clock = System.Diagnostics.Stopwatch.StartNew();
         try
         {
-            var found = HybridPicture.Find(look);
+            var found = Finder(look);
             double quick = clock.Elapsed.TotalSeconds, slow = 0;
             if (found is null && longer is not null)
             {
-                found = HybridPicture.Find(longer);
+                found = Finder(longer);
                 slow = clock.Elapsed.TotalSeconds - quick;
                 lookStart = longerStart;
                 lock (_lock) if (number == _job) _nextLongLook = End + LongLookEvery;   // from when it finished: it takes a few seconds

@@ -240,6 +240,7 @@ public sealed class WasapiAudioInput : IAudioInput
             var clock = System.Diagnostics.Stopwatch.StartNew();
             var pcClock = session.PcSound ? new PcSoundClock(format.SampleRate) : null;
             double? quietSince = null;   // when this PC's sound went quiet (for the log)
+            var losses = session.PcSound ? new PcSoundLosses() : null;
 
             while (session.Running)
             {
@@ -252,6 +253,8 @@ public sealed class WasapiAudioInput : IAudioInput
 
                     // Lost sound: put the same length of silence in its place. (Not for this PC's sound: its numbering
                     // jumps over the times nothing played, which the clock has already filled.)
+                    if (losses?.Heard((flags & AudioClientBufferFlags.DataDiscontinuity) != 0, quietSince is not null, clock.Elapsed.TotalSeconds) is { } lost)
+                        RFpix.Diagnostics.AppLog.Info("Sound", lost);
                     bool positionValid = (flags & AudioClientBufferFlags.TimestampError) == 0;
                     long missing = pcClock is null ? session.Gaps.Missing(position, frames, positionValid) : 0;
                     if (missing > 0) Silence(missing, format.SampleRate);

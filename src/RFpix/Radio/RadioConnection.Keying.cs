@@ -26,11 +26,22 @@ public sealed partial class RadioConnection
                     if (_hrd is { } hrd) hrd.SetPtt(true);
                     else Check(HamlibNative.rig_set_ptt(Rig, HamlibNative.VfoCurrent, HamlibNative.PttOn), "Couldn't key the transmitter");
                 }
-                catch (RadioException)
+                catch (RadioException ex) when (Refused(ex.Code))
                 {
-                    // Not keyed: put the radio's mode back as it was (if data mode was switched on).
+                    // It answered no, so it isn't keyed: put the radio's mode back as it was (if data mode was switched on).
                     if (_modeBeforeTransmit is not null)
                         try { DataModeOff(); } catch (RadioException) { /* closing tries again */ }
+                    throw;
+                }
+                catch (RadioException ex)
+                {
+                    // No answer: the command may have arrived and only its answer been lost (a network link, say), so the
+                    // radio may be transmitting. Un-key it, and if that fails too, keep trying as for any failed un-keying
+                    // (code review, Dec 23, 2026: before, it was taken as not keyed and left transmitting).
+                    AppLog.Error("Radio", $"The key command got no answer, so the radio may be keyed: un-keying it. ({ex.Message})");
+                    IsKeyed = true;
+                    StartWatching(limit);
+                    try { Unkey(); } catch (RadioException) { /* the watcher keeps trying */ }
                     throw;
                 }
             }
@@ -39,11 +50,20 @@ public sealed partial class RadioConnection
                 ? $"Transmitting by VOX (no key command), time limit {limit.TotalSeconds:0} s."
                 : $"Keyed the transmitter, time limit {limit.TotalSeconds:0} s.");
 
-            var guard = new KeyGuard();
-            _guard = guard;
-            new Thread(() => Watch(guard, limit)) { IsBackground = true, Name = "RFpix transmit time limit" }.Start();
+            StartWatching(limit);
         }
     }
+
+    private void StartWatching(TimeSpan limit)
+    {
+        var guard = new KeyGuard();
+        _guard = guard;
+        new Thread(() => Watch(guard, limit)) { IsBackground = true, Name = "RFpix transmit time limit" }.Start();
+    }
+
+    /// <summary>Hamlib's errors that mean the radio (or Hamlib) said no, rather than didn't answer: invalid or refused
+    /// settings, not possible, refused by the radio.</summary>
+    private static bool Refused(int code) => code is 1 or 2 or 4 or 9 or 11;
 
     /// <summary>How often un-keying is tried again once it has failed.</summary>
     public static TimeSpan UnkeyRetryEvery { get; } = TimeSpan.FromSeconds(2);

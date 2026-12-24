@@ -48,6 +48,13 @@ public static class PictureFormats
         return null;
     }
 
+    /// <summary>Whether the data starts as a picture RFpix shows when received: its own formats, or PNG, GIF, BMP or WebP.</summary>
+    public static bool IsShown(ReadOnlySpan<byte> data) =>
+        Detect(data) is not null
+        || data.StartsWith((ReadOnlySpan<byte>)[0x89, (byte)'P', (byte)'N', (byte)'G'])
+        || data.StartsWith("GIF8"u8) || data.StartsWith("BM"u8)
+        || data.Length >= 12 && data.StartsWith("RIFF"u8) && data[8..12].SequenceEqual("WEBP"u8);
+
     /// <summary>True if the data is an AVIF picture. It starts with an "ftyp" box naming
     /// its brands: "avif" (a picture) or "avis" (a picture sequence), as the main brand or
     /// one of the compatible ones.</summary>

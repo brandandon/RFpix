@@ -32,6 +32,15 @@ RFpix can now send through a radio on another computer, over the network, if tha
 
 See *Sending to a radio on another computer* in the manual (Help page).
 
+**Also in 0.9.4, from a code review:**
+
+- **The radio isn't left transmitting when it stops answering:** if the answer to the key command is lost, RFpix un-keys
+  the radio; and while the radio is keyed, RFpix stays connected and keeps trying to un-key it, rather than disconnecting.
+  If you can do it safely (low power, a dummy load, your hand near the radio), pull the network link while sending, put it
+  back, and check the radio stops by itself.
+- **This PC's sound:** the log now says when Windows marks breaks in it. If an RF-Hybrid picture is missed while the
+  waterfall shows it, please send the log.
+
 ## Sound at any rate, the whole manual on the Help page, and a stricter P (new in v0.9.3 beta)
 
 - **Sound at any rate:** RFpix now converts the radio's sound to the 48000 Hz its receivers use, so a card set to

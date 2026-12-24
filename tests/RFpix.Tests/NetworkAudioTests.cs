@@ -79,6 +79,31 @@ public class NetworkAudioTests
         Assert.True(shack.Received.Count < 48000 * 5);
     }
 
+    // Code review, Dec 23, 2026: on the window's thread, a window busy for a second made a gap in the sound.
+    [Fact]
+    public async Task The_sound_is_sent_away_from_the_windows_thread()
+    {
+        await using var shack = await FakeShack.StartAsync(speed: 4);
+        var settings = RFpix.Settings.AppSettings.Current;      // in memory only: not saved
+        var (address, password) = (settings.NetworkAudioAddress, settings.NetworkAudioProtectedPassword);
+        try
+        {
+            settings.NetworkAudioAddress = shack.Address;
+            settings.NetworkAudioProtectedPassword = "plain:" + Convert.ToBase64String("secret"u8);
+            var window = new SynchronizationContext();
+            var seen = new System.Collections.Concurrent.ConcurrentBag<SynchronizationContext?>();
+            SynchronizationContext.SetSynchronizationContext(window);
+            var playing = new NetworkAudioOutput(new Cards()).PlayAsync(NetworkAudioOutput.DeviceId, new float[48000], 48000,
+                () => { seen.Add(SynchronizationContext.Current); return 1; }, null, CancellationToken.None);
+            SynchronizationContext.SetSynchronizationContext(null);
+            await playing;
+            Assert.NotEmpty(seen);
+            Assert.DoesNotContain(window, seen);
+            Assert.Equal(48000, shack.Received.Count);
+        }
+        finally { (settings.NetworkAudioAddress, settings.NetworkAudioProtectedPassword) = (address, password); }
+    }
+
     [Fact]
     public async Task The_network_choice_is_listed_after_the_sound_cards_and_needs_no_calibration()
     {

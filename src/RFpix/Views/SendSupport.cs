@@ -148,7 +148,9 @@ internal static class SendSupport
         catch (Exception ex)
         {
             AppLog.Error("Send", $"Transmitting {what} went wrong: {ex.Message}");
-            throw;
+            // The pages show these two kinds; any other error would close RFpix (code review, Dec 23, 2026).
+            if (ex is AudioException or RadioException) throw;
+            throw new AudioException($"Transmitting {what} went wrong: {ex.Message}", ex);
         }
         finally
         {

@@ -185,7 +185,7 @@ public sealed class HrdClient : IDisposable
     {
         string answer = Send(command);
         if (!answer.Equals("OK", StringComparison.OrdinalIgnoreCase))
-            throw new RadioException($"Ham Radio Deluxe didn't {what} (it answered \"{answer}\").");
+            throw new RadioException($"Ham Radio Deluxe didn't {what} (it answered \"{answer}\").", 9);   // it said no (Hamlib's number for refused)
     }
 
     private string? FindButton(params string[] names) =>
@@ -231,7 +231,7 @@ public sealed class HrdClient : IDisposable
     // ---- transmitting ----
 
     private string PttButton => FindButton("TX", "TX~Data", "TX~Alt", "MOX")
-        ?? throw new RadioException($"Ham Radio Deluxe has no TX button for the {RadioName}, so RFpix can't key it through HRD. Use VOX.");
+        ?? throw new RadioException($"Ham Radio Deluxe has no TX button for the {RadioName}, so RFpix can't key it through HRD. Use VOX.", 11);
 
     public void SetPtt(bool on) => PressButton(PttButton, on, on ? "key the transmitter" : "un-key the transmitter");
 

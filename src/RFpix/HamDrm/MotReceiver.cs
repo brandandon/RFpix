@@ -219,7 +219,9 @@ public sealed class MotReceiver
             }
             else
             {
-                if (t.Name is not null && header.Name is not null && (header.Name != t.Name || header.BodySize != t.BodySize))
+                // (Or pieces came before any header, and some lie past this file's end: they were another file's, whose
+                // header was missed.)
+                if (header.Name is not null && (t.Name is not null ? header.Name != t.Name || header.BodySize != t.BodySize : PiecesPast(t, header)))
                     _transfers[transportId] = t = new Transfer();
                 ReadHeader(t, data);
             }
@@ -232,6 +234,12 @@ public sealed class MotReceiver
         }
         return TryFinish(transportId, t);
     }
+
+    /// <summary>Whether pieces already in lie past the end of the file a header describes (not for a repair-coded file,
+    /// which can grow).</summary>
+    private static bool PiecesPast(Transfer t, Transfer header) =>
+        header.BodySize >= 0 && t.SegmentSize > 0 && FountainFile.SourcePiecesOf(header.Name!) is null &&
+        t.Segments.Keys.Any(n => (long)n * t.SegmentSize >= Math.Max(1, header.BodySize));
 
     /// <summary>The MOT header: 7 bytes of sizes and type, then parameters (we only need the name).</summary>
     private static void ReadHeader(Transfer t, byte[] d)
@@ -386,6 +394,8 @@ public sealed class MotReceiver
         int total = t.LastSegment is int last ? last + 1 : (t.BodySize + t.SegmentSize - 1) / t.SegmentSize;
         if (total > MaxSegments) return null;
         int have = Enumerable.Range(0, total).Count(t.Segments.ContainsKey);
+        // Pieces past the end of the file: a damaged or mixed transfer, not one to repair (its copying would fail).
+        if (total == 0 || (long)(total - 1) * t.SegmentSize >= t.BodySize) return null;
         if (have == total) return null;   // (a complete file is finished as its last piece arrives)
 
         // Missing pieces' bytes are marked as known-missing ("erasures") and rebuilt from the

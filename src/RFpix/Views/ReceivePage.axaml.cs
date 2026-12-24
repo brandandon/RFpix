@@ -831,12 +831,11 @@ public partial class ReceivePage : UserControl, IDisposable
         string caption = $"{file.Name}{from}  ·  {DateTime.Now:HH:mm}\nSaved as \"{savedAs}\"";
         int number = ++_pictureCount;
 
-        // JPEG 2000 and AVIF are decoded by RFpix (in the background: a big picture takes a
-        // moment); anything else is shown if Avalonia can draw it (JPEG, PNG, BMP, GIF).
+        // Decoded in the background (a big picture takes a moment), its size checked first: it comes off the air from anyone
+        // (code review, Dec 23, 2026: JPEG, PNG, GIF and BMP used to be opened here unchecked).
         Bitmap? bitmap = null;
         string? why = null;
-        var format = PictureFormats.Detect(file.Data);
-        if (format is PictureFormat.Jpeg2000 or PictureFormat.Avif)
+        if (PictureFormats.IsShown(file.Data))
         {
             try
             {
@@ -845,21 +844,11 @@ public partial class ReceivePage : UserControl, IDisposable
             }
             catch (Exception ex)
             {
-                why = ex is PictureException ? ex.Message : $"This {format.Value.DisplayName()} picture can't be shown.";
+                why = ex is PictureException ? ex.Message
+                    : $"This {PictureFormats.Detect(file.Data)?.DisplayName() ?? "kind of"} picture can't be shown.";
             }
         }
-        else
-        {
-            try
-            {
-                using var stream = new MemoryStream(file.Data);
-                bitmap = new Bitmap(stream);
-            }
-            catch
-            {
-                why = "It isn't a picture RFpix can show.";
-            }
-        }
+        else why = "It isn't a picture RFpix can show.";
 
         if (number != _pictureCount)
         {

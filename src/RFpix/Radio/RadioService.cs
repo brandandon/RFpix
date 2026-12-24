@@ -56,13 +56,15 @@ public static class RadioService
         }
     }
 
-    /// <summary>Closes the connection: releases PTT, restores the mode, frees the port.</summary>
-    public static async Task DisconnectAsync()
+    /// <summary>Closes the connection: releases PTT, restores the mode, frees the port. If the radio is keyed and won't
+    /// un-key, the connection stays open, so its watcher keeps trying, and this throws <see cref="RadioException"/>
+    /// (code review, Dec 23, 2026: before, it closed and stopped trying), unless <paramref name="evenIfKeyed"/>.</summary>
+    public static async Task DisconnectAsync(bool evenIfKeyed = false)
     {
         await Turn.WaitAsync().ConfigureAwait(false);
         try
         {
-            await CloseCurrentAsync().ConfigureAwait(false);
+            await CloseCurrentAsync(evenIfKeyed).ConfigureAwait(false);
         }
         finally
         {
@@ -80,7 +82,8 @@ public static class RadioService
         {
             var radio = Current;
             Current = null;
-            radio?.Dispose();
+            // Not for ever: a radio (or network link) that doesn't answer can hold each command up for many seconds.
+            if (radio is not null) Task.Run(radio.Dispose).Wait(ClosingWait);
         }
         finally
         {
@@ -92,7 +95,16 @@ public static class RadioService
 
     /// <summary>For closing RFpix while the radio is keyed: un-keys it, trying a few times. Returns
     /// whether it's un-keyed (true too if nothing is connected or keyed).</summary>
-    public static bool UnkeyForClosing() => Current is not { IsKeyed: true } radio || radio.UnkeyForClosing();
+    public static bool UnkeyForClosing()
+    {
+        if (Current is not { IsKeyed: true } radio) return true;
+        // Off this thread and only for so long, so the window doesn't freeze while a dead link is waited for.
+        var unkeying = Task.Run(() => radio.UnkeyForClosing());
+        return unkeying.Wait(ClosingWait) && unkeying.Result;
+    }
+
+    /// <summary>The longest closing RFpix waits for the radio.</summary>
+    internal static TimeSpan ClosingWait { get; set; } = TimeSpan.FromSeconds(8);
 
     // (Holding the turn.)
     private static async Task<RadioConnection> OpenAsync(RadioSettings settings)
@@ -111,10 +123,12 @@ public static class RadioService
     }
 
     // (Holding the turn.)
-    private static async Task CloseCurrentAsync()
+    private static async Task CloseCurrentAsync(bool evenIfKeyed = false)
     {
         var radio = Current;
         if (radio is null) return;
+        if (!evenIfKeyed && radio.IsKeyed && !await Task.Run(() => radio.UnkeyForClosing()).ConfigureAwait(false))
+            throw new RadioException("The radio won't un-key: it may still be transmitting. RFpix stays connected and keeps trying. Un-key it by hand.");
         Current = null;
         await Task.Run(radio.Dispose).ConfigureAwait(false);
         Changed?.Invoke();

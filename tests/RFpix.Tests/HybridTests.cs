@@ -385,4 +385,33 @@ public class HybridTests
         await run;
         Assert.Contains(notes, n => n.Contains("has taken over 0 s; given up on, looking afresh"));
     }
+
+    // Code review, Dec 23, 2026: an error in the search wasn't logged, and upset switching to another kind of picture; one
+    // that hung held up the sound's thread for good when the sound ended.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Live_a_search_that_fails_or_hangs_is_logged_and_the_receiver_carries_on(bool hangs)
+    {
+        var mode = HybridMode.Quick;
+        var sound = HybridPicture.Transmit(Picture(mode), mode, "N0CALL", "broken");
+        var notes = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        using var never = new ManualResetEventSlim();
+        var rx = new HybridLiveReceiver
+        {
+            StuckSeconds = 1,
+            Finder = _ => { if (hangs) never.Wait(); throw new InvalidOperationException("broken on purpose"); },
+        };
+        rx.Note += notes.Enqueue;
+        var run = Task.Run(() =>
+        {
+            for (int pos = 0; pos + 4800 <= sound.Length / 2; pos += 4800) rx.AddSamples(sound[pos..(pos + 4800)], 4800, 48000);
+            rx.EndOfAudio();
+            if (!hangs) rx.Reset();
+        });
+        Assert.Same(run, await Task.WhenAny(run, Task.Delay(TimeSpan.FromMinutes(1))));
+        await run;                                              // no error came out
+        Assert.Contains(notes, n => n.Contains(hangs ? "given up on" : "broken on purpose"));
+        never.Set();
+    }
 }
