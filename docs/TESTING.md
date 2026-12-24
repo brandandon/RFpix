@@ -40,6 +40,11 @@ See *Sending to a radio on another computer* in the manual (Help page).
   back, and check the radio stops by itself.
 - **This PC's sound:** the log now says when Windows marks breaks in it. If an RF-Hybrid picture is missed while the
   waterfall shows it, please send the log.
+- **Two stations asking for missing pieces:** if a second station asks after the first answer has gone out, RFpix now
+  sends new pieces. Before, while the first answer's bar still showed, it could send the same ones again.
+- **Changing the pictures folder** while listening: a picture that arrives during the move now comes along too.
+- **Templates from other hams:** a damaged template or logo no longer closes RFpix. If one won't show, please send the file.
+- **On a Mac:** if the radio's sound device goes away while sending, RFpix now stops and says so within a few seconds.
 
 ## Sound at any rate, the whole manual on the Help page, and a stricter P (new in v0.9.3 beta)
 

@@ -81,11 +81,12 @@ public sealed record BsrRequest(int TransportId, int PieceSize, IReadOnlyList<in
         if (lines.Length < 4 || lines[1].Trim() != "H_OK") return null;
         if (!int.TryParse(lines[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) || id < 0 || id > 0xFFFF) return null;
         int.TryParse(lines[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int pieceSize);
-        if (!int.TryParse(lines[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out int first) || first < 0) return null;
+        if (!int.TryParse(lines[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out int first) || first is < 0 or > 32767) return null;
 
-        var missing = new List<int> { first };
+        var missing = new HashSet<int> { first };   // each piece once, however often a damaged request lists it
         int next = first + 1;   // the piece after the last one listed
         bool inRun = false;
+        int listed = 0;
         int i = 4;
         for (; i < lines.Length; i++)
         {
@@ -95,6 +96,7 @@ public sealed record BsrRequest(int TransportId, int PieceSize, IReadOnlyList<in
             if (piece > 32767) return null;   // piece numbers are 15 bits on the air
             if (inRun)
             {
+                if ((listed += Math.Max(0, piece - next)) > 100_000) return null;   // no real request goes over the same pieces again and again
                 for (int p = next; p < piece; p++) missing.Add(p);
                 inRun = false;
             }
@@ -103,7 +105,7 @@ public sealed record BsrRequest(int TransportId, int PieceSize, IReadOnlyList<in
         }
         string? name = i < lines.Length ? lines[i] : null;
         int? mode = i + 1 < lines.Length && int.TryParse(lines[i + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int m) ? m : null;
-        return new BsrRequest(id, Math.Max(0, pieceSize), missing.Distinct().Order().ToList(), name, mode);
+        return new BsrRequest(id, Math.Max(0, pieceSize), missing.Order().ToList(), name, mode);
     }
 
     /// <summary>The settings as QSSTV's 5-digit mode number: mode (A 0, B 1, E 2), bandwidth

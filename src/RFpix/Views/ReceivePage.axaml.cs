@@ -456,8 +456,15 @@ public partial class ReceivePage : UserControl, IDisposable
         _droppedNoted = dropped;
     }
 
+    private bool _badSamplesLogged;
+
     private void ProcessSamples(float[] samples, int count, int sampleRate, object? source)
     {
+        if (CleanSound.Clean(samples, count) is > 0 and int bad && !_badSamplesLogged)
+        {
+            _badSamplesLogged = true;
+            AppLog.Info("Sound", $"The sound held {bad} samples that can't be sound (not numbers, or far too large): made silence. Said once.");
+        }
         if (sampleRate != RFpix.Dsp.RateConverter.OutputRate && sampleRate > 0)
         {
             if (sampleRate != _rateLogged)

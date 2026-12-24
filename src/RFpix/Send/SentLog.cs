@@ -145,8 +145,22 @@ public sealed class SentLog
     public static FixPlan? Combine(FixPlan a, FixPlan b)
     {
         if (!a.Fresh || !b.Fresh || a.File.TransportId != b.File.TransportId || a.File.Name != b.File.Name || a.File.FmMode != b.File.FmMode) return null;
-        var bigger = a.Pieces.Count >= b.Pieces.Count ? a : b;
-        return bigger with { Stations = a.Stations + b.Stations };
+        int stations = a.Stations + b.Stations, most = Math.Max(a.Pieces.Count, b.Pieces.Count);
+        // Numbered on from different places: one of them has gone out since the other was made (or some of it, if it
+        // was stopped). Its pieces may have arrived already, so the answer is made of the later, new ones.
+        var later = a.Pieces[0] >= b.Pieces[0] ? a : b;
+        if (a.Pieces[0] == b.Pieces[0] || later.Pieces.Count == most)
+            return (later.Pieces.Count == most ? later : a.Pieces.Count == most ? a : b) with { Stations = stations };
+        int more = most - later.Pieces.Count, first = later.Pieces[0];
+        int? source = later.File.FmMode is not null ? later.File.FmSourcePieces : FountainFile.SourcePiecesOf(later.File.Name);
+        if (source is not int k) return later with { Stations = stations };
+        var data = FountainFile.Extend(later.File.Data, k, later.File.PieceSize, more);
+        return later with
+        {
+            File = later.File with { Data = data, Pieces = later.File.Pieces + more },
+            Pieces = Enumerable.Range(first, most).ToList(),
+            Stations = stations,
+        };
     }
 
     private static FixPlan Fresh(SentFile file, int k, int count, BsrRequest request, int stations)

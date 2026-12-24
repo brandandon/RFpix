@@ -200,9 +200,10 @@ public static class OverlayRenderer
     private static void DrawImage(SKCanvas canvas, OverlayItem item, SKRect rect)
     {
         if (item.ImageData is null) return;
-        byte[] bytes;
-        try { bytes = Convert.FromBase64String(item.ImageData); } catch (FormatException) { return; }
-        using var image = SKBitmap.Decode(bytes);
+        SKBitmap? decoded;
+        try { decoded = SKBitmap.Decode(Convert.FromBase64String(item.ImageData)); }
+        catch (Exception ex) when (ex is FormatException or ArgumentException) { return; }   // damaged, or not a picture (SkiaSharp throws)
+        using var image = decoded;
         if (image is null) return;
         var dest = rect;
         if (item.KeepShape)

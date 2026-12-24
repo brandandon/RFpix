@@ -100,24 +100,28 @@ public static class PictureFolders
     }
 
     /// <summary>What a move did.</summary>
-    public sealed record MoveResult(int Moved, int Renamed, string? Problem);
+    /// <param name="Files">The files it moved, by their old paths (for <see cref="Move"/>'s <c>except</c>).</param>
+    public sealed record MoveResult(int Moved, int Renamed, string? Problem, IReadOnlyCollection<string>? Files = null);
 
     /// <summary>Moves the Received and Sent folders' contents from one pictures folder to another
     /// (see the top of this file). <paramref name="progress"/> is told the files copied so far and the total.</summary>
-    public static MoveResult Move(string oldRoot, string newRoot, Action<int, int>? progress = null)
+    /// <param name="except">Files to leave alone: those an earlier move copied but couldn't remove. Moving again, with
+    /// these, brings the pictures received while the first move was going on.</param>
+    public static MoveResult Move(string oldRoot, string newRoot, Action<int, int>? progress = null, IReadOnlyCollection<string>? except = null)
     {
         if (Problem(oldRoot, newRoot) is { } problem) return new MoveResult(0, 0, problem);
 
         // What's to move: every file in Received and Sent (and their folders), except the Gallery files.
         var plan = new List<(string From, string To, string Folder, string OldName, string NewName)>();
         var claimed = new HashSet<string>(PathComparer);
+        var leave = new HashSet<string>(except ?? Array.Empty<string>(), PathComparer);
         foreach (var (fromFolder, toFolder) in Inside(oldRoot).Zip(Inside(newRoot)))
         {
             if (!Directory.Exists(fromFolder)) continue;
             foreach (string file in Directory.EnumerateFiles(fromFolder, "*", SearchOption.AllDirectories))
             {
                 string name = Path.GetFileName(file);
-                if (IsIndexFile(name) || name.EndsWith(".new", StringComparison.Ordinal)) continue;
+                if (IsIndexFile(name) || name.EndsWith(".new", StringComparison.Ordinal) || leave.Contains(file)) continue;
                 string relativeFolder = Path.GetRelativePath(fromFolder, Path.GetDirectoryName(file)!);
                 string destFolder = Path.GetFullPath(Path.Combine(toFolder, relativeFolder));
                 string destName = FreeName(destFolder, name, claimed);
@@ -162,10 +166,14 @@ public static class PictureFolders
         foreach (string folder in Inside(oldRoot).Where(Directory.Exists))
         {
             foreach (string index in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Where(f => IsIndexFile(Path.GetFileName(f))))
+            {
+                // A picture still there (received during the move, or open in another program): so are its details.
+                if (Directory.EnumerateFiles(Path.GetDirectoryName(index)!).Any(GalleryIndex.IsPicture)) continue;
                 try { File.Delete(index); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
             RemoveEmptyFolders(folder);
         }
-        return new MoveResult(plan.Count, plan.Count(p => p.OldName != p.NewName), null);
+        return new MoveResult(plan.Count, plan.Count(p => p.OldName != p.NewName), null, plan.Select(p => p.From).ToList());
     }
 
     private static bool IsIndexFile(string name) =>
