@@ -6,6 +6,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:RFpix.Views"
              x:Class="RFpix.Views.RadioPage">
   <ScrollViewer>
     <StackPanel Spacing="18" MaxWidth="820" HorizontalAlignment="Left">
@@ -106,7 +107,9 @@
                   ToolTip.Tip="Keys the transmitter for 2 seconds, then always releases it. Use a dummy load or low power on a clear frequency." />
         </StackPanel>
         <TextBlock x:Name="FrequencyText" FontSize="30" FontWeight="SemiBold" />
-        <TextBlock x:Name="StatusText" TextWrapping="Wrap" />
+        <views:ErrorLine>
+          <TextBlock x:Name="StatusText" TextWrapping="Wrap" />
+        </views:ErrorLine>
         <TextBlock Classes="Hint" TextWrapping="Wrap"
                    Text="Test PTT puts the radio on the air for 2 seconds (with no audio)." />
       </StackPanel>

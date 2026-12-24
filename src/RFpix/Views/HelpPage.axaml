@@ -7,6 +7,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:RFpix.Views"
              x:Class="RFpix.Views.HelpPage">
   <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
     <TextBlock Grid.Row="0" Classes="PageTitle" Text="Help" />
@@ -26,7 +27,9 @@
               <StackPanel Spacing="8" MaxWidth="720" Margin="4">
                 <TextBlock Text="Your files" FontWeight="SemiBold" />
                 <Grid x:Name="FilesGrid" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" RowSpacing="6" />
-                <TextBlock x:Name="FilesStatus" TextWrapping="Wrap" />
+                <views:ErrorLine>
+                  <TextBlock x:Name="FilesStatus" TextWrapping="Wrap" />
+                </views:ErrorLine>
                 <TextBlock Classes="Hint" TextWrapping="Wrap"
                            Text="Testing RFpix? Please email Test results.csv, and recordings of pictures that didn't come through, to RFpix.KD9DD@gmail.com." />
               </StackPanel>
@@ -46,7 +49,9 @@
         </StackPanel>
       </WrapPanel>
       <TextBlock x:Name="CheckStatus" TextWrapping="Wrap" IsVisible="False" />
-      <TextBlock x:Name="LogStatus" TextWrapping="Wrap" IsVisible="False" />
+      <views:ErrorLine>
+        <TextBlock x:Name="LogStatus" TextWrapping="Wrap" IsVisible="False" />
+      </views:ErrorLine>
     </StackPanel>
 
     <!-- The manual: search and contents on the left, a section on the right -->

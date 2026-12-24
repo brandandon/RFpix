@@ -6,6 +6,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:RFpix.Views"
              xmlns:controls="using:RFpix.Controls"
              x:Class="RFpix.Views.GalleryPage">
   <UserControl.Styles>
@@ -63,7 +64,9 @@
             <Button Content="Start empty there" Click="OnStartEmptyClick" />
             <Button Content="Cancel" Click="OnMoveCancelClick" />
           </StackPanel>
-          <TextBlock x:Name="MoveStatus" TextWrapping="Wrap" IsVisible="False" />
+          <views:ErrorLine>
+            <TextBlock x:Name="MoveStatus" TextWrapping="Wrap" IsVisible="False" />
+          </views:ErrorLine>
         </StackPanel>
       </Border>
     </StackPanel>
@@ -127,8 +130,10 @@
             <Button Content="Show in folder" Click="OnShowInFolderClick" Margin="0,0,8,8" />
             <Button x:Name="DeleteButton" Content="Delete" Click="OnDeleteClick" Margin="0,0,8,8" />
           </WrapPanel>
-          <TextBlock x:Name="DetailStatus" Classes="Hint" FontSize="12" TextWrapping="Wrap"
-                     Text="Send this picture opens it on the Send tab, ready to fit and send. Double-click the picture to open it full size." />
+          <views:ErrorLine>
+            <TextBlock x:Name="DetailStatus" Classes="Hint" FontSize="12" TextWrapping="Wrap"
+                       Text="Send this picture opens it on the Send tab, ready to fit and send. Double-click the picture to open it full size." />
+          </views:ErrorLine>
         </StackPanel>
       </Border>
     </Grid>

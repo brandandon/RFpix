@@ -39,12 +39,11 @@ public partial class WaterfallPictureWindow : Window
         try
         {
             _picture = await Task.Run(() => Pictures.Load(path));
-            FileText.Text = Path.GetFileName(path);
+            StatusLine.Show(FileText, Path.GetFileName(path), problem: false, "Send");
         }
         catch (Exception ex) when (ex is PictureException or IOException or UnauthorizedAccessException)
         {
-            FileText.Text = $"Couldn't open {Path.GetFileName(path)}: {ex.Message}";
-            RFpix.Diagnostics.AppLog.Error("Send", FileText.Text);
+            StatusLine.Show(FileText, $"Couldn't open {Path.GetFileName(path)}: {ex.Message}", problem: true, "Send");
             _picture = null;
         }
         ShowPreview();

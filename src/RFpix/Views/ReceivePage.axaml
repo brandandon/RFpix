@@ -9,6 +9,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:RFpix.Views"
              xmlns:controls="using:RFpix.Controls"
              x:Class="RFpix.Views.ReceivePage">
   <UserControl.Styles>
@@ -183,7 +184,9 @@
               <Button x:Name="AskButton" Content="Ask for them (BSR)" Classes="accent" Click="OnAskClick" MinWidth="150" Margin="0,0,0,4" />
             </WrapPanel>
             <ProgressBar x:Name="AskProgress" Minimum="0" Maximum="1" IsVisible="False" />
-            <TextBlock x:Name="AskText" Classes="Hint" FontSize="12" TextWrapping="Wrap" />
+            <views:ErrorLine ClearsOnSend="True">
+              <TextBlock x:Name="AskText" Classes="Hint" FontSize="12" TextWrapping="Wrap" />
+            </views:ErrorLine>
           </StackPanel>
         </Border>
         <!-- Analog Auto slant (AppSettings.AutoSlant, SstvReceiver.AutoSlant; shown only with Analog SSTV picked), and the
@@ -220,7 +223,9 @@
     <Border Grid.Row="3" x:Name="ErrorPanel" IsVisible="False"
             Padding="14" CornerRadius="6"
             Background="#33E5484D" BorderBrush="#99E5484D" BorderThickness="1">
-      <TextBlock x:Name="ErrorText" TextWrapping="Wrap" />
+      <views:ErrorLine x:Name="ErrorMessage">
+        <TextBlock x:Name="ErrorText" TextWrapping="Wrap" />
+      </views:ErrorLine>
     </Border>
   </Grid>
 </UserControl>

@@ -96,10 +96,9 @@ public sealed class LogQsoWindow : Window
             log.IsEnabled = true;
             if (!result.Saved && !result.Sent)
             {
-                _status.Foreground = Brushes.OrangeRed;
-                _status.Text = result.SaveProblem is not null
+                StatusLine.Show(_status, result.SaveProblem is not null
                     ? $"Couldn't save it: {result.SaveProblem}" + (result.SendProblem is not null ? $" Nor send it: {result.SendProblem}" : "")
-                    : $"Couldn't send it: {result.SendProblem}";
+                    : $"Couldn't send it: {result.SendProblem}", problem: true, "Logging");
                 return;
             }
             Logged = qso;
@@ -115,7 +114,7 @@ public sealed class LogQsoWindow : Window
             Children =
             {
                 grid,
-                _status,
+                new ErrorLine { Children = { _status } },
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Right, Children = { log, cancel } },
             },
         };
@@ -175,8 +174,7 @@ public sealed class LogQsoWindow : Window
 
     private Qso? Problem(string message)
     {
-        _status.Foreground = Brushes.OrangeRed;
-        _status.Text = message;
+        StatusLine.Show(_status, message, problem: true, "Logging");
         return null;
     }
 }

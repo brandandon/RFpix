@@ -71,6 +71,7 @@ internal static class SendSupport
             throw new AudioException("RFpix is already transmitting. Wait for it to finish, or stop it first.");
         try
         {
+            Starting?.Invoke();
             await SendSoundCoreAsync(makeSound, what, output, level, status, progress, cancel, leadIn, hamDrm);
         }
         finally
@@ -80,6 +81,9 @@ internal static class SendSupport
     }
 
     private static int _sending;
+
+    /// <summary>A transmission is starting, from any page: old errors about sending are cleared (ErrorLine.cs).</summary>
+    public static event Action? Starting;
 
     /// <summary>True while a transmission is going out.</summary>
     public static bool IsSending => Volatile.Read(ref _sending) == 1;
