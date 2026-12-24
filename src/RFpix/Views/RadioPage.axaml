@@ -77,7 +77,7 @@
       <!-- A program sharing the radio (rigctld, flrig) -->
       <StackPanel x:Name="NetworkPanel" Spacing="6">
         <TextBlock Text="Address" FontWeight="SemiBold" />
-        <TextBox x:Name="AddressBox" Width="260" Watermark="localhost:4532" />
+        <TextBox x:Name="AddressBox" Width="280" HorizontalAlignment="Left" Watermark="localhost:4532, or 192.168.1.50:4533" />
       </StackPanel>
 
       <!-- Keying -->

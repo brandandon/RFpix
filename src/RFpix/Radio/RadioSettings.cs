@@ -90,7 +90,8 @@ public static class RadioChoices
             "RFpix only switches the port's RTS or DTR line to key the radio, as MMSSTV's PTT port does; it sends no radio commands. " +
             "A FlexRadio: add a PTT port in SmartSDR CAT (its pin set to RTS or DTR) and pick it here. Also for a simple PTT interface cable."),
         new("rigctld", "Shared through rigctld (another program owns the radio)", 2, "network", 0, null, PttMethod.Cat, false,
-            "When another program already has the radio's port, run Hamlib's rigctld; RFpix connects to it (usually localhost:4532)."),
+            "When another program already has the radio's port, run Hamlib's rigctld; RFpix connects to it: localhost:4532 on this computer, usually. " +
+            "For a remote-control program on another computer, type that computer's address and the port it gives, e.g. 192.168.1.50:4533."),
         new("flrig", "Shared through flrig", 4, "network", 0, null, PttMethod.Cat, false,
             "When flrig controls the radio, RFpix goes through it (usually localhost:12345)."),
         new(HrdId, "Shared through Ham Radio Deluxe", 0, "network", 0, null, PttMethod.Cat, false,

@@ -88,8 +88,8 @@ public sealed class ShackAudioLink : IDisposable
         {
             socket.Dispose();
             throw new AudioException(ex is OperationCanceledException
-                ? $"{Shown(address)} didn't answer within {AnswerTimeout.TotalSeconds:0} s. Is the remote program running, and the network (Tailscale) connected?"
-                : $"Couldn't reach {Shown(address)}: {Inner(ex).Message} Is the remote program running, and the network (Tailscale) connected?");
+                ? $"{Shown(address)} didn't answer within {AnswerTimeout.TotalSeconds:0} s. Is the remote program running, the whole address right (with the part after the port, such as /api/txaudio), and the network connected?"
+                : $"Couldn't reach {Shown(address)}: {Inner(ex).Message} Is the remote program running, the whole address right (with the part after the port, such as /api/txaudio), and the network connected?");
         }
         catch (Exception ex)
         {

@@ -354,6 +354,43 @@ public class RadioTests
         Assert.Contains("PTT port", noPort.Message);
     }
 
+    // Dan, Dec 24, 2026: his remote program refused RFpix (this PC wasn't on its list), and RFpix blamed a COM port.
+    [Theory]
+    [InlineData(true)]    // it answers, then hangs up on a computer it doesn't allow
+    [InlineData(false)]   // nothing is listening
+    public void A_failed_network_connection_says_what_to_check_and_no_COM_port(bool hangsUp)
+    {
+        var program = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        program.Start();
+        int port = ((System.Net.IPEndPoint)program.LocalEndpoint).Port;
+        if (!hangsUp) program.Stop();
+        else _ = Task.Run(async () =>
+        {
+            try { while (true) (await program.AcceptTcpClientAsync()).Close(); }
+            catch (Exception) { /* the test is over */ }
+        });
+        try
+        {
+            var ex = Assert.Throws<RadioException>(() => RadioConnection.Open(new RadioSettings { Choice = "rigctld", Port = $"127.0.0.1:{port}" }));
+            Assert.DoesNotContain("COM port", ex.Message);
+            Assert.DoesNotContain("serial port", ex.Message);
+            Assert.DoesNotContain("Hamlib error", ex.Message);
+            Assert.Contains("Check", ex.Message);
+        }
+        finally { program.Stop(); }
+    }
+
+    [Fact]
+    public void A_network_error_mentions_the_firewall_and_the_list_of_allowed_computers()
+    {
+        string message = RadioConnection.Explain(-6, network: true);
+        Assert.Contains("firewall", message);
+        Assert.Contains("allowed computers", message);
+        foreach (int code in new[] { 2, 5, 6, 8 }) Assert.DoesNotContain("COM port", RadioConnection.Explain(-code, network: true));
+        Assert.Contains("192.168.1.50:4533", RadioChoices.Find("rigctld").Hint);
+        Assert.Contains("localhost:4532", RadioChoices.Find("rigctld").Hint);
+    }
+
     [Fact]
     public void Hamlib_errors_say_what_to_check_for_a_FlexRadio()
     {
