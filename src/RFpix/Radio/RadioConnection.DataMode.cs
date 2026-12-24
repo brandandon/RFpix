@@ -143,7 +143,7 @@ public sealed partial class RadioConnection
             for (int attempt = 0; attempt < 4; attempt++)
             {
                 int n = HamlibNative.rig_send_raw(Rig, send, send.Length, reply, reply.Length, end);
-                if (n < 0) { HamlibLog.WriteRecent(); throw new RadioException($"Couldn't {what}: {Explain(n)}"); }
+                if (n < 0) { HamlibLog.WriteRecent(); throw new RadioException($"Couldn't {what}: {Explain(n, OverNetwork)}"); }
                 if (IcomCiv.Answer(reply.AsSpan(0, Math.Min(n, reply.Length)), radio) is { } answer) return answer;
                 send = Array.Empty<byte>();   // that was the echo or someone else's: read the next message
             }

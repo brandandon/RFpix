@@ -92,7 +92,7 @@ public sealed partial class RadioConnection : IDisposable
             throw new RadioException(choice.Id == RadioChoices.OtherNetworkId
                 ? "Type the radio's address, e.g. localhost:5002 for SmartSDR CAT's TCP port, or the radio's IP address."
                 : choice.Connection == "network"
-                ? "Type the address of the program sharing the radio, e.g. localhost:4532."
+                ? "Type the address of the program sharing the radio, e.g. localhost:4532 on this computer, or 192.168.1.50:4533 for a remote program on another."
                 : pttOnly ? "Pick the PTT port (for a FlexRadio, the PTT port SmartSDR CAT made)." : "Pick the radio's COM port.");
         if (choice.Connection == "serial" && !pretend && settings.Port?.Trim() is { } port && port.Contains(':') && !port.StartsWith("/", StringComparison.Ordinal))
             throw new RadioException($"\"{port}\" looks like a network address: pick \"Other radio over the network\" for it.");
@@ -153,7 +153,7 @@ public sealed partial class RadioConnection : IDisposable
                 // Hamlib's pretend radio, with only a PTT port: keying switches its line, nothing else is sent.
                 Set(rig, "ptt_pathname", settings.Port!.Trim());
                 Set(rig, "ptt_type", settings.Ptt == PttMethod.Dtr ? "DTR" : "RTS");
-                Check(HamlibNative.rig_open(rig), "Couldn't open the PTT port");
+                Check(HamlibNative.rig_open(rig), "Couldn't open the PTT port", network: false);
                 return rig;
             }
             if (!pretend) Set(rig, "rig_pathname", settings.Port!.Trim());
@@ -177,7 +177,7 @@ public sealed partial class RadioConnection : IDisposable
                     _ => "RIG",
                 });
             }
-            Check(HamlibNative.rig_open(rig), "Couldn't connect to the radio");
+            Check(HamlibNative.rig_open(rig), "Couldn't connect to the radio", choice.Connection == "network");
         }
         catch
         {
@@ -297,19 +297,32 @@ public sealed partial class RadioConnection : IDisposable
     {
         var token = HamlibNative.rig_token_lookup(rig, name);
         if (token.Value == 0) return;   // this radio has no such setting (e.g. a network connection's baud rate)
-        Check(HamlibNative.rig_set_conf(rig, token, value), $"Hamlib didn't accept {name} = {value}");
+        Check(HamlibNative.rig_set_conf(rig, token, value), $"Hamlib didn't accept {name} = {value}", network: false);
     }
 
-    private static void Check(int result, string what)
+    private bool OverNetwork => RadioChoices.Find(_settings.Choice).Connection == "network";
+
+    private void Check(int result, string what) => Check(result, what, OverNetwork);
+
+    private static void Check(int result, string what, bool network)
     {
         if (result == 0) return;
         HamlibLog.WriteRecent();   // the log shows what Hamlib sent and got back just before
-        throw new RadioException($"{what}: {Explain(-Math.Abs(result))}", Math.Abs(result));
+        throw new RadioException($"{what}: {Explain(-Math.Abs(result), network)}", Math.Abs(result));
     }
 
     /// <summary>Hamlib's error numbers, in plain words with what to check.</summary>
-    public static string Explain(int code) => -code switch
+    /// <param name="network">The radio is reached over the network (rigctld, flrig, a FlexRadio), not a COM port.</param>
+    public static string Explain(int code, bool network = false) => -code switch
     {
+        // Over the network (Dan, Dec 24, 2026: his remote program refused RFpix, and it blamed a COM port).
+        2 when network => "the settings were refused. Check the address and the port after it.",
+        5 when network => "nothing answered in time. Check that the program sharing the radio is running and has the radio connected, " +
+                          "and that the address and the port after it are right.",
+        6 when network => "the network connection couldn't be opened, or was closed. Check the address and the port after it, and that the " +
+                          "program sharing the radio is running. If it's on another computer, that computer's firewall, and the program's own " +
+                          "list of allowed computers or networks if it has one, must let this one in.",
+        8 when network => "the answer didn't make sense. Check the port: it must be the program's radio control (Hamlib) port, not its web page's.",
         1 => "the settings weren't valid for this radio model. If the model connects over the network (FlexRadio 6xxx, " +
              "SmartSDR Slice), pick \"Other radio over the network\" and type its address instead of a COM port.",
         2 => "the settings were refused. Check the COM port and baud rate.",
