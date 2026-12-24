@@ -70,14 +70,49 @@ public class KnownServersTests
     }
 
     [Fact]
-    public void A_damaged_file_starts_afresh_instead_of_failing()
+    public void With_a_damaged_file_RFpix_stops_until_the_servers_are_forgotten()
     {
         var (known, path) = Fresh();
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, "{ not json");
         string key = KnownServers.Key("SFTP", "example.com", 22);
+        foreach (string damaged in new[] { "{ not json", "", "null" })
+        {
+            File.WriteAllText(path, damaged);
+            Assert.Equal(ServerCheck.Unreadable, known.Check(key, "SHA256:abc"));
+            Assert.Equal(ServerCheck.Unreadable, known.Check(key, "SHA256:abc", trusted: true));
+            Assert.Null(known.Remembered(key));
+            Assert.Equal(damaged, File.ReadAllText(path));   // not written over
+        }
+        Assert.True(known.Forget(key));                      // set aside, to start afresh
+        Assert.True(File.Exists(path + ".damaged"));
         Assert.Equal(ServerCheck.First, known.Check(key, "SHA256:abc"));
         Assert.Equal(ServerCheck.Same, known.Check(key, "SHA256:abc"));
+    }
+
+    [Fact]
+    public void A_file_another_program_has_for_a_moment_is_waited_for()
+    {
+        var (known, path) = Fresh();
+        string key = KnownServers.Key("SFTP", "example.com", 22);
+        known.Check(key, "SHA256:abc");
+        var held = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        Assert.Equal(ServerCheck.Unreadable, known.Check(key, "SHA256:xyz"));   // held on to: RFpix stops
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        double released = 0;
+        var letGo = new Thread(() => { Thread.Sleep(100); held.Dispose(); released = clock.Elapsed.TotalSeconds; });
+        letGo.Start();
+        var check = known.Check(key, "SHA256:xyz");                              // let go meanwhile: checked as usual
+        double took = clock.Elapsed.TotalSeconds;
+        letGo.Join();
+        Assert.True(check == ServerCheck.Changed, $"{check} after {took:0.00} s; let go after {released:0.00} s");
+    }
+
+    [Fact]
+    public void The_message_for_an_unreadable_file_says_what_to_do()
+    {
+        string message = new KnownServersUnreadableException("example.com").Message;
+        Assert.Contains("before sending your password", message);
+        Assert.Contains("Forget the remembered server", message);
     }
 
     [Fact]

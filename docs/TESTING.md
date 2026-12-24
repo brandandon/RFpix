@@ -42,6 +42,8 @@ See *Sending to a radio on another computer* in the manual (Help page).
   waterfall shows it, please send the log.
 - **Two stations asking for missing pieces:** if a second station asks after the first answer has gone out, RFpix now
   sends new pieces. Before, while the first answer's bar still showed, it could send the same ones again.
+- **Uploading to a website by FTPS or SFTP:** if RFpix's file of remembered servers can't be read, it now stops and says
+  so, rather than trust whatever server answers. Uploads should otherwise work as before.
 - **Changing the pictures folder** while listening: a picture that arrives during the move now comes along too.
 - **Templates from other hams:** a damaged template or logo no longer closes RFpix. If one won't show, please send the file.
 - **On a Mac:** if the radio's sound device goes away while sending, RFpix now stops and says so within a few seconds.

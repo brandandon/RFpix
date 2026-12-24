@@ -231,6 +231,10 @@ public sealed class ShackAudioLink : IDisposable
         await socket.SendAsync(Encoding.UTF8.GetBytes(text), WebSocketMessageType.Text, true, cancel);
 
     // The next text message (binary ones are skipped), or null once the connection has closed.
+    /// <summary>The station's messages are short (a few hundred bytes): one this long means something's wrong at its end,
+    /// and mustn't fill the computer's memory (found in ChatGPT's review of Dec 23, 2026).</summary>
+    internal const int LongestMessage = 64 * 1024;
+
     private static async Task<string?> ReadTextAsync(ClientWebSocket socket, CancellationToken cancel)
     {
         var buffer = new byte[4096];
@@ -242,6 +246,8 @@ public sealed class ShackAudioLink : IDisposable
             {
                 result = await socket.ReceiveAsync(buffer, cancel);
                 if (result.MessageType == WebSocketMessageType.Close) return null;
+                if (message.Length + result.Count > LongestMessage)   // (what the caller does with any other broken connection)
+                    throw new WebSocketException($"it sent a message over {LongestMessage / 1024} kB, which isn't one of its own.");
                 message.Write(buffer, 0, result.Count);
             } while (!result.EndOfMessage);
             if (result.MessageType == WebSocketMessageType.Text) return Encoding.UTF8.GetString(message.ToArray());

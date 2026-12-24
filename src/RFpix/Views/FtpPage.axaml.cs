@@ -178,7 +178,13 @@ public partial class FtpPage : UserControl, IDisposable
             ShowStatus("Plain FTP has nothing to remember: only FTPS and SFTP check the server.", problem: false);
             return;
         }
-        bool had = KnownServers.Default.Forget(KnownServers.Key(s.Protocol, s.Host, s.Port));
+        bool had;
+        try { had = KnownServers.Default.Forget(KnownServers.Key(s.Protocol, s.Host, s.Port)); }
+        catch (IOException ex)
+        {
+            ShowStatus($"Couldn't change the file of remembered servers: {ex.Message}", problem: true);
+            return;
+        }
         string message = had
             ? $"Forgot {s.Host} ({s.Protocol}, port {s.Port}). The next test or upload remembers it again."
             : $"Nothing was remembered for {s.Host} ({s.Protocol}, port {s.Port}) yet.";

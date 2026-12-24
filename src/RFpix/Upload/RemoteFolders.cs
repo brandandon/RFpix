@@ -49,7 +49,7 @@ public static class RemoteFolders
             _client = new FtpClient(s.Host, s.Username, password, s.Port);
             _client.Config.ConnectTimeout = 30000;
             _client.Config.DataConnectionType = FtpDataConnectionType.AutoPassive;
-            bool changed = false;
+            bool changed = false, unreadable = false;
             if (s.Protocol == "FTPS")
             {
                 _client.Config.EncryptionMode = FtpEncryptionMode.Explicit;
@@ -64,13 +64,15 @@ public static class RemoteFolders
                     var check = known.Check(key, fingerprint, trusted: e.PolicyErrors == SslPolicyErrors.None);
                     LogCheck(check, s.Protocol, s.Host, fingerprint);
                     changed |= check == ServerCheck.Changed;
-                    e.Accept = check != ServerCheck.Changed;
+                    unreadable |= check == ServerCheck.Unreadable;
+                    e.Accept = check is not (ServerCheck.Changed or ServerCheck.Unreadable);
                 };
             }
             try { _client.Connect(); }
-            catch (Exception) when (changed)
+            catch (Exception) when (changed || unreadable)
             {
                 _client.Dispose();
+                if (!changed) throw new KnownServersUnreadableException(s.Host);
                 throw new ServerChangedException(s.Protocol, s.Host);
             }
             catch (Exception)
@@ -116,19 +118,21 @@ public static class RemoteFolders
             // The host key is checked during the key exchange, before the password is sent; it must stay the one
             // remembered the first time (KnownServers).
             string key = KnownServers.Key(s.Protocol, s.Host, s.Port);
-            bool changed = false;
+            bool changed = false, unreadable = false;
             _client.HostKeyReceived += (_, e) =>
             {
                 string fingerprint = "SHA256:" + e.FingerPrintSHA256;
                 var check = known.Check(key, fingerprint);
                 LogCheck(check, s.Protocol, s.Host, fingerprint);
                 changed |= check == ServerCheck.Changed;
-                e.CanTrust = check != ServerCheck.Changed;
+                unreadable |= check == ServerCheck.Unreadable;
+                e.CanTrust = check is not (ServerCheck.Changed or ServerCheck.Unreadable);
             };
             try { _client.Connect(); }
-            catch (Exception) when (changed)
+            catch (Exception) when (changed || unreadable)
             {
                 _client.Dispose();
+                if (!changed) throw new KnownServersUnreadableException(s.Host);
                 throw new ServerChangedException(s.Protocol, s.Host);
             }
             catch (Exception)

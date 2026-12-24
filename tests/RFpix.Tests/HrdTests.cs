@@ -31,6 +31,9 @@ public class HrdTests
         public int RefuseUnkey, RefuseDataOff;   // how many times to answer "Failed" to these
         public bool RefuseKey, LoseKeyAnswer;    // LoseKeyAnswer: keyed, but the answer never comes
 
+        public ManualResetEventSlim? Hold;       // no answer until it's set
+        public volatile bool HungUp;             // RFpix closed the connection
+
         public FakeHrd()
         {
             _listener.Start();
@@ -49,13 +52,14 @@ public class HrdTests
                 while (true)
                 {
                     var header = Read(stream, HrdMessage.HeaderSize);
-                    if (header is null) return;
+                    if (header is null) { HungUp = true; return; }
                     int length = HrdMessage.Length(header)!.Value;
                     var rest = Read(stream, length - HrdMessage.HeaderSize);
                     if (rest is null) return;
                     var message = header.Concat(rest).ToArray();
                     string command = HrdMessage.Text(message);
                     lock (Commands) Commands.Add(command);
+                    Hold?.Wait();
                     string answer = Answer(command);
                     if (LoseKeyAnswer && command.EndsWith("TX 1")) continue;
                     stream.Write(HrdMessage.Make(answer + "\0"));   // HRD ends a value with a zero, then the message's own
@@ -326,6 +330,41 @@ public class HrdTests
             Assert.Null(RadioService.Current);
         }
         finally { await RadioService.DisconnectAsync(evenIfKeyed: true); }
+    }
+
+    // Closing RFpix while a connection is being made that takes longer than closing waits for it (3 s; asked for in
+    // ChatGPT's review, Dec 23, 2026): the late connection is closed by itself, not left open or in use.
+    [Fact]
+    public async Task Closing_RFpix_while_a_slow_connection_is_being_made_doesnt_leave_it_open()
+    {
+        using var answer = new ManualResetEventSlim();
+        using var hrd = new FakeHrd { Hold = answer };
+        var wait = RadioService.ClosingTurnWait;
+        RadioService.ClosingTurnWait = TimeSpan.FromSeconds(0.5);   // (3 s; HRD is given 5 s to answer)
+        try
+        {
+            var connecting = Task.Run(() => RadioService.ConnectAsync(Hrd(hrd)));
+            for (int i = 0; i < 200; i++)                           // until it's waiting for HRD's first answer
+            {
+                lock (hrd.Commands) if (hrd.Commands.Count > 0) break;
+                await Task.Delay(10);
+            }
+            RadioService.Close();                                   // gives up waiting, and doesn't freeze
+            Assert.False(connecting.IsCompleted);
+            answer.Set();
+            var ex = await Assert.ThrowsAsync<RadioException>(() => connecting);
+            Assert.Contains("closing", ex.Message);
+            Assert.Null(RadioService.Current);
+            Assert.False(hrd.Tx);
+            for (int i = 0; i < 100 && !hrd.HungUp; i++) await Task.Delay(50);
+            Assert.True(hrd.HungUp);
+        }
+        finally
+        {
+            answer.Set();
+            RadioService.ClosingTurnWait = wait;
+            RadioService.OpenAgain();
+        }
     }
 
     [Fact]
