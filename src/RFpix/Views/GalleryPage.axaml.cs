@@ -323,7 +323,7 @@ public partial class GalleryPage : UserControl
             catch (Exception ex) when (ex is PictureException or IOException or UnauthorizedAccessException) { return null; }
         });
         if (number != _detailNumber) return;
-        if (larger is null) { DetailStatus.Text = "This picture can't be shown."; return; }
+        if (larger is null) { StatusLine.Show(DetailStatus, "This picture can't be shown.", problem: false, "Gallery"); return; }
         var old = DetailImage.Source;
         DetailImage.Source = Bitmaps.From(larger);
         if (old is Bitmap b && !_thumbnails.Values.Any(t => ReferenceEquals(t.Bitmap, b))) b.Dispose();
@@ -357,7 +357,8 @@ public partial class GalleryPage : UserControl
             DetailGrid.Children.Add(label);
             DetailGrid.Children.Add(value);
         }
-        DetailStatus.Text = "Send this picture opens it on the Send tab, ready to fit and send. Double-click the picture to open it full size.";
+        StatusLine.Show(DetailStatus, "Send this picture opens it on the Send tab, ready to fit and send. Double-click the picture to open it full size.",
+                        problem: false, "Gallery");
     }
 
     private void OnDetailDoubleTapped(object? sender, TappedEventArgs e)
@@ -374,8 +375,7 @@ public partial class GalleryPage : UserControl
         }
         catch (Exception ex)
         {
-            DetailStatus.Text = $"Couldn't open it: {ex.Message}";
-            RFpix.Diagnostics.AppLog.Error("Gallery", DetailStatus.Text);
+            StatusLine.Show(DetailStatus, $"Couldn't open it: {ex.Message}", problem: true, "Gallery");
         }
     }
 
@@ -397,8 +397,7 @@ public partial class GalleryPage : UserControl
         }
         catch (Exception ex)
         {
-            DetailStatus.Text = $"Couldn't open the folder: {ex.Message}";
-            RFpix.Diagnostics.AppLog.Error("Gallery", DetailStatus.Text);
+            StatusLine.Show(DetailStatus, $"Couldn't open the folder: {ex.Message}", problem: true, "Gallery");
         }
     }
 
@@ -460,13 +459,13 @@ public partial class GalleryPage : UserControl
         string oldRoot = PictureFolders.Root;
         MoveButtons.IsEnabled = false;
         MoveStatus.IsVisible = true;
-        MoveStatus.Text = "Copying…";
+        StatusLine.Show(MoveStatus, "Copying…", problem: false, "Gallery");
         var result = await Task.Run(() => PictureFolders.Move(oldRoot, newRoot,
             (done, total) => Dispatcher.UIThread.Post(() => MoveStatus.Text = $"Copying {done} of {total}…")));
         if (result.Problem is { } problem)
         {
             MoveButtons.IsEnabled = true;
-            MoveStatus.Text = problem;
+            StatusLine.Show(MoveStatus, problem, problem: true, "Gallery");
             RFpix.Diagnostics.AppLog.Error("Gallery", $"Moving the pictures to {newRoot}: {problem}");
             return;
         }
@@ -562,8 +561,7 @@ public partial class GalleryPage : UserControl
         {
             _deleteArmed = false;
             DeleteButton.Content = "Delete";
-            DetailStatus.Text = $"Couldn't delete it: {ex.Message}";
-            RFpix.Diagnostics.AppLog.Error("Gallery", DetailStatus.Text);
+            StatusLine.Show(DetailStatus, $"Couldn't delete it: {ex.Message}", problem: true, "Gallery");
         }
     }
 }

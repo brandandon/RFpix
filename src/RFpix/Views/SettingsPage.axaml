@@ -152,7 +152,9 @@
                         ToolTip.Tip="Forgets the measurements: no correction when receiving or sending." />
               </StackPanel>
               <ProgressBar x:Name="CalibrationProgress" Width="360" HorizontalAlignment="Left" Minimum="0" Maximum="1" IsVisible="False" />
-              <TextBlock x:Name="CalibrationStatus" TextWrapping="Wrap" />
+              <views:ErrorLine>
+                <TextBlock x:Name="CalibrationStatus" TextWrapping="Wrap" />
+              </views:ErrorLine>
             </StackPanel>
 
     <!-- The radio's sound devices. Shown on the Radio tab, under the Test PTT note (moved there
@@ -190,7 +192,9 @@
                              TextChanged="OnNetworkPasswordChanged" />
                     <Button x:Name="NetworkTestButton" Content="Test" Click="OnNetworkTestClick" />
                   </StackPanel>
-                  <TextBlock x:Name="NetworkStatus" TextWrapping="Wrap" />
+                  <views:ErrorLine>
+                    <TextBlock x:Name="NetworkStatus" TextWrapping="Wrap" />
+                  </views:ErrorLine>
                   <TextBlock Classes="Hint" TextWrapping="Wrap"
                              Text="Sends the sound to a radio on another computer (a remote-control program that takes transmit sound over a WebSocket). RFpix keys that radio through Hamlib: on the Radio page, pick &quot;Shared through rigctld&quot; with the remote computer's address. To receive, pick This PC's sound and the browser playing the remote's audio." />
                 </StackPanel>

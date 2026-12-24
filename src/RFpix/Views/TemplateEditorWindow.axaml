@@ -6,6 +6,7 @@
 -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:RFpix.Views"
         x:Class="RFpix.Views.TemplateEditorWindow"
         Title="Template editor" Width="1180" Height="760" MinWidth="860" MinHeight="560"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
@@ -65,8 +66,10 @@
     </Grid>
 
     <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
-      <TextBlock Grid.Column="0" x:Name="StatusText" TextWrapping="Wrap" VerticalAlignment="Center"
-                 Text="Click an item to choose it, drag it to move it, drag a corner square to resize it. Codes in text: %me %to %name %rst %date %time %utc %qth %qsy %freq %band %mode." />
+      <views:ErrorLine>
+        <TextBlock Grid.Column="0" x:Name="StatusText" TextWrapping="Wrap" VerticalAlignment="Center"
+                   Text="Click an item to choose it, drag it to move it, drag a corner square to resize it. Codes in text: %me %to %name %rst %date %time %utc %qth %qsy %freq %band %mode." />
+      </views:ErrorLine>
       <Button Grid.Column="1" Content="Close" MinWidth="90" Click="OnCloseClick" IsCancel="True" />
     </Grid>
   </Grid>

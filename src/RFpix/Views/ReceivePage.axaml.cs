@@ -98,6 +98,7 @@ public partial class ReceivePage : UserControl, IDisposable
         InitializeComponent();
 
         _pump = new AudioPump(ProcessSamples);
+        ErrorMessage.Acknowledged += HideError;
         _pump.Failed += ex => Dispatcher.UIThread.Post(() => ShowError($"Something went wrong decoding the audio: {ex.Message}"));
 
         _input.SamplesAvailable += OnSamples;
@@ -953,6 +954,7 @@ public partial class ReceivePage : UserControl, IDisposable
         ErrorPanel.Background = ErrorBack;
         ErrorPanel.BorderBrush = ErrorEdge;
         ErrorText.Text = message;
+        ErrorText.SetValue(StatusLine.ErrorProperty, message);   // an OK button to clear it
         ErrorPanel.IsVisible = true;
     }
 
@@ -963,6 +965,7 @@ public partial class ReceivePage : UserControl, IDisposable
         ErrorPanel.Background = NoteBack;
         ErrorPanel.BorderBrush = NoteEdge;
         ErrorText.Text = message;
+        ErrorText.SetValue(StatusLine.ErrorProperty, message);   // an OK button to clear it
         ErrorPanel.IsVisible = true;
     }
 

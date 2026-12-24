@@ -33,6 +33,10 @@ RFpix can now send through a radio on another computer, over the network, if tha
 
 See *Sending to a radio on another computer* in the manual (Help page).
 
+**An OK button on errors (new in v0.9.4 beta):** make an error appear (for example **Connect** on **Settings > Radio** with a wrong
+address, or un-key at the remote while sending). A small **OK** beside it clears it. Leave an error on the Send tab and send again,
+from any page: the old error goes as the new transmission starts. Ordinary messages have no OK.
+
 **Larger text on the Help page (new in v0.9.4 beta):** the manual now fills the window, its usual text is a little larger, and
 **A−** and **A+** at the top change its size, up to three times. Please check that it's easy to read on your screen, that
 nothing is cut off at large sizes, and that the size is kept when you reopen RFpix.

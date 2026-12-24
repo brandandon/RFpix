@@ -19,7 +19,9 @@
       <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
         <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
           <TextBlock x:Name="RequestTitle" FontWeight="SemiBold" TextWrapping="Wrap" />
-          <TextBlock x:Name="RequestText" FontSize="13" TextWrapping="Wrap" />
+          <views:ErrorLine ClearsOnSend="True">
+            <TextBlock x:Name="RequestText" FontSize="13" TextWrapping="Wrap" />
+          </views:ErrorLine>
           <ProgressBar x:Name="RequestProgress" Minimum="0" Maximum="1" IsVisible="False" Margin="0,4,0,0" />
         </StackPanel>
         <Button Grid.Column="1" x:Name="SendPiecesButton" Content="Send the pieces" Classes="accent"

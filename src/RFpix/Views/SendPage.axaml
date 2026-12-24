@@ -11,6 +11,7 @@
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:RFpix.Views"
              xmlns:controls="using:RFpix.Controls"
              x:Class="RFpix.Views.SendPage"
              DragDrop.AllowDrop="True" Background="Transparent">
@@ -291,7 +292,9 @@
                           ToolTip.Tip="For RF-FM+: sends about 18 seconds of RF-FM+ in six steps, 3 dB apart around your Transmit level. Every RFpix 0.7.4 or newer listening for it (RFpix FM before 0.8.0) shows which step came through best, to read out over the air; then pick that step here." />
                 </WrapPanel>
                 <ProgressBar x:Name="Progress" Minimum="0" Maximum="1" IsVisible="False" />
-                <TextBlock x:Name="StatusText" TextWrapping="Wrap" />
+                <views:ErrorLine ClearsOnSend="True">
+                  <TextBlock x:Name="StatusText" TextWrapping="Wrap" />
+                </views:ErrorLine>
                 <!-- After a level check: its steps, to pick the one the stations read out (SendPage.LevelCheck.cs) -->
                 <StackPanel x:Name="LevelCheckPanel" Spacing="4" IsVisible="False">
                   <TextBlock x:Name="LevelCheckText" TextWrapping="Wrap" FontSize="13" />

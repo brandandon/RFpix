@@ -38,8 +38,9 @@ public sealed class QslCardsWindow : Window
 
         var bottom = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 12 };
         bottom.Children.Add(_new);
-        Grid.SetColumn(_status, 1);
-        bottom.Children.Add(_status);
+        var status = new ErrorLine { Children = { _status }, VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(status, 1);
+        bottom.Children.Add(status);
         Grid.SetColumn(close, 2);
         bottom.Children.Add(close);
 
@@ -106,7 +107,7 @@ public sealed class QslCardsWindow : Window
                 QslCards.Delete(card);
                 if (AppSettings.Current.QslCard == card.Name) { AppSettings.Current.QslCard = null; AppSettings.Current.Save(); }
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _status.Text = $"Couldn't delete it: {ex.Message}"; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { StatusLine.Show(_status, $"Couldn't delete it: {ex.Message}", problem: true, "QSL cards"); }
             Fill();
         };
         return new Border

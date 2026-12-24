@@ -133,7 +133,7 @@ public sealed class LoggingPage : UserControl
                         Hint($"Every contact is also saved in {ContactLog.DefaultFile}, in ADIF, the format every logging program can import."),
                         _count,
                         new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { open, _clear } },
-                        _status),
+                        new ErrorLine { Children = { _status } }),
                 },
             },
         };
