@@ -254,8 +254,25 @@ public sealed class OverlayTemplate
     public static OverlayTemplate FromJson(string json)
     {
         var t = JsonSerializer.Deserialize<OverlayTemplate>(json, Json) ?? throw new JsonException("Empty template.");
-        t.Items ??= new();
+        t.Tidy();
         return t;
+    }
+
+    // A file from elsewhere (shared by another ham, or edited by hand) can say "null" where RFpix always has words or
+    // a list: put right here, so nothing that draws or lists templates trips over it (Dec 23, 2026).
+    private void Tidy()
+    {
+        Name ??= "Template";
+        Items ??= new();
+        Items.RemoveAll(i => i is null);
+        foreach (var item in Items)
+        {
+            item.Text ??= "";
+            item.Label ??= "";
+            item.Font ??= "Arial";
+            item.Columns?.RemoveAll(c => c is null);
+            foreach (var column in item.Columns ?? new()) column.Heading ??= "";
+        }
     }
 }
 

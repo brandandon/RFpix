@@ -210,7 +210,8 @@ public static class QslCards
             SKBitmap? bitmap = null;
             try { bitmap = SKBitmap.Decode(Convert.FromBase64String(data)); }
             catch (Exception ex) when (ex is FormatException or ArgumentException) { }   // damaged, or not a picture
-            _cached?.Dispose();
+            // The earlier one isn't disposed: another page may be drawing its card with it at this moment, and
+            // drawing a disposed picture stops RFpix. It goes when nothing uses it any more.
             (_cachedData, _cached) = (data, bitmap);
             return bitmap;
         }

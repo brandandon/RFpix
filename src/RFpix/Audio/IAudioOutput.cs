@@ -24,6 +24,10 @@ public interface IAudioOutput : IDisposable
     /// <see cref="AudioException"/> if the device can't be used.</summary>
     Task PrepareAsync(string deviceId, int sampleRate, CancellationToken cancel) => Task.CompletedTask;
 
+    /// <summary>Nothing will be played after <see cref="PrepareAsync"/> after all (the radio couldn't be keyed): the
+    /// network output hangs up, so the remote station doesn't go on waiting for sound.</summary>
+    void Unprepare() { }
+
     /// <summary>For sound-card calibration: plays silence on a device for <paramref name="duration"/>,
     /// telling <paramref name="reading"/> again and again how many samples the device has played
     /// (by its own count) at that moment (seconds, on the computer's clock), and at what nominal rate.</summary>

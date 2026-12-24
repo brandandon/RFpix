@@ -27,8 +27,13 @@ public sealed class CoreAudioOutput : IAudioOutput
         player.Open(deviceId);
         using (cancel.Register(player.Abort))
         {
+            // Each buffer is 0.1 s: none asked for in 3 seconds (or the last ones never finishing) means the device has gone.
+            var watch = new StallWatch(TimeSpan.FromSeconds(3));
             while (!player.Finished)
             {
+                if (watch.Stalled(player.Buffers, DateTime.UtcNow))
+                    throw new AudioException("The sound output stopped taking sound part way through. The radio may have been switched off or " +
+                                             "its USB cable unplugged. Check it, then click Refresh in Settings and send again.");
                 progress?.Report(player.Fraction);
                 await Task.Delay(50);
                 player.StopWhenPlayed();
@@ -70,6 +75,9 @@ public sealed class CoreAudioOutput : IAudioOutput
         private int _position;
         private bool _fed, _stopping;
         private volatile bool _aborted;
+        private long _buffers;
+        /// <summary>How many times macOS has asked for the next part of the sound.</summary>
+        public long Buffers => Interlocked.Read(ref _buffers);
         private float[] _mono = Array.Empty<float>(), _stereo = Array.Empty<float>();
 
         public Player(float[]? samples, int rate, LevelRamp? level)
@@ -108,6 +116,7 @@ public sealed class CoreAudioOutput : IAudioOutput
         // On macOS's own thread: a buffer has been played; put the next part of the sound in it.
         private void OnBuffer(IntPtr userData, IntPtr queue, IntPtr buffer)
         {
+            Interlocked.Increment(ref _buffers);
             try { Fill(queue, buffer); }
             catch (Exception) { /* never let an error escape into macOS's thread */ }
         }

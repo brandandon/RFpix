@@ -72,6 +72,20 @@ public class PcSoundTests
     }
 
     [Fact]
+    public void Breaks_Windows_marks_in_the_sound_are_noted_now_and_then_but_not_its_start()
+    {
+        var losses = new PcSoundLosses();
+        Assert.Null(losses.Heard(marked: true, afterQuiet: false, 0));        // the first chunk: only the start
+        Assert.Null(losses.Heard(marked: false, afterQuiet: false, 1));
+        Assert.Null(losses.Heard(marked: true, afterQuiet: true, 2));         // nothing was playing
+        Assert.Contains("marked 1 break in it (1 since", losses.Heard(marked: true, afterQuiet: false, 3));
+        Assert.Null(losses.Heard(marked: true, afterQuiet: false, 10));       // kept for the next note
+        Assert.Null(losses.Heard(marked: true, afterQuiet: false, 20));
+        Assert.Contains("marked 2 breaks in it (3 since", losses.Heard(marked: false, afterQuiet: false, 40));
+        Assert.Equal(3, losses.Total);
+    }
+
+    [Fact]
     public void This_PCs_sound_is_known_by_its_name_on_Windows_and_Linux_alike()
     {
         Assert.True(PcSound.IsListed(PcSound.NamePrefix + "Speakers (Realtek)"));

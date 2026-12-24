@@ -40,7 +40,9 @@ public partial class ReceivePage
     {
         var now = Listening(AppSettings.Current);
         if (now == _listening) return now;
-        switch (_listening)
+        var before = _listening;
+        _listening = now;   // first, so an error finishing the old kind can't come back with every chunk of sound
+        switch (before)
         {
             case ListenFor.Drm:
                 _receiver.EndOfAudio(); _receiver.Reset();
@@ -55,7 +57,6 @@ public partial class ReceivePage
                 _hybrid.EndOfAudio(); _hybrid.Reset();
                 break;
         }
-        _listening = now;
         return now;
     }
 

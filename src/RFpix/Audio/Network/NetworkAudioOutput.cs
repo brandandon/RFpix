@@ -53,6 +53,13 @@ public sealed class NetworkAudioOutput : IAudioOutput
         _ready = await ShackAudioLink.ConnectAsync(address, password, sampleRate, cancel);
     }
 
+    public void Unprepare()
+    {
+        _ready?.Dispose();
+        _ready = null;
+        _cards.Unprepare();
+    }
+
     public async Task PlayAsync(string deviceId, float[] samples, int sampleRate, Func<double>? level, IProgress<double>? progress,
                                 CancellationToken cancel)
     {
@@ -65,7 +72,9 @@ public sealed class NetworkAudioOutput : IAudioOutput
             var (address, password) = Saved();
             link = await ShackAudioLink.ConnectAsync(address, password, sampleRate, cancel);
         }
-        using (link) await link.SendAsync(samples, level, progress, cancel);
+        // Away from the window's thread: a window busy for a second (a menu held open, a big picture opening) mustn't hold
+        // the sound up and make a gap (code review, Dec 23, 2026).
+        await Task.Run(async () => { using (link) await link.SendAsync(samples, level, progress, cancel); }, CancellationToken.None);
     }
 
     public Task MeasureClockAsync(string deviceId, TimeSpan duration, Action<double, long, int> reading, CancellationToken cancel) =>

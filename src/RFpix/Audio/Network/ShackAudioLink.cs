@@ -91,9 +91,11 @@ public sealed class ShackAudioLink : IDisposable
                 ? $"{Shown(address)} didn't answer within {AnswerTimeout.TotalSeconds:0} s. Is the remote program running, and the network (Tailscale) connected?"
                 : $"Couldn't reach {Shown(address)}: {Inner(ex).Message} Is the remote program running, and the network (Tailscale) connected?");
         }
-        catch
+        catch (Exception ex)
         {
             socket.Dispose();
+            // Stop was clicked while connecting: the socket may say so with an error of its own.
+            if (ex is not AudioException && cancel.IsCancellationRequested) throw new OperationCanceledException(cancel);
             throw;
         }
     }
@@ -163,7 +165,18 @@ public sealed class ShackAudioLink : IDisposable
             catch (Exception) { /* closing anyway */ }
             throw;
         }
+        catch (Exception ex) when (ex is not AudioException)
+        {
+            // The connection dropped: the socket's own errors in plain words (the Send tab shows an AudioException).
+            if (cancel.IsCancellationRequested) throw new OperationCanceledException(cancel);
+            string? why;
+            lock (_lock) why = _stopped;
+            throw new AudioException(why is not null and not Closed ? $"The remote station stopped the transmission: {why}"
+                                     : $"The connection to {Shown(_address)} dropped during the transmission.", ex);
+        }
     }
+
+    private const string Closed = "the connection closed";
 
     private void ThrowIfStopped()
     {
@@ -210,7 +223,7 @@ public sealed class ShackAudioLink : IDisposable
             }
         }
         catch (Exception) { /* closed */ }
-        lock (_lock) _stopped ??= _done.Task.IsCompleted ? null : "the connection closed";
+        lock (_lock) _stopped ??= _done.Task.IsCompleted ? null : Closed;
         _heard.Release();
     }
 

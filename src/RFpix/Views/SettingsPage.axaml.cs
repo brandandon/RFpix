@@ -405,9 +405,9 @@ public partial class SettingsPage : UserControl, IDisposable
         {
             ShowCalibrationStatus("Stopped: nothing was changed.", problem: false);
         }
-        catch (AudioException ex)
+        catch (Exception ex)   // (whatever a sound device says: never an error that closes RFpix)
         {
-            ShowCalibrationStatus(ex.Message, problem: true);
+            ShowCalibrationStatus(AudioErrors.Explain(ex), problem: true);
         }
         finally
         {

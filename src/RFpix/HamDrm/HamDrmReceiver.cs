@@ -358,7 +358,7 @@ public sealed class HamDrmReceiver
         var seen = _mot.PiecesThisTransmission.Order().ToArray();
 
         // A Reed-Solomon file with pieces missing is rebuilt now, once every repeat has had its chance.
-        var file = _heldFile ?? _mot.FinishWithRepairs();
+        var file = _heldFile ?? Repaired();
         _heldFile = null;
         if (file is not null) Finish(file);
 
@@ -397,6 +397,18 @@ public sealed class HamDrmReceiver
         _transmissionFrames.Clear();
         _transmissionMode = null;
         _transmissionFirstFrame = _transmissionLastFrame = null;
+    }
+
+    // This is called again until the transmission's books are closed, so an error in repairing mustn't get out: it would
+    // come back with every chunk of sound and stop HamDRM until a restart (code review, Dec 23, 2026).
+    private ReceivedFile? Repaired()
+    {
+        try { return _mot.FinishWithRepairs(); }
+        catch (Exception ex)
+        {
+            RFpix.Diagnostics.AppLog.Error("Receive", $"HamDRM: repairing a file went wrong: {ex.GetType().Name}: {ex.Message}");
+            return null;
+        }
     }
 
     // Was this "transmission" really the rest of the previous one, after the signal dropped out

@@ -471,6 +471,14 @@ public partial class GalleryPage : UserControl
             return;
         }
         UseRoot(newRoot);
+        // Pictures received (or sent) while the others were being copied went to the old folder: bring them too.
+        var late = await Task.Run(() => PictureFolders.Move(oldRoot, newRoot, except: result.Files));
+        if (late.Problem is { } lateProblem) RFpix.Diagnostics.AppLog.Error("Gallery", $"Moving the pictures received meanwhile: {lateProblem}");
+        else if (late.Moved > 0)
+        {
+            result = result with { Moved = result.Moved + late.Moved, Renamed = result.Renamed + late.Renamed };
+            Reload();
+        }
         RFpix.Diagnostics.AppLog.Info("Gallery", $"Moved {result.Moved} files from {oldRoot} to {newRoot}; pictures now go there.");
         MoveButtons.IsVisible = false;
         MoveQuestion.Text = $"Moved {result.Moved} file{(result.Moved == 1 ? "" : "s")} to {newRoot}." +

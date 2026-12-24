@@ -222,7 +222,10 @@ public partial class TxRxPage : UserControl, IDisposable
             NotNowButton.IsVisible = true;
             if (done)
             {
-                // Done: the bar stays, saying so, until Close.
+                // Done: the bar stays, saying so, until Close. The answer itself is finished with: a request heard
+                // from now on starts a new one (combining with this one sent the same pieces again).
+                _plan = null;
+                _askers.Clear();
                 SendPiecesButton.IsVisible = false;
                 NotNowButton.Content = "Close";
             }

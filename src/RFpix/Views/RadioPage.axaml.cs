@@ -17,6 +17,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
+using RFpix.Diagnostics;
 using RFpix.Radio;
 using RFpix.Settings;
 
@@ -222,7 +223,7 @@ public partial class RadioPage : UserControl, IDisposable
         if (_busy) return;
         if (Connection is not null)
         {
-            await DisconnectAsync("Disconnected.");
+            await DisconnectAsync("Disconnected.", _stillKeyed);
             return;
         }
 
@@ -252,10 +253,30 @@ public partial class RadioPage : UserControl, IDisposable
         await PollAsync();
     }
 
-    private async Task DisconnectAsync(string message)
+    private bool _stillKeyed;   // Disconnect was clicked, but the radio wouldn't un-key: clicking again disconnects anyway
+
+    private async Task DisconnectAsync(string message, bool evenIfKeyed = false)
     {
+        _busy = true;
+        _stillKeyed = false;
+        UpdateButtons();
+        if (Connection is { IsKeyed: true }) ShowStatus("Un-keying the radio…", problem: false);
+        try
+        {
+            await RadioService.DisconnectAsync(evenIfKeyed);   // releases PTT, restores the mode
+        }
+        catch (RadioException ex)
+        {
+            _stillKeyed = true;
+            ShowStatus(ex.Message + " To disconnect anyway, click Disconnect again.", problem: true);
+            return;
+        }
+        finally
+        {
+            _busy = false;
+            UpdateButtons();
+        }
         _pollTimer.Stop();
-        await RadioService.DisconnectAsync();   // releases PTT, restores the mode
         FrequencyText.Text = "";
         ShowStatus(message, problem: false);
         UpdateButtons();
@@ -291,6 +312,8 @@ public partial class RadioPage : UserControl, IDisposable
 
     // ---- frequency and mode, once a second ----
 
+    private bool _pollFailing;   // said once in the log
+
     private async Task PollAsync()
     {
         if (_busy || Connection is not { } radio) return;
@@ -300,12 +323,20 @@ public partial class RadioPage : UserControl, IDisposable
         {
             var (hz, mode) = await Task.Run(() => (radio.ReadFrequency(), radio.ReadMode()));
             FrequencyText.Text = $"{RadioConnection.FormatFrequency(hz)}   {RadioConnection.ModeName(mode)}";
+            _pollFailing = _stillKeyed = false;
+        }
+        catch (RadioException ex) when (radio.IsKeyed || SendSupport.IsSending)
+        {
+            // Never disconnect while transmitting: the connection is what un-keys the radio (code review, Dec 23, 2026).
+            // The next look tries again; once un-keyed, a radio that still doesn't answer is disconnected as below.
+            if (!_pollFailing) AppLog.Info("Radio", $"The radio didn't answer while transmitting; staying connected so it can be un-keyed. ({ex.Message})");
+            _pollFailing = true;
+            return;
         }
         catch (RadioException ex)
         {
-            _busy = false;
             await DisconnectAsync("Lost contact with the radio. " + ex.Message);
-            ShowStatus("Lost contact with the radio. " + ex.Message, problem: true);
+            if (!_stillKeyed) ShowStatus("Lost contact with the radio. " + ex.Message, problem: true);
         }
         finally
         {

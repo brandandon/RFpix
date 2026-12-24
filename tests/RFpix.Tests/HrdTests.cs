@@ -29,7 +29,7 @@ public class HrdTests
         public ulong Frequency = 145_500_000;
         public bool DataButton = true;
         public int RefuseUnkey, RefuseDataOff;   // how many times to answer "Failed" to these
-        public bool RefuseKey;
+        public bool RefuseKey, LoseKeyAnswer;    // LoseKeyAnswer: keyed, but the answer never comes
 
         public FakeHrd()
         {
@@ -56,7 +56,9 @@ public class HrdTests
                     var message = header.Concat(rest).ToArray();
                     string command = HrdMessage.Text(message);
                     lock (Commands) Commands.Add(command);
-                    stream.Write(HrdMessage.Make(Answer(command) + "\0"));   // HRD ends a value with a zero, then the message's own
+                    string answer = Answer(command);
+                    if (LoseKeyAnswer && command.EndsWith("TX 1")) continue;
+                    stream.Write(HrdMessage.Make(answer + "\0"));   // HRD ends a value with a zero, then the message's own
                 }
             }
             catch (Exception) { }
@@ -284,6 +286,46 @@ public class HrdTests
         Assert.Throws<RadioException>(() => radio.Key(TimeSpan.FromSeconds(60)));
         Assert.False(radio.IsKeyed);
         Assert.False(hrd.Data);   // not left in data mode
+    }
+
+    // Code review, Dec 23, 2026: the key command arrived but its answer was lost; RFpix took it as not keyed, and left
+    // the radio transmitting, with no time limit, even after disconnecting.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]   // and un-keying is refused at first: tried again until it works
+    public void If_the_answer_to_the_key_command_is_lost_the_radio_is_un_keyed(int refusals)
+    {
+        using var hrd = new FakeHrd { Mode = "FM", LoseKeyAnswer = true, RefuseUnkey = refusals };
+        using var radio = RadioConnection.Open(Hrd(hrd, dataMode: true));
+        Assert.Throws<RadioException>(() => radio.Key(TimeSpan.FromSeconds(60)));
+        var until = DateTime.UtcNow + RadioConnection.UnkeyRetryEvery * 4;
+        while ((hrd.Tx || radio.IsKeyed || hrd.Data) && DateTime.UtcNow < until) Thread.Sleep(50);
+        Assert.False(hrd.Tx);
+        Assert.False(radio.IsKeyed);
+        Assert.False(hrd.Data);
+    }
+
+    // Code review, Dec 23, 2026: disconnecting a radio that wouldn't un-key closed the connection, and nothing tried again.
+    [Fact]
+    public async Task Disconnecting_a_radio_that_wont_un_key_keeps_the_connection_and_keeps_trying()
+    {
+        using var hrd = new FakeHrd();
+        try
+        {
+            var radio = await RadioService.ConnectAsync(Hrd(hrd));
+            radio.Key(TimeSpan.FromSeconds(60));
+            hrd.RefuseUnkey = 1000;
+            var ex = await Assert.ThrowsAsync<RadioException>(() => RadioService.DisconnectAsync());
+            Assert.Contains("won't un-key", ex.Message);
+            Assert.Same(radio, RadioService.Current);
+            hrd.RefuseUnkey = 0;                      // it answers again: the watcher un-keys it by itself
+            var until = DateTime.UtcNow + RadioConnection.UnkeyRetryEvery * 4;
+            while ((hrd.Tx || radio.IsKeyed) && DateTime.UtcNow < until) await Task.Delay(50);
+            Assert.False(hrd.Tx);
+            await RadioService.DisconnectAsync();
+            Assert.Null(RadioService.Current);
+        }
+        finally { await RadioService.DisconnectAsync(evenIfKeyed: true); }
     }
 
     [Fact]

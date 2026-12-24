@@ -15,6 +15,11 @@ using Xunit;
 
 namespace RFpix.Tests;
 
+/// <summary>Run on their own: the pretend station is in the test program too, and with the decoding tests going at the
+/// same time neither end got a turn for over 10 s on GitHub's Windows computer (Dec 23, 2026).</summary>
+[CollectionDefinition("Network audio", DisableParallelization = true)]
+public class NetworkAudioAlone { }
+
 [Collection("Network audio")]   // ShackAudioLink's timing settings are shared
 public class NetworkAudioTests
 {
@@ -77,6 +82,31 @@ public class NetworkAudioTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => link.SendAsync(new float[48000 * 5], null, null, stop.Token));
         await shack.StopReceived.Task.WaitAsync(TimeSpan.FromSeconds(3));
         Assert.True(shack.Received.Count < 48000 * 5);
+    }
+
+    // Code review, Dec 23, 2026: on the window's thread, a window busy for a second made a gap in the sound.
+    [Fact]
+    public async Task The_sound_is_sent_away_from_the_windows_thread()
+    {
+        await using var shack = await FakeShack.StartAsync(speed: 4);
+        var settings = RFpix.Settings.AppSettings.Current;      // in memory only: not saved
+        var (address, password) = (settings.NetworkAudioAddress, settings.NetworkAudioProtectedPassword);
+        try
+        {
+            settings.NetworkAudioAddress = shack.Address;
+            settings.NetworkAudioProtectedPassword = "plain:" + Convert.ToBase64String("secret"u8);
+            var window = new SynchronizationContext();
+            var seen = new System.Collections.Concurrent.ConcurrentBag<SynchronizationContext?>();
+            SynchronizationContext.SetSynchronizationContext(window);
+            var playing = new NetworkAudioOutput(new Cards()).PlayAsync(NetworkAudioOutput.DeviceId, new float[48000], 48000,
+                () => { seen.Add(SynchronizationContext.Current); return 1; }, null, CancellationToken.None);
+            SynchronizationContext.SetSynchronizationContext(null);
+            await playing;
+            Assert.NotEmpty(seen);
+            Assert.DoesNotContain(window, seen);
+            Assert.Equal(48000, shack.Received.Count);
+        }
+        finally { (settings.NetworkAudioAddress, settings.NetworkAudioProtectedPassword) = (address, password); }
     }
 
     [Fact]

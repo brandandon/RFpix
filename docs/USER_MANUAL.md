@@ -1112,6 +1112,8 @@ When something goes wrong and you'd like help, open the **Help** page and click 
 | *Set your callsign in Settings (Operator tab) first.* | Type your callsign on **Settings > Operator**. RFpix won't transmit without it. |
 | *Pick the radio's sound output in Settings (Radio tab) first.* or *The sound output chosen isn't connected.* | Choose the radio's sound output at the bottom of **Settings > Radio**; switch on or plug in the radio and click **Refresh**. |
 | *The network output needs RFpix to key the remote radio* | On the **Radio** page, pick **Shared through rigctld** with the remote computer's address, keyed by CAT. |
+| *The radio won't un-key: it may still be transmitting* | RFpix told the radio to stop transmitting and got no answer (a network link down, or a cable out). It stays connected and tries again every 2 seconds. Un-key the radio by hand (its MOX or PTT, or switch it off). To disconnect anyway, click **Disconnect** again. |
+| *Couldn't key the transmitter: the radio didn't answer* | The key command may have arrived even so, so RFpix un-keys the radio to be safe, and keeps trying until it answers. Check the radio really is receiving. |
 | *Couldn't reach …* or *… didn't answer* (the network output) | Check the remote program is running, the address, and that Tailscale (or your network) is connected on both computers. **Test** in **Settings > Radio** tries again. |
 | *The remote station refused the sound: wrong password* | Type the password again under the **Send** list and click **Test**. After 5 wrong tries, the remote program waits a minute. |
 | *RFpix is already transmitting.* | Only one transmission at a time: wait for it to finish, or click **Stop**. |

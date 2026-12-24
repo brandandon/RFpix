@@ -60,6 +60,36 @@ public static class PcSound
 /// silence to hand on, so the waterfall scrolls and the decoders' timing goes on. While sound arrives it adds none: a
 /// gap is filled only once nothing has come for <see cref="IdleSeconds"/>, and then from the last sound on, so the
 /// timing joins up.</summary>
+/// <summary>Counts the places where Windows says sound was lost in This PC's sound (its "discontinuity" mark), for the
+/// log: RF-Hybrid can't follow a jump in the sound's timing, and the waterfall doesn't show one (code review, Dec 23,
+/// 2026). Not filled with silence: Windows doesn't say how much is missing.</summary>
+public sealed class PcSoundLosses
+{
+    /// <summary>How often the log may be told (seconds).</summary>
+    public const double NoteEvery = 30;
+
+    private int _unsaid;
+    private double _saidAt = double.NegativeInfinity;
+    private bool _started;
+
+    /// <summary>All of them so far.</summary>
+    public int Total { get; private set; }
+
+    /// <summary>A chunk of sound came. A mark on the first one, or on the first after nothing played, is only the sound
+    /// starting. Returns a line for the log when there's something new to say, at most every <see cref="NoteEvery"/>.</summary>
+    public string? Heard(bool marked, bool afterQuiet, double now)
+    {
+        if (marked && _started && !afterQuiet) { _unsaid++; Total++; }
+        _started = true;
+        if (_unsaid == 0 || now - _saidAt < NoteEvery) return null;
+        string note = $"This PC's sound: Windows marked {_unsaid} break{(_unsaid == 1 ? "" : "s")} in it ({Total} since listening started). " +
+                      "Pictures arriving then may be missed or poor, though the waterfall looks fine.";
+        _unsaid = 0;
+        _saidAt = now;
+        return note;
+    }
+}
+
 public sealed class PcSoundClock
 {
     /// <summary>How long with nothing before silence is added (a moment's pause in a busy computer is no gap).</summary>
