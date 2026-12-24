@@ -15,6 +15,11 @@ using Xunit;
 
 namespace RFpix.Tests;
 
+/// <summary>Run on their own: the pretend station is in the test program too, and with the decoding tests going at the
+/// same time neither end got a turn for over 10 s on GitHub's Windows computer (Dec 23, 2026).</summary>
+[CollectionDefinition("Network audio", DisableParallelization = true)]
+public class NetworkAudioAlone { }
+
 [Collection("Network audio")]   // ShackAudioLink's timing settings are shared
 public class NetworkAudioTests
 {
