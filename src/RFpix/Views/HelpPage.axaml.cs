@@ -30,6 +30,94 @@ public partial class HelpPage : UserControl
         CheckButton.IsVisible = Installer is not null;   // (a copy RFpix can't update, such as one built at home: no check)
         ShowFiles();
         ShowManual();
+        ManualGrid.SizeChanged += (_, _) => FitContents();
+        ManualGrid.AddHandler(PointerWheelChangedEvent, OnManualWheel, RoutingStrategies.Tunnel);
+        ShowTextSize();
+    }
+
+    // ---- the manual's size ----
+
+    private int _percent = HelpTextSize.Valid(AppSettings.Current.HelpTextPercent);
+
+    private void OnSmallerClick(object? sender, RoutedEventArgs e) => SetTextSize(HelpTextSize.Next(_percent, larger: false));
+    private void OnLargerClick(object? sender, RoutedEventArgs e) => SetTextSize(HelpTextSize.Next(_percent, larger: true));
+    private void OnUsualSizeClick(object? sender, RoutedEventArgs e) => SetTextSize(100);
+
+    // The keys are heard by the whole window while this page shows: a click on the manual's words gives nothing the
+    // focus, so it may still be on the pages' list.
+    private TopLevel? _window;
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _window = TopLevel.GetTopLevel(this);
+        _window?.AddHandler(KeyDownEvent, OnSizeKey, RoutingStrategies.Tunnel);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        _window?.RemoveHandler(KeyDownEvent, OnSizeKey);
+        _window = null;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    /// <summary>Ctrl (Command on a Mac) with +, − or 0, as in a web browser.</summary>
+    private void OnSizeKey(object? sender, KeyEventArgs e)
+    {
+        if (e.Handled || !IsEffectivelyVisible || !Zooming(e.KeyModifiers)) return;
+        int? size = e.Key switch
+        {
+            Key.OemPlus or Key.Add => HelpTextSize.Next(_percent, larger: true),
+            Key.OemMinus or Key.Subtract => HelpTextSize.Next(_percent, larger: false),
+            Key.D0 or Key.NumPad0 => 100,
+            _ => null,
+        };
+        if (size is not { } s) return;
+        SetTextSize(s);
+        e.Handled = true;
+    }
+
+    private void OnManualWheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (!Zooming(e.KeyModifiers) || e.Delta.Y == 0) return;
+        SetTextSize(HelpTextSize.Next(_percent, larger: e.Delta.Y > 0));
+        e.Handled = true;
+    }
+
+    private static bool Zooming(KeyModifiers keys) =>
+        (keys & ~KeyModifiers.Shift) == (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control);
+
+    private void SetTextSize(int percent)
+    {
+        if (percent == _percent) return;
+        _percent = percent;
+        AppSettings.Current.HelpTextPercent = percent;
+        AppSettings.Current.Save();
+        // The same place stays in view: as far down the section as before.
+        double down = ManualScroll.Extent.Height > 0 ? ManualScroll.Offset.Y / ManualScroll.Extent.Height : 0;
+        ShowTextSize();
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => ManualScroll.Offset = new Vector(0, down * ManualScroll.Extent.Height),
+            Avalonia.Threading.DispatcherPriority.Background);
+    }
+
+    /// <summary>Everything in the manual and its contents list grows together: words, pictures and the room between.</summary>
+    private void ShowTextSize()
+    {
+        double scale = _percent / 100.0;
+        ManualScale.LayoutTransform = new ScaleTransform(scale, scale);
+        ContentsScale.LayoutTransform = new ScaleTransform(scale, scale);
+        SizeButton.Content = $"{_percent}%";
+        SmallerButton.IsEnabled = _percent > HelpTextSize.Steps[0];
+        LargerButton.IsEnabled = _percent < HelpTextSize.Steps[^1];
+        FitContents();
+    }
+
+    /// <summary>The contents list widens with its text, but leaves most of the window to the manual.</summary>
+    private void FitContents()
+    {
+        double width = 280 * Math.Max(1, _percent / 100.0);
+        if (ManualGrid.Bounds.Width > 0) width = Math.Min(width, Math.Max(200, ManualGrid.Bounds.Width * 0.35));
+        ManualGrid.ColumnDefinitions[0].Width = new GridLength(width);
     }
 
     // ---- RFpix's version, and new versions ----
@@ -230,7 +318,7 @@ public partial class HelpPage : UserControl
         foreach (var hit in hits)
         {
             var text = new StackPanel { Spacing = 1 };
-            text.Children.Add(new TextBlock { Text = _sections[hit.Section].Heading, FontWeight = FontWeight.SemiBold, FontSize = 12, TextWrapping = TextWrapping.Wrap });
+            text.Children.Add(new TextBlock { Text = _sections[hit.Section].Heading, FontWeight = FontWeight.SemiBold, FontSize = 14, TextWrapping = TextWrapping.Wrap });
             text.Children.Add(new TextBlock { Text = hit.Snippet, TextWrapping = TextWrapping.Wrap });
             items.Add(new ListBoxItem { Content = text, Tag = new Spot(hit.Section, hit.Anchor, query), Padding = new Thickness(4, 5) });
         }
@@ -258,7 +346,7 @@ public partial class HelpPage : UserControl
             ManualPanel.Children.Clear();
             _placed.Clear();
             if (section.Part.Length > 0) ManualPanel.Children.Add(new TextBlock { Text = section.Part, Classes = { "Hint" } });
-            ManualPanel.Children.Add(new TextBlock { Text = section.Heading, FontSize = 22, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap });
+            ManualPanel.Children.Add(new TextBlock { Text = section.Heading, FontSize = 24, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap });
             foreach (var block in ManualText.Parse(section.Lines)) Place(block);
             ManualPanel.Children.Add(PreviousNext(index));
             if (SearchBox.Text?.Trim() is not { Length: >= 2 })
@@ -288,7 +376,7 @@ public partial class HelpPage : UserControl
     {
         (Control Shown, string Text, string? Anchor) placed = block switch
         {
-            ManualHeading h => (Text(h.Text, size: h.Level <= 4 ? 18 : 16, bold: true, top: 10), ManualText.Plain(h.Text), h.Anchor),
+            ManualHeading h => (Text(h.Text, size: h.Level <= 4 ? 20 : 18, bold: true, top: 10), ManualText.Plain(h.Text), h.Anchor),
             ManualParagraph p => (Indented(Text(p.Text), p.Indent), ManualText.Plain(p.Text), null),
             ManualBullet b => (Marked(b.Checkbox ? "☐" : b.Indent > 0 ? "◦" : "•", b.Text, b.Indent), ManualText.Plain(b.Text), null),
             ManualNumbered n => (Marked($"{n.Number}.", n.Text, n.Indent), ManualText.Plain(n.Text), null),
@@ -327,7 +415,7 @@ public partial class HelpPage : UserControl
             panel.Children.Add(new Border { BorderBrush = RowLine, BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Left, Child = image });
         }
         var caption = picture.Caption ?? [new ManualSpan(picture.Description, Italic: true)];
-        var words = Text(caption, size: 13);
+        var words = Text(caption, size: 15);
         words.Opacity = 0.8;
         panel.Children.Add(words);
         return panel;
@@ -395,7 +483,7 @@ public partial class HelpPage : UserControl
 
     /// <summary>Text with its bold, italic, code and links. A link to a part of the manual goes there; any other opens
     /// in the web browser.</summary>
-    private TextBlock Text(IReadOnlyList<ManualSpan> spans, double size = 14, bool bold = false, double top = 0)
+    private TextBlock Text(IReadOnlyList<ManualSpan> spans, double size = 16, bool bold = false, double top = 0)
     {
         var text = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = size, Margin = new Thickness(0, top, 0, 0) };
         if (bold) text.FontWeight = FontWeight.SemiBold;
