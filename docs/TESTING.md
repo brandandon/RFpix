@@ -23,7 +23,7 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
 
 ## Sending to a radio on another computer (new in v0.9.4 beta)
 
-RFpix can now send through a radio on another computer, over the network, if that computer runs a remote-control program that takes transmit sound over a WebSocket (such as KD9DD's FT-991A remote). In **Settings > Radio**, pick **Network: send to a remote radio (WebSocket)** in the **Send** list, type the remote program's address and password under it, and click **Test**. RFpix keys the remote radio through Hamlib: on the **Radio** page, pick **Shared through rigctld** with the remote computer's address. To receive, pick **This PC's sound** for the browser showing the remote program. Please check:
+RFpix can now send through a radio on another computer, over the network, if that computer runs a remote-control program that takes transmit sound over a WebSocket (such as KD9DD's FT-991A remote). In **Settings > Radio**, pick **Network: send to a remote radio (WebSocket)** in the **Send** list, type the remote program's address and password under it, and click **Test**. RFpix keys the remote radio through Hamlib: at the top of the same page, pick **Shared through rigctld** with the remote computer's address. To receive, pick **This PC's sound** for the browser showing the remote program. Please check:
 
 - **Test** says it connected, and a wrong password says so (without keying the radio).
 - **Connect** on **Settings > Radio**: with a wrong address or port, or a remote program that doesn't allow this computer, the message says what to check on the network, and doesn't mention a COM port.
