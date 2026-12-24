@@ -3,6 +3,7 @@
   RFpix's version and a check for new versions, the log (Save log for help, Open log folder), and where RFpix keeps
   its files. Below it, the user manual RFpix carries (Help/ManualText.cs): a search box and the contents on the left,
   one section at a time on the right, with its pictures; it opens where it was left (Troubleshooting the first time).
+  It fills the window, and A− and A+ (or Ctrl and the mouse wheel) change its size (Dan, Dec 24, 2026).
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -34,19 +35,35 @@
         </Button>
         <Button Content="The manual online" Click="OnManualClick" Margin="0,0,8,6"
                 ToolTip.Tip="Opens the user manual on GitHub, in your web browser (the newest version's)." />
+        <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,8,6">
+          <TextBlock Text="Text size" VerticalAlignment="Center" Margin="0,0,4,0" />
+          <Button x:Name="SmallerButton" Content="A−" FontWeight="SemiBold" Click="OnSmallerClick"
+                  AutomationProperties.Name="Smaller text" ToolTip.Tip="Smaller text in the manual (Ctrl and −; Command and − on a Mac)." />
+          <Button x:Name="SizeButton" MinWidth="64" HorizontalContentAlignment="Center" Click="OnUsualSizeClick"
+                  ToolTip.Tip="The manual's text size. Click for the usual size, 100% (Ctrl and 0; Command and 0 on a Mac)." />
+          <Button x:Name="LargerButton" Content="A+" FontWeight="SemiBold" Click="OnLargerClick"
+                  AutomationProperties.Name="Larger text" ToolTip.Tip="Larger text in the manual, up to three times the usual size (Ctrl and +; Command and + on a Mac). Ctrl and the mouse wheel over the manual does it too." />
+        </StackPanel>
       </WrapPanel>
       <TextBlock x:Name="CheckStatus" TextWrapping="Wrap" IsVisible="False" />
       <TextBlock x:Name="LogStatus" TextWrapping="Wrap" IsVisible="False" />
     </StackPanel>
 
     <!-- The manual: search and contents on the left, a section on the right -->
-    <Grid Grid.Row="2" ColumnDefinitions="260,*" ColumnSpacing="16">
+    <Grid Grid.Row="2" x:Name="ManualGrid" ColumnDefinitions="280,*" ColumnSpacing="16">
       <Grid Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="6">
-        <TextBox Grid.Row="0" x:Name="SearchBox" Watermark="Search the manual" TextChanged="OnSearchChanged" />
-        <ListBox Grid.Row="1" x:Name="ContentsList" SelectionChanged="OnContentsChanged" FontSize="13" />
+        <TextBox Grid.Row="0" x:Name="SearchBox" FontSize="15" Watermark="Search the manual" TextChanged="OnSearchChanged" />
+        <LayoutTransformControl Grid.Row="1" x:Name="ContentsScale">
+          <ListBox x:Name="ContentsList" SelectionChanged="OnContentsChanged" FontSize="15">
+            <!-- Every row drawn: the usual panel draws only those it takes to be in view, and gets that wrong when enlarged -->
+            <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+          </ListBox>
+        </LayoutTransformControl>
       </Grid>
-      <ScrollViewer Grid.Column="1" x:Name="ManualScroll" FontSize="14">
-        <StackPanel x:Name="ManualPanel" Spacing="10" MaxWidth="920" HorizontalAlignment="Left" Margin="0,0,16,24" />
+      <ScrollViewer Grid.Column="1" x:Name="ManualScroll" FontSize="16">
+        <LayoutTransformControl x:Name="ManualScale">
+          <StackPanel x:Name="ManualPanel" Spacing="10" Margin="0,0,16,24" />
+        </LayoutTransformControl>
       </ScrollViewer>
     </Grid>
   </Grid>

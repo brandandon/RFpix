@@ -32,6 +32,10 @@ RFpix can now send through a radio on another computer, over the network, if tha
 
 See *Sending to a radio on another computer* in the manual (Help page).
 
+**Larger text on the Help page (new in v0.9.4 beta):** the manual now fills the window, its usual text is a little larger, and
+**A−** and **A+** at the top change its size, up to three times. Please check that it's easy to read on your screen, that
+nothing is cut off at large sizes, and that the size is kept when you reopen RFpix.
+
 **Also in 0.9.4, from a code review:**
 
 - **The radio isn't left transmitting when it stops answering:** if the answer to the key command is lost, RFpix un-keys

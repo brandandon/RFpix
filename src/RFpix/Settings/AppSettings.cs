@@ -90,6 +90,9 @@ public sealed class AppSettings
     /// <summary>The part of the manual the Help page showed last (its link name, "20-troubleshooting"): it opens there
     /// next time (Dan, Dec 20, 2026). Null: Troubleshooting.</summary>
     public string? HelpSection { get; set; }
+
+    /// <summary>How large the Help page shows the manual, in percent (Help/HelpTextSize.cs).</summary>
+    public int HelpTextPercent { get; set; } = 100;
     /// <summary>The network output's address (Dec 23, 2026): a remote radio's WebSocket for transmit sound, e.g.
     /// wss://shack.example.ts.net/api/txaudio.</summary>
     public string? NetworkAudioAddress { get; set; }
