@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using RFpix.Views;
 using Xunit;
 
@@ -19,9 +20,11 @@ public class SendLayoutTests
     {
         var page = new SendPage();
         var window = new Window { Width = width, Height = 960, Content = page };
+        window.Styles.Add(new Avalonia.Themes.Fluent.FluentTheme());   // the controls' real shapes
         window.Show();
         try
         {
+            page.GetVisualDescendants().OfType<RadioButton>().First(b => b.Content as string == "DRM").IsChecked = true;   // (analog has no profiles)
             for (int i = 0; i < 5; i++) { Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); }
             Rect Of(string name)
             {
