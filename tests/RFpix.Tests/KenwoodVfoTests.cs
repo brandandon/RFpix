@@ -94,17 +94,27 @@ public class KenwoodVfoTests
         Assert.Equal(Lsb, radio.ReadMode());
 
         kenwood.Vfo = 1;               // A/B pressed
-        Thread.Sleep(700);             // (Hamlib remembers readings for half a second)
-        Assert.Equal(14_230_000, radio.ReadFrequency());
+        Assert.Equal(14_230_000, Shown(radio, 14_230_000));
         Assert.Equal(Usb, radio.ReadMode());
 
         kenwood.Hz[1] = 14_233_000;    // the tuning knob, on VFO B
-        Thread.Sleep(700);
-        Assert.Equal(14_233_000, radio.ReadFrequency());
+        Assert.Equal(14_233_000, Shown(radio, 14_233_000));
 
         kenwood.Vfo = 0;               // and back
-        Thread.Sleep(700);
-        Assert.Equal(7_171_000, radio.ReadFrequency());
+        Assert.Equal(7_171_000, Shown(radio, 7_171_000));
+    }
+
+    /// <summary>The frequency once it's the one expected, looked at again and again as RFpix does (Hamlib remembers each
+    /// reading for about half a second); or what it still is after 5 seconds.</summary>
+    private static double Shown(RadioConnection radio, double expected)
+    {
+        double hz = 0;
+        for (int look = 0; look < 10 && hz != expected; look++)
+        {
+            Thread.Sleep(500);
+            hz = radio.ReadFrequency();
+        }
+        return hz;
     }
 
     [Fact]
