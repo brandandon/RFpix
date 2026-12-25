@@ -110,10 +110,11 @@ public sealed record HybridShape(string Name, int FftSize, int Guard, int Early,
 /// <param name="SnrDb">The signal-to-noise ratio the receiver measured on the tones.</param>
 /// <param name="Callsign">The sender's callsign, from the digital part ("" if it didn't come through or none was sent).</param>
 /// <param name="FileName">The picture's name, as sent.</param>
+/// <param name="LateBy">How many samples later it ends than it would have without jumps in the sound's timing (0: none followed).</param>
 public sealed record HybridReception(DecodedPicture? Picture, int MetaBlocksGood, int MetaBlocks, double DopplerHz, double SnrDb,
-                                     double OffsetHz = 0, double ClockPpm = 0, double HeardShare = 1, string Callsign = "", string FileName = "");
+                                     double OffsetHz = 0, double ClockPpm = 0, double HeardShare = 1, string Callsign = "", string FileName = "", double LateBy = 0);
 
-public static class HybridPicture
+public static partial class HybridPicture
 {
     public const int Rate = 48000, SyncSymbols = 2;
 
@@ -885,11 +886,19 @@ public static class HybridPicture
     /// sample of its first symbol; negative if it started before the audio did).</summary>
     public static (HybridMode Mode, double Start)? Find(float[] audio, IEnumerable<HybridMode>? speeds = null)
     {
+        var list = (speeds ?? HybridMode.Speeds).ToList();
+        // In one straight line first; only when that finds nothing, by any jumps in the sound's timing (HybridTiming.cs).
+        return Find(audio, list, null)
+               ?? (FollowJumps && TraceTiming(audio) is { } trace ? Find(audio, list, trace) : null);
+    }
+
+    private static (HybridMode Mode, double Start)? Find(float[] audio, List<HybridMode> speeds, Trace? trace)
+    {
         var found = new List<(HybridMode Mode, double Score, double Start)>();
-        foreach (var mode in speeds ?? HybridMode.Speeds)
+        foreach (var mode in speeds)
         {
             using var shapeScope = Use(mode);
-            var heard = Listen(audio, mode);
+            var heard = trace is null ? Listen(audio, mode) : ListenPieces(audio, mode, trace).Heard;
             found.Add((mode, heard.Score, heard.Timing.First - heard.Timing.A * heard.Timing.Step));
         }
         var sorted = found.OrderByDescending(x => x.Score).ToList();
@@ -938,6 +947,19 @@ public static class HybridPicture
         int total = SyncSymbols + DataSymbols(mode);
         var est = new ChannelEstimator(y, total, heard.Present) { ByTone = toneNoise ?? ToneNoise };
         est.Fit();
+        LastPieces = "";
+        double lateBy = 0;
+        if (FollowJumps && know is null && ReadPieces(audio, mode, heard) is { } pieced)
+        {
+            // The sound's timing jumped (HybridTiming.cs): read piece by piece too, and use it if the pilots fit clearly better.
+            var other = new ChannelEstimator(pieced.Heard.Y, total, pieced.Heard.Present) { ByTone = toneNoise ?? ToneNoise };
+            other.Fit();
+            // What each way leaves wrong, as a share of the whole: the pilots' miss where it was heard, everything where not.
+            double before = est.Miss * heard.Share + 1 - heard.Share, after = other.Miss * pieced.Heard.Share + 1 - pieced.Heard.Share;
+            bool better = after * JumpGain < before;
+            LastPieces = $"{pieced.Trace.Pieces.Length} pieces, {(better ? "used" : "not used")} ({before:0.0000} -> {after:0.0000})";
+            if (better) { heard = pieced.Heard; y = heard.Y; est = other; lateBy = pieced.LateBy; }
+        }
 
         // What the bench lets it know (read with exactly the same timing and tuning as the sound itself).
         Complex[,]? trueH = null;
@@ -1026,7 +1048,7 @@ public static class HybridPicture
             bits = MetaBitList(tq, tdc, mode);
             good = blocks;
         }
-        if (good < blocks) return new HybridReception(null, good, blocks, est.DopplerHz, snr, heard.OffsetHz, heard.ClockPpm, heard.Share);
+        if (good < blocks) return new HybridReception(null, good, blocks, est.DopplerHz, snr, heard.OffsetHz, heard.ClockPpm, heard.Share, LateBy: lateBy);
 
         // The real noise, measured on the digital part's tones now their values are known: what the
         // analog guesses need (the noise plus how far off the path's measurement is), whatever the fading.
@@ -1177,7 +1199,7 @@ public static class HybridPicture
         var planes = new double[3][];
         for (int p = 0; p < 3; p++) planes[p] = Inverse(freq[p], dc[p], sizes[p].W, sizes[p].H, mode);
         return new HybridReception(FromPlanes(planes, mode.Width, mode.Height), good, blocks, est.DopplerHz,
-            10 * Math.Log10(est.ChannelPower / (est.Noise * est.NoiseScale)), heard.OffsetHz, heard.ClockPpm, heard.Share, Callsign: callsign, FileName: fileName);
+            10 * Math.Log10(est.ChannelPower / (est.Noise * est.NoiseScale)), heard.OffsetHz, heard.ClockPpm, heard.Share, Callsign: callsign, FileName: fileName, LateBy: lateBy);
     }
 
     // ---- for the published specification's checks (docs/RF_HYBRID_SPEC.md, tests/RFpix.Tests/HybridSpecTests.cs) ----
@@ -1632,6 +1654,9 @@ public static class HybridPicture
         private double _sigma;               // fading speed (standard deviation of the Doppler, Hz)
         public double Noise { get; private set; }
         public double ChannelPower { get; private set; }
+        /// <summary>How far off each pilot is from what its neighbours say it should be, on average, as a share of its
+        /// strength: the noise and the path's own changes together (0: exactly as they say; 1 or more: no telling).</summary>
+        public double Miss { get; private set; } = 1;
         public double NoiseScale { get; set; } = 1;   // set from the digital part once it's read
         public double DopplerHz => 2 * _sigma;
 
@@ -1723,6 +1748,7 @@ public static class HybridPicture
                 // What's left over is the noise (on a pilot: its own noise) plus the prediction's own error.
                 Noise = Math.Max(raw * 1e-5, (best - bestMse) / 1.0);
                 ChannelPower = Math.Max(raw - Noise, raw * 1e-3);
+                Miss = best / raw;
             }
             if (ByTone) MeasureToneNoise(pilots);
         }

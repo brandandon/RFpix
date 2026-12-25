@@ -6,7 +6,8 @@
 //   3. Connect saves the settings and opens the radio through Hamlib (in the background:
 //      a radio that doesn't answer can take a few seconds to time out). The connection
 //      belongs to RadioService, so the Send page uses it too (and may open it itself).
-//   4. While connected, the frequency and mode are read once a second.
+//   4. While connected, the frequency and mode are shown as RadioService reads them (once a second,
+//      whether this page is open or not).
 //   5. Test PTT keys the transmitter for 2 seconds (switching to data mode first if that's
 //      ticked) and then releases it, reporting each step.
 //   6. The IC-9700's data-mode box is saved and used the moment it's changed, connected or not.
@@ -29,7 +30,6 @@ public partial class RadioPage : UserControl, IDisposable
     public Panel Below => BelowPanel;
 
     private static RadioConnection? Connection => RadioService.Current;
-    private readonly DispatcherTimer _pollTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private bool _busy;       // a radio command is running in the background
     private bool _loading;    // filling in the controls, so changes aren't "the user picked"
     private bool _ready;      // the saved settings are shown, so changes can be saved
@@ -40,8 +40,9 @@ public partial class RadioPage : UserControl, IDisposable
         RadioBox.ItemsSource = RadioChoices.All;
         ModelBox.ItemsSource = HamlibModels.All();   // every radio Hamlib knows, for "Other radio"
         BaudBox.ItemsSource = RadioChoices.BaudRates;
-        _pollTimer.Tick += async (_, _) => await PollAsync();
         RadioService.Changed += OnConnectionChanged;
+        RadioService.Heard += OnRadioHeard;
+        RadioService.Lost += OnRadioLost;
         RadioService.KeyedTooLong += OnKeyedTooLong;
         LoadPorts();
         ShowSettings(AppSettings.Current.Radio);
@@ -58,6 +59,7 @@ public partial class RadioPage : UserControl, IDisposable
         foreach (var ptt in new[] { PttCat, PttRts, PttDtr, PttVox })
             ptt.IsCheckedChanged += (_, _) => SaveSettings();
         _ready = true;
+        ShowConnection();   // Send may have connected the radio before this page was first opened
     }
 
     // Any setting changed on the page: save it, so Send (which connects by itself) uses it.
@@ -250,7 +252,6 @@ public partial class RadioPage : UserControl, IDisposable
             _busy = false;
             UpdateButtons();
         }
-        await PollAsync();
     }
 
     private bool _stillKeyed;   // Disconnect was clicked, but the radio wouldn't un-key: clicking again disconnects anyway
@@ -276,26 +277,33 @@ public partial class RadioPage : UserControl, IDisposable
             _busy = false;
             UpdateButtons();
         }
-        _pollTimer.Stop();
-        FrequencyText.Text = "";
         ShowStatus(message, problem: false);
-        UpdateButtons();
+        ShowConnection();
     }
 
     // The connection opened or closed, here or on another page (Send connects by itself).
-    private void OnConnectionChanged() => Dispatcher.UIThread.Post(() =>
+    private void OnConnectionChanged() => Dispatcher.UIThread.Post(ShowConnection);
+
+    // The radio said what it's on (RadioService asks once a second).
+    private void OnRadioHeard() => Dispatcher.UIThread.Post(() =>
     {
-        if (Connection is not null)
-        {
-            if (!_pollTimer.IsEnabled) _pollTimer.Start();
-        }
-        else
-        {
-            _pollTimer.Stop();
-            FrequencyText.Text = "";
-        }
-        UpdateButtons();
+        _stillKeyed = false;
+        ShowFrequency();
     });
+
+    private void OnRadioLost(string why) => Dispatcher.UIThread.Post(() => ShowStatus(why, problem: true));
+
+    private void ShowConnection()
+    {
+        ShowFrequency();
+        UpdateButtons();
+    }
+
+    private void ShowFrequency() => FrequencyText.Text =
+        Connection is not { } radio ? ""
+        : radio.PttOnly ? "PTT port only: no frequency or mode to show"
+        : RadioService.Last is { } on ? $"{RadioConnection.FormatFrequency(on.Hz)}   {RadioConnection.ModeName(on.Mode)}"
+        : "";
 
     private void OnKeyedTooLong() => Dispatcher.UIThread.Post(() =>
         ShowStatus("The transmit time limit was reached, so RFpix released the transmitter.", problem: true));
@@ -308,41 +316,6 @@ public partial class RadioPage : UserControl, IDisposable
         TestPttButton.IsEnabled = connected && !_busy;
         // The settings can't change under an open connection.
         RadioBox.IsEnabled = SerialPanel.IsEnabled = NetworkPanel.IsEnabled = ModelPanel.IsEnabled = PttPanel.IsEnabled = !connected;
-    }
-
-    // ---- frequency and mode, once a second ----
-
-    private bool _pollFailing;   // said once in the log
-
-    private async Task PollAsync()
-    {
-        if (_busy || Connection is not { } radio) return;
-        if (radio.PttOnly) { FrequencyText.Text = "PTT port only: no frequency or mode to show"; return; }
-        _busy = true;
-        try
-        {
-            var (hz, mode) = await Task.Run(() => (radio.ReadFrequency(), radio.ReadMode()));
-            FrequencyText.Text = $"{RadioConnection.FormatFrequency(hz)}   {RadioConnection.ModeName(mode)}";
-            _pollFailing = _stillKeyed = false;
-        }
-        catch (RadioException ex) when (radio.IsKeyed || SendSupport.IsSending)
-        {
-            // Never disconnect while transmitting: the connection is what un-keys the radio (code review, Dec 23, 2026).
-            // The next look tries again; once un-keyed, a radio that still doesn't answer is disconnected as below.
-            if (!_pollFailing) AppLog.Info("Radio", $"The radio didn't answer while transmitting; staying connected so it can be un-keyed. ({ex.Message})");
-            _pollFailing = true;
-            return;
-        }
-        catch (RadioException ex)
-        {
-            await DisconnectAsync("Lost contact with the radio. " + ex.Message);
-            if (!_stillKeyed) ShowStatus("Lost contact with the radio. " + ex.Message, problem: true);
-        }
-        finally
-        {
-            _busy = false;
-            UpdateButtons();
-        }
     }
 
     // ---- the PTT test ----
@@ -386,8 +359,9 @@ public partial class RadioPage : UserControl, IDisposable
 
     public void Dispose()
     {
-        _pollTimer.Stop();
         RadioService.Changed -= OnConnectionChanged;
+        RadioService.Heard -= OnRadioHeard;
+        RadioService.Lost -= OnRadioLost;
         RadioService.KeyedTooLong -= OnKeyedTooLong;
         // MainWindow closes the connection itself (RadioService.Close) when RFpix closes.
     }

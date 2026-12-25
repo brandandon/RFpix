@@ -21,6 +21,22 @@ signed. Click **More info**, then **Run anyway**.
 Your settings live in %AppData%\RFpix, and your received pictures, recordings and test results
 in Documents\RFpix. Uninstalling asks whether to remove the settings, and never removes your files.
 
+## RF-Hybrid through sound that skips, and a radio link that stays busy (new in v0.9.5 beta)
+
+**RF-Hybrid when the sound skips:** a web receiver's stream that stutters, or a busy computer, can lose or repeat a few
+milliseconds of sound. RF-Hybrid now finds its place again after each skip, where before one could spoil or lose the picture.
+- Listen to RF-Hybrid pictures through a web receiver (a KiwiSDR or WebSDR, with **This PC's sound**): are they found within
+  about 10 seconds, and do they come out about as clean as the signal deserves?
+- Pictures straight from the radio should be the same as in 0.9.4. If one is worse, or isn't found while the waterfall shows
+  it, please send its recording and the log.
+
+**The radio's link stays busy** (for radios on another computer): RFpix now asks the radio its frequency every second whichever
+page is open, and while sending.
+- Start RFpix, don't open **Settings**, and send a picture longer than your remote's time limit for a quiet link (30 seconds on
+  KD9DD's): it should go out whole.
+- Then open **Settings > Radio**: it should show the radio connected, with its frequency.
+- Turn the radio or the remote program off while nothing is being sent: RFpix should notice and say it lost contact.
+
 ## Sending to a radio on another computer (new in v0.9.4 beta)
 
 RFpix can now send through a radio on another computer, over the network, if that computer runs a remote-control program that takes transmit sound over a WebSocket (such as KD9DD's FT-991A remote). In **Settings > Radio**, pick **Network: send to a remote radio (WebSocket)** in the **Send** list, type the remote program's address and password under it, and click **Test**. RFpix keys the remote radio through Hamlib: at the top of the same page, pick **Shared through rigctld** with the remote computer's address. To receive, pick **This PC's sound** for the browser showing the remote program. Please check:

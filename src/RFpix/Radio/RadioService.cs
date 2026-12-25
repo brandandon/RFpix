@@ -9,6 +9,13 @@
 // connections are never opened at once (the second would find the port in use, and the
 // first could be left open with nothing using it). The Send page reuses a connection
 // that's already there rather than starting another.
+//
+// While a radio is connected, it's asked its frequency and mode once a second, from connecting to
+// disconnecting, whichever pages are open and also while it's transmitting (0.9.5; Dan, Dec 24, 2026).
+// Before, only the Radio page asked, and only once Settings had been opened: a remote station that
+// un-keys when its link goes quiet (30 seconds on his) stopped pictures part way.
+
+using RFpix.Diagnostics;
 
 namespace RFpix.Radio;
 
@@ -22,6 +29,21 @@ public static class RadioService
 
     /// <summary>Raised (on the watcher thread) if a time limit un-keyed the radio.</summary>
     public static event Action? KeyedTooLong;
+
+    /// <summary>What the radio last said it was on; null until it has, and when none is connected.</summary>
+    public static (double Hz, ulong Mode)? Last { get; private set; }
+
+    /// <summary>Raised (on any thread) each time the radio has said what it's on (<see cref="Last"/>).</summary>
+    public static event Action? Heard;
+
+    /// <summary>Raised (on any thread) when the radio stopped answering and was disconnected, with why.</summary>
+    public static event Action<string>? Lost;
+
+    /// <summary>Whether a transmission is under way: the connection isn't given up during one.</summary>
+    internal static Func<bool> Sending { get; set; } = () => Views.SendSupport.IsSending;
+
+    /// <summary>How often the radio is asked.</summary>
+    internal static TimeSpan LookEvery { get; set; } = TimeSpan.FromSeconds(1);
 
     // One connecting or disconnecting at a time.
     private static readonly SemaphoreSlim Turn = new(1, 1);
@@ -82,6 +104,7 @@ public static class RadioService
         {
             var radio = Current;
             Current = null;
+            Last = null;
             // Not for ever: a radio (or network link) that doesn't answer can hold each command up for many seconds.
             if (radio is not null) Task.Run(radio.Dispose).Wait(ClosingWait);
         }
@@ -123,9 +146,69 @@ public static class RadioService
             throw new RadioException("RFpix is closing.");
         }
         radio.KeyedTooLong += () => KeyedTooLong?.Invoke();
+        Last = null;
         Current = radio;
         Changed?.Invoke();
+        if (!radio.PttOnly) _ = Task.Run(() => WatchAsync(radio));
         return radio;
+    }
+
+    // Asks the radio what it's on, for as long as it's the one connected.
+    private static async Task WatchAsync(RadioConnection radio)
+    {
+        bool failing = false;   // said once in the log
+        while (ReferenceEquals(Current, radio))
+        {
+            try
+            {
+                var heard = (radio.ReadFrequency(), radio.ReadMode());
+                if (!ReferenceEquals(Current, radio)) return;
+                Last = heard;
+                failing = false;
+                Heard?.Invoke();
+            }
+            catch (RadioException ex) when (radio.IsKeyed || Sending())
+            {
+                // Never disconnect while transmitting: the connection is what un-keys the radio (code review, Dec 23, 2026).
+                // The next look tries again; once un-keyed, a radio that still doesn't answer is disconnected as below.
+                if (!failing) AppLog.Info("Radio", $"The radio didn't answer while transmitting; staying connected so it can be un-keyed. ({ex.Message})");
+                failing = true;
+            }
+            catch (RadioException ex)
+            {
+                if (await LoseAsync(radio).ConfigureAwait(false))
+                {
+                    AppLog.Error("Radio", "Lost contact with the radio. " + ex.Message);
+                    Lost?.Invoke("Lost contact with the radio. " + ex.Message);
+                }
+            }
+            catch (Exception ex)
+            {
+                if (!failing) AppLog.Error("Radio", $"Couldn't ask the radio what it's on: {ex.GetType().Name}: {ex.Message}");
+                failing = true;
+            }
+            await Task.Delay(LookEvery).ConfigureAwait(false);
+        }
+    }
+
+    // Closes this connection, if it's still the one (not one made since). False: it wasn't, or it's keyed and won't un-key.
+    private static async Task<bool> LoseAsync(RadioConnection radio)
+    {
+        await Turn.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (!ReferenceEquals(Current, radio)) return false;
+            await CloseCurrentAsync().ConfigureAwait(false);
+            return true;
+        }
+        catch (RadioException)
+        {
+            return false;   // the next look tries again
+        }
+        finally
+        {
+            Turn.Release();
+        }
     }
 
     // (Holding the turn.)
@@ -136,6 +219,7 @@ public static class RadioService
         if (!evenIfKeyed && radio.IsKeyed && !await Task.Run(() => radio.UnkeyForClosing()).ConfigureAwait(false))
             throw new RadioException("The radio won't un-key: it may still be transmitting. RFpix stays connected and keeps trying. Un-key it by hand.");
         Current = null;
+        Last = null;
         await Task.Run(radio.Dispose).ConfigureAwait(false);
         Changed?.Invoke();
     }

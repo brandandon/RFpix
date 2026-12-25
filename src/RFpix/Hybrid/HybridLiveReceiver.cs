@@ -28,6 +28,7 @@ public sealed class HybridLiveReceiver
     public const int Rate = HybridPicture.Rate;
     private const int LookEvery = 2 * Rate, LookBack = 8 * Rate;
     private const int LongLookEvery = 6 * Rate;
+    private const int MostLate = 10 * Rate;                    // the most its end is waited for beyond its usual time
     private const int Margin = Rate / 2;                       // sound kept either side of a transmission
 
     private readonly object _lock = new();
@@ -43,6 +44,7 @@ public sealed class HybridLiveReceiver
     // The transmission being received.
     private HybridMode? _mode;
     private long _start, _length;
+    private long _late;                                      // sound gained at jumps in its timing: it ends this much later
     private double _nextDecodeShare;
     private bool _decoding, _finishing;
     private HybridReception? _latest;
@@ -212,7 +214,7 @@ public sealed class HybridLiveReceiver
             else
             {
                 double share = (End - _start) / (double)_length;
-                bool over = End >= _start + _length + Margin || atEnd;
+                bool over = End >= _start + _length + _late + Margin || atEnd;
                 if (!over && share < _nextDecodeShare) return;
                 _decoding = true;
                 _busySince = Environment.TickCount64;
@@ -220,7 +222,7 @@ public sealed class HybridLiveReceiver
                 _nextDecodeShare = share + DecodeEvery;
                 var mode = _mode;
                 long from = _start - Margin;
-                var audio = Copy(from, Math.Min(End, _start + _length + Margin));
+                var audio = Copy(from, Math.Min(End, _start + _length + _late + Margin));
                 int number = ++_job;
                 job = () => Decode(number, mode, audio, over);
             }
@@ -288,6 +290,7 @@ public sealed class HybridLiveReceiver
                     _length = HybridPicture.Length(f.Mode);
                     _nextDecodeShare = FirstDecodeAt;
                     _latest = null;
+                    _late = 0;
                     started = f.Mode;
                     notes.Add($"RF-Hybrid {f.Mode.Name}: found {(End - _start) / (double)Rate:0} s after it started (the search took {took:0.0} s"
                               + (slow > 0 ? $", {LongLookSeconds} s back" : "") + ").");
@@ -336,13 +339,13 @@ public sealed class HybridLiveReceiver
         {
             if (number != _job) return;                  // given up on (Step): a newer decode is running
             share = Math.Clamp((End - _start) / (double)_length, 0, 1);
-            if (r?.Picture is not null) _latest = r;
+            if (r?.Picture is not null) { _latest = r; _late = (long)Math.Clamp(r.LateBy, 0, MostLate); }
             if (final)
             {
                 r = r?.Picture is not null ? r : _latest;
                 _mode = null;
                 _latest = null;
-                _lastEnd = _start + _length;
+                _lastEnd = _start + _length + _late;
                 _nextLook = End + LookEvery;
             }
             _decoding = false;
