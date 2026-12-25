@@ -65,6 +65,7 @@ public sealed partial class RadioConnection : IDisposable
         _rig = rig;
         _hrd = hrd;
         DataModeForTransmit = settings.DataModeForTransmit && RadioChoices.CanSwitchDataMode(settings.Choice);
+        _asksVfo = hrd is null && SpeaksKenwood(settings);
     }
 
     /// <summary>Keying only, by a port's RTS or DTR line (RadioChoices.PttPortId): no frequency or mode to read.</summary>
@@ -210,9 +211,32 @@ public sealed partial class RadioConnection : IDisposable
         lock (_lock)
         {
             if (_hrd is { } hrd) return hrd.ReadFrequency();
+            AskWhichVfo();
             Check(HamlibNative.rig_get_freq(Rig, HamlibNative.VfoCurrent, out double hz), "Couldn't read the frequency");
             return hz;
         }
+    }
+
+    // A Kenwood's VFOs are read by separate commands, and Hamlib reads the one that was in use when it last looked:
+    // after the radio's own A/B button, that's the other one (GitHub issue 63, a TS-570S, Dec 25, 2026). So Hamlib is had
+    // to look before each reading. Not while transmitting (with split on, the radio then names the VFO it sends on), and no
+    // more once a radio has said it can't tell. (Holding the lock.)
+    private void AskWhichVfo()
+    {
+        if (!_asksVfo || IsKeyed) return;
+        int result = HamlibNative.rig_get_vfo(Rig, out _);
+        if (result == 0) return;
+        _asksVfo = false;
+        AppLog.Info("Radio", $"This radio doesn't say which VFO is in use (Hamlib error {Math.Abs(result)}), so after its A/B button the frequency shown may be the other VFO's.");
+    }
+
+    private bool _asksVfo;
+
+    // Hamlib numbers its Kenwoods, and the radios that speak their language (Elecraft, FlexRadio's SmartSDR CAT), 2001 to 2999.
+    private static bool SpeaksKenwood(RadioSettings settings)
+    {
+        int model = RadioChoices.Find(settings.Choice).HamlibModel is var known && known == -1 ? settings.OtherModel : known;
+        return model is > 2000 and < 3000;
     }
 
     public void SetFrequency(double hz)
