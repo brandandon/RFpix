@@ -376,19 +376,20 @@
           </StackPanel>
         </Border>
 
-          <!-- Identify: your callsign in Morse code, or as text on the waterfall; or your own text or picture on the waterfall -->
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button x:Name="CwButton" Content="CW" Click="OnCwClick" MinWidth="56" Padding="10,4"
+          <!-- Identify: your callsign in Morse code, or as text on the waterfall; or your own text or picture on the waterfall.
+               All five fit the column's 300 (0.9.5); with a wider font they go on to a second line. -->
+          <WrapPanel x:Name="IdentifyRow">
+            <Button x:Name="CwButton" Content="CW" Click="OnCwClick" MinWidth="42" Padding="7,4" Margin="0,0,5,6"
                     ToolTip.Tip="Sends your callsign in Morse code: a 750 Hz tone at 15 words per minute." />
-            <Button x:Name="TuneButton" Content="Tune" Click="OnTuneClick" MinWidth="56" Padding="10,4"
+            <Button x:Name="TuneButton" Content="Tune" Click="OnTuneClick" MinWidth="42" Padding="7,4" Margin="0,0,5,6"
                     ToolTip.Tip="Sends a steady 750 Hz tone at the Transmit level, to tune your antenna: click again to stop (at most 30 seconds). Set the radio's power for tuning first." />
-            <Button x:Name="IdButton" Content="ID" Click="OnIdClick" MinWidth="56" Padding="10,4"
+            <Button x:Name="IdButton" Content="ID" Click="OnIdClick" MinWidth="42" Padding="7,4" Margin="0,0,5,6"
                     ToolTip.Tip="Writes your callsign on everyone's waterfall." />
-            <Button x:Name="WfTextButton" Content="WF TXT" Click="OnWfTextClick" Padding="10,4"
+            <Button x:Name="WfTextButton" Content="WF TXT" Click="OnWfTextClick" Padding="7,4" Margin="0,0,5,6"
                     ToolTip.Tip="Write a short text of your own (up to 40 characters) on everyone's waterfall." />
-            <Button x:Name="WfPicButton" Content="WF PIC" Click="OnWfPicClick" Padding="10,4"
+            <Button x:Name="WfPicButton" Content="WF PIC" Click="OnWfPicClick" Padding="7,4" Margin="0,0,0,6"
                     ToolTip.Tip="Draw a small picture (a logo, say) on everyone's waterfall, in shades of gray." />
-          </StackPanel>
+          </WrapPanel>
         </StackPanel>
       </Grid>
 
