@@ -126,6 +126,9 @@ internal static class HamlibNative
     public static extern int rig_get_freq(IntPtr rig, uint vfo, out double freq);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int rig_get_vfo(IntPtr rig, out uint vfo);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     public static extern int rig_set_freq(IntPtr rig, uint vfo, double freq);
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]

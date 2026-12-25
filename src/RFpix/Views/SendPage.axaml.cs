@@ -90,9 +90,22 @@ public partial class SendPage : UserControl, IDisposable
     private string? _autoTo;                     // the To callsign filled in from the picture chosen
     private readonly DispatcherTimer _fieldsTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
 
+    // The widest boxes under the pictures are kept within their own column: in a narrow window, the Profile box ran under
+    // the Send button (Dan, Dec 25, 2026).
+    private void FitToColumns()
+    {
+        double column = (PreviewGrid.Bounds.Width - PreviewGrid.ColumnSpacing) / 2;
+        ProfileBox.Width = Math.Clamp(column, 90, 200);
+        ReedSolomonBox.Width = Math.Clamp(column, 90, 136);   // "Fountain 20%" whole
+        TimeoutBox.Width = Math.Clamp(column, 90, 120);
+        SpeedBox.Width = Math.Clamp(column, 90, 150);
+        LevelStepBox.MinWidth = Math.Clamp(column, 90, 200);
+    }
+
     public SendPage()
     {
         InitializeComponent();
+        PreviewGrid.SizeChanged += (_, _) => FitToColumns();
         _updating = true;
         ModeBox.ItemsSource = Modes.Select(m => m.ToString()).ToList();
         BandwidthBox.ItemsSource = new[] { "2.2 kHz", "2.5 kHz" };

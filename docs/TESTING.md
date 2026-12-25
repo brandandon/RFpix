@@ -37,6 +37,10 @@ page is open, and while sending.
 - Then open **Settings > Radio**: it should show the radio connected, with its frequency.
 - Turn the radio or the remote program off while nothing is being sent: RFpix should notice and say it lost contact.
 
+**A Kenwood's A/B button** (GitHub issue 63, a TS-570S): connect on **Settings > Radio**, then press the radio's A/B button. The
+frequency shown should follow to the other VFO, as the mode does, and the tuning knob should change it there too. Other makes with
+two VFOs aren't changed: if yours shows the wrong VFO's frequency, please say which radio it is.
+
 ## Sending to a radio on another computer (new in v0.9.4 beta)
 
 RFpix can now send through a radio on another computer, over the network, if that computer runs a remote-control program that takes transmit sound over a WebSocket (such as KD9DD's FT-991A remote). In **Settings > Radio**, pick **Network: send to a remote radio (WebSocket)** in the **Send** list, type the remote program's address and password under it, and click **Test**. RFpix keys the remote radio through Hamlib: at the top of the same page, pick **Shared through rigctld** with the remote computer's address. To receive, pick **This PC's sound** for the browser showing the remote program. Please check:
