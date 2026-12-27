@@ -1,6 +1,6 @@
 // TimeStamp.cs - writes on a copy of a picture for the website, in white on a black strip in the lower left
 // corner: the date and time as MMSSTV does ("OCT-20-2026 1942"), and whatever else is ticked on Settings, FTP server
-// tab (band, frequency, mode, their callsign, your own words: GitHub issue 65, Dec 26, 2026). What doesn't fit across
+// tab (band, frequency, mode, their callsign, your notes: GitHub issue 65, Dec 26, 2026). What doesn't fit across
 // the picture goes on a second line.
 //
 // The letters are the waterfall text font (Send/WaterfallFont.cs), made bigger on bigger
@@ -27,7 +27,7 @@ public static class TimeStamp
     // The font's letters sit in rows 1 to 12 (capitals and digits); only those are drawn.
     private const int FirstRow = 1, Rows = 12;
 
-    /// <summary>The words to write, as ticked: each entry is kept whole on a line. The user's own words come one
+    /// <summary>The words to write, as ticked: each entry is kept whole on a line. The user's notes come one
     /// word to an entry (so they can run on to the second line), with <c>Joined</c> set after the first.</summary>
     public static IReadOnlyList<(string Text, bool Joined)> Parts(UploadSettings s, StampFacts facts)
     {

@@ -49,7 +49,7 @@ public sealed class UploadSettings
     public bool StampMode { get; set; }
     /// <summary>The callsign of the station the picture came from (nothing on a picture you sent).</summary>
     public bool StampCallsign { get; set; }
-    /// <summary>The user's own words, written after the rest; empty for none.</summary>
+    /// <summary>The user's notes, written after the rest; empty for none.</summary>
     public string StampText { get; set; } = "";
     /// <summary>Copies of the pictures you send too.</summary>
     public bool CopySent { get; set; }

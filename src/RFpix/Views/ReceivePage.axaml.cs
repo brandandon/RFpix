@@ -461,6 +461,7 @@ public partial class ReceivePage : UserControl, IDisposable
 
     private void ProcessSamples(float[] samples, int count, int sampleRate, object? source)
     {
+        _fromRecording = source == _player;
         if (CleanSound.Clean(samples, count) is > 0 and int bad && !_badSamplesLogged)
         {
             _badSamplesLogged = true;
@@ -809,8 +810,12 @@ public partial class ReceivePage : UserControl, IDisposable
     /// <summary>What's written on a received picture's website copy. The radio's frequency only when the picture came
     /// through the radio: not from a recording being played, or from This PC's sound (a KiwiSDR in the browser).</summary>
     private RFpix.Upload.StampFacts ReceivedFacts(DateTime when, string mode, string? callsign) =>
-        new(when, _player.IsRunning || RFpix.Audio.PcSound.Is(AppSettings.Current.InputDeviceId) ? null : RFpix.Radio.RadioService.Last?.Hz,
+        new(when, _fromRecording || RFpix.Audio.PcSound.Is(AppSettings.Current.InputDeviceId) ? null : RFpix.Radio.RadioService.Last?.Hz,
             mode, callsign);
+
+    // Whether the sound last processed was a recording's. Not _player.IsRunning: a picture still arriving as a recording
+    // ends is finished after the player has stopped.
+    private volatile bool _fromRecording;
 
     // Counts received pictures, so a slow decode can't replace a newer picture on the screen.
     private int _pictureCount;

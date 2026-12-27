@@ -996,9 +996,9 @@ RFpix can keep your website showing the latest pictures you've received. It work
 | **Band**, **Frequency** | For example 20m and 14.230 MHz, from the radio. Both are left off when RFpix doesn't know the frequency: no radio connected, a recording being played, or **This PC's sound** (a KiwiSDR in the browser, say). |
 | **Mode** | The picture's mode: the analog mode (Scottie 1, PD120), DRM, RF-FM+ or RF-Hybrid. |
 | **Their callsign** | The station the picture came from, when it said. Nothing on a picture you send. |
-| **Your own words** | Whatever you type, after the rest. |
+| **Your notes** | Whatever you type, after the rest. |
 
-What doesn't fit across the picture goes on a second line. Anything still too long for that is cut off, so keep your own words short for the small analog modes. Click **Save** to make a change count.
+What doesn't fit across the picture goes on a second line. Anything still too long for that is cut off, so keep your notes short for the small analog modes. Click **Save** to make a change count.
 
 #### How it works
 

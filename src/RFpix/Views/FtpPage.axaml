@@ -25,7 +25,7 @@
             <CheckBox x:Name="StampCallBox" Content="Their callsign" ToolTip.Tip="The station the picture came from, if it said. Nothing on a picture you send." />
           </WrapPanel>
           <WrapPanel>
-            <TextBlock Text="Your own words" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <TextBlock Text="Your notes" VerticalAlignment="Center" Margin="0,0,8,0" />
             <TextBox x:Name="StampTextBox" Width="360" MaxLength="60" />
           </WrapPanel>
           <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Band and frequency are left off when RFpix isn't connected to the radio." />
