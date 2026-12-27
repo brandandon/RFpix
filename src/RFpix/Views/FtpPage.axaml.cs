@@ -26,7 +26,7 @@ public partial class FtpPage : UserControl, IDisposable
                                 "FTPS is FTP with encryption (explicit TLS); SFTP is file transfer over SSH (usually port 22).";
         ProtocolBox.ItemsSource = new[] { "FTP (plain)", "FTPS (FTP with encryption)", "SFTP (over SSH)" };
         ProtocolBox.SelectionChanged += (_, _) => OnProtocolChanged();
-        SaveCopiesBox.IsCheckedChanged += (_, _) => StampBox.IsEnabled = CopySentBox.IsEnabled = SaveCopiesBox.IsChecked == true;
+        SaveCopiesBox.IsCheckedChanged += (_, _) => StampPanel.IsEnabled = CopySentBox.IsEnabled = SaveCopiesBox.IsChecked == true;
         NoVisPercentBox.ItemsSource = UploadSettings.NoVisPercents.Select(p => $"{p}%").ToArray();
         NoVisBox.IsCheckedChanged += (_, _) => NoVisPercentBox.IsEnabled = NoVisBox.IsChecked == true;
         AllInOneBox.IsCheckedChanged += (_, _) => ShowAllInOne();
@@ -39,8 +39,13 @@ public partial class FtpPage : UserControl, IDisposable
     {
         SaveCopiesBox.IsChecked = s.SaveCopies;
         StampBox.IsChecked = s.StampCopies;
+        StampBandBox.IsChecked = s.StampBand;
+        StampFrequencyBox.IsChecked = s.StampFrequency;
+        StampModeBox.IsChecked = s.StampMode;
+        StampCallBox.IsChecked = s.StampCallsign;
+        StampTextBox.Text = s.StampText;
         CopySentBox.IsChecked = s.CopySent;
-        StampBox.IsEnabled = CopySentBox.IsEnabled = s.SaveCopies;
+        StampPanel.IsEnabled = CopySentBox.IsEnabled = s.SaveCopies;
         FolderBox.Text = s.Folder;
         UploadBox.IsChecked = s.Upload;
         NoVisBox.IsChecked = s.UploadNoVis;
@@ -113,6 +118,11 @@ public partial class FtpPage : UserControl, IDisposable
         {
             SaveCopies = SaveCopiesBox.IsChecked == true,
             StampCopies = StampBox.IsChecked == true,
+            StampBand = StampBandBox.IsChecked == true,
+            StampFrequency = StampFrequencyBox.IsChecked == true,
+            StampMode = StampModeBox.IsChecked == true,
+            StampCallsign = StampCallBox.IsChecked == true,
+            StampText = (StampTextBox.Text ?? "").Trim(),
             CopySent = CopySentBox.IsChecked == true,
             Folder = folder,
             Upload = UploadBox.IsChecked == true,

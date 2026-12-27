@@ -806,6 +806,12 @@ public partial class ReceivePage : UserControl, IDisposable
     private static string AnalogFolder => PictureFolders.ReceivedAnalog;
     private static string HybridFolder => PictureFolders.ReceivedHybrid;
 
+    /// <summary>What's written on a received picture's website copy. The radio's frequency only when the picture came
+    /// through the radio: not from a recording being played, or from This PC's sound (a KiwiSDR in the browser).</summary>
+    private RFpix.Upload.StampFacts ReceivedFacts(DateTime when, string mode, string? callsign) =>
+        new(when, _player.IsRunning || RFpix.Audio.PcSound.Is(AppSettings.Current.InputDeviceId) ? null : RFpix.Radio.RadioService.Last?.Hz,
+            mode, callsign);
+
     // Counts received pictures, so a slow decode can't replace a newer picture on the screen.
     private int _pictureCount;
 
@@ -824,7 +830,8 @@ public partial class ReceivePage : UserControl, IDisposable
             SendSupport.RaiseGalleryChanged();
             // A JPEG copy for the website, stamped with the time (Settings, FTP server tab).
             var data = file.Data;
-            if (PictureFormats.Detect(data) is not null) _ = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(data, when, PictureKind.Digital));
+            var facts = ReceivedFacts(when, file.SentAs is null ? "DRM" : "RF-FM+", callsign);
+            if (PictureFormats.Detect(data) is not null) _ = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(data, facts, PictureKind.Digital));
         }
         catch (Exception ex)
         {

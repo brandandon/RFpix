@@ -88,8 +88,10 @@ public sealed class AppSettings
     /// so the list holds only sound inputs; shown anyway while one is the input picked.</summary>
     public bool ShowPcSound { get; set; }
     /// <summary>The part of the manual the Help page showed last (its link name, "20-troubleshooting"): it opens there
-    /// next time (Dan, Dec 20, 2026). Null: Troubleshooting.</summary>
+    /// next time (Dan, Dec 20, 2026). Null: the Quick start.</summary>
     public string? HelpSection { get; set; }
+    /// <summary>The Help page has opened on the Quick start once (Dec 26, 2026).</summary>
+    public bool HelpQuickStartShown { get; set; }
 
     /// <summary>How large the Help page shows the manual, in percent (Help/HelpTextSize.cs).</summary>
     public int HelpTextPercent { get; set; } = 100;

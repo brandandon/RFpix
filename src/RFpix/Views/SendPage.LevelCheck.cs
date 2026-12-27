@@ -53,6 +53,7 @@ public partial class SendPage
             "through best. With several stations, use the best step of the one whose quality was lowest." +
             (_ownLevel is { } r ? $" Your own RFpix heard it back: best at {r.Best.Step}, quality {r.Best.QualityDb:0} dB." : "");
         LevelCheckPanel.IsVisible = true;
+        LevelAgainPanel.IsVisible = false;
     }
 
     private void OnUseLevelClick(object? sender, RoutedEventArgs e)
@@ -65,11 +66,28 @@ public partial class SendPage
         bool offer = _fm && ChosenProfile is { } chosen && !SendProfile.BuiltIn.Contains(chosen);
         SaveLevelToProfileButton.IsVisible = offer;
         if (offer) ToolTip.SetTip(SaveLevelToProfileButton, $"Keeps {SendSupport.LevelLabel(LevelSlider.Value)} as the Transmit level of the profile \"{ChosenProfile!.Name}\".");
+        string? again = RunAgain(step, LevelSlider.Value);
+        LevelAgainText.Text = again;
+        LevelAgainPanel.IsVisible = again is not null;
+    }
+
+    /// <summary>What to say when the step used was the quietest or the loudest of the check (counting from 0), so the
+    /// best level may lie further on; null for a step in between. <paramref name="level"/>: the Transmit level now.</summary>
+    internal static string? RunAgain(int step, double level)
+    {
+        if (step == 0)
+            return "Step 1 was the quietest tried, so an even lower level may be better. Run the check again from here.";
+        if (step != FmLevelCheck.Steps - 1) return null;
+        return level < 0
+            ? "Step 6 was the loudest tried, so an even higher level may be better. Run the check again from here."
+            : "Step 6 was the loudest tried and the Transmit level is at its top, 0 dB. Turn up the radio's own audio input " +
+              "level, then run the check again.";
     }
 
     private void OnCloseLevelCheckClick(object? sender, RoutedEventArgs e)
     {
         LevelCheckPanel.IsVisible = false;
         SaveLevelToProfileButton.IsVisible = false;
+        LevelAgainPanel.IsVisible = false;
     }
 }

@@ -21,6 +21,20 @@ signed. Click **More info**, then **Run anyway**.
 Your settings live in %AppData%\RFpix, and your received pictures, recordings and test results
 in Documents\RFpix. Uninstalling asks whether to remove the settings, and never removes your files.
 
+## Help in two tabs, a Quick start, and more on website copies (new in v0.9.6 beta)
+
+- **Help:** the first time you open it, does it show **Quick start**? Open another section, close RFpix, reopen it: does Help
+  open where you left it? Are the tabs and buttons large enough to read, and does **A+** still enlarge the manual?
+- **Help > Logs and updates:** **Check for new versions now**, **Save log for help**, **Open log folder** and each **Open**
+  under **Your files** should all work.
+- **Website copies** (**Settings > FTP server**): tick **Band**, **Frequency**, **Mode** and **Their callsign**, type a few
+  words of your own, click **Save**, then receive a picture. Is each part right on the copy? With the radio disconnected,
+  band and frequency should be left off. A long line goes onto a second one.
+- **Level check** (RF-FM+): if step 1 or step 6 comes out best, **Run the level check again** should appear under
+  **Use this level**, and run a new check around the new level.
+- **Yaesu in C4FM:** with RFpix connected, switch the radio to C4FM. RFpix should stay connected and show **mode unknown**,
+  and **Send** should ask you to switch to FM or SSB.
+
 ## RF-Hybrid through sound that skips, and a radio link that stays busy (new in v0.9.5 beta)
 
 **RF-Hybrid when the sound skips:** a web receiver's stream that stutters, or a busy computer, can lose or repeat a few

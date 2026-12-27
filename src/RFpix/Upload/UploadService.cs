@@ -75,18 +75,19 @@ public static class UploadService
         System.Text.Json.JsonSerializer.Deserialize<UploadSettings>(System.Text.Json.JsonSerializer.Serialize(s))!;
 
     /// <summary>Saves a JPEG copy of a picture in the upload folder (its Digital, Analog or RF-Hybrid
-    /// subfolder), stamped with the time (if that's set), for the website. Returns the path, or
+    /// subfolder), with what's ticked written on it, for the website. Returns the path, or
     /// null if copies are off.</summary>
     /// <param name="sent">True for a picture you sent (copied only if that's ticked).</param>
-    public static string? SaveCopy(DecodedPicture picture, DateTime when, PictureKind kind, bool sent = false)
+    public static string? SaveCopy(DecodedPicture picture, StampFacts facts, PictureKind kind, bool sent = false)
     {
+        var when = facts.When;
         var s = AppSettings.Current.Upload;
         if (!s.SaveCopies || (sent && !s.CopySent)) return null;
         string folder = s.CopyFolder(kind);
         try
         {
             Directory.CreateDirectory(folder);
-            var stamped = s.StampCopies ? TimeStamp.Stamp(picture, TimeStamp.Text(when)) : picture;
+            var stamped = TimeStamp.Stamp(picture, s, facts);
             var jpeg = Pictures.EncodeJpeg(stamped, 90);
             return SaveAs(folder, $"{when:yyyyMMdd_HHmmss}", jpeg);
         }
@@ -158,14 +159,14 @@ public static class UploadService
     /// <summary>A picture drawn again (Receive tab, "Weak signals"): its website copy at <paramref name="path"/> is
     /// replaced, if it's still waiting there to be uploaded. Once uploaded it has been moved to Archives, and the
     /// website keeps it as it was: true if replaced.</summary>
-    public static bool ReplaceCopy(string path, DecodedPicture picture, DateTime when)
+    public static bool ReplaceCopy(string path, DecodedPicture picture, StampFacts facts)
     {
         if (!File.Exists(path)) return false;
         var s = AppSettings.Current.Upload;
         string part = path + $".{Guid.NewGuid():N}.part";
         try
         {
-            var stamped = s.StampCopies ? TimeStamp.Stamp(picture, TimeStamp.Text(when)) : picture;
+            var stamped = TimeStamp.Stamp(picture, s, facts);
             File.WriteAllBytes(part, Pictures.EncodeJpeg(stamped, 90));
             if (!File.Exists(path)) return false;   // uploaded meanwhile
             MoveOver(part, path);
@@ -183,11 +184,11 @@ public static class UploadService
     }
 
     /// <summary>The same for a picture's file (decoded first).</summary>
-    public static string? SaveCopy(byte[] pictureFile, DateTime when, PictureKind kind, bool sent = false)
+    public static string? SaveCopy(byte[] pictureFile, StampFacts facts, PictureKind kind, bool sent = false)
     {
         var s = AppSettings.Current.Upload;
         if (!s.SaveCopies || (sent && !s.CopySent)) return null;
-        try { return SaveCopy(Pictures.Decode(pictureFile), when, kind, sent); }
+        try { return SaveCopy(Pictures.Decode(pictureFile), facts, kind, sent); }
         catch (PictureException ex) { Add($"Couldn't make a copy for the website: {ex.Message}"); return null; }
     }
 }

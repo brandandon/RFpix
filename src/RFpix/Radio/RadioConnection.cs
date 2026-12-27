@@ -260,6 +260,30 @@ public sealed partial class RadioConnection : IDisposable
         }
     }
 
+    /// <summary>The radio's mode if it can be read: false (and Hamlib's error) if not. For the once-a-second look,
+    /// which stays connected when the frequency reads but the mode doesn't, without filling the log each time.</summary>
+    internal bool TryReadMode(out ulong mode, out int error)
+    {
+        error = 0;
+        if (PttOnly || _hrd is not null) { mode = ReadMode(); return true; }
+        lock (_lock)
+        {
+            int result = HamlibNative.rig_get_mode(Rig, HamlibNative.VfoCurrent, out mode, out _);
+            if (result == 0) return true;
+            mode = 0;
+            error = Math.Abs(result);
+            return false;
+        }
+    }
+
+    // Hamlib's RIG_EINVAL.
+    private const int HamlibInvalid = 1;
+
+    /// <summary>Whether the radio is in a mode Hamlib can't name, asked now: a Yaesu in C4FM makes Hamlib 4.7.2 answer
+    /// "invalid" (a fault in Hamlib: the mode's number is too big for part of it; Dan's FT-991A, Dec 25, 2026). Nothing of
+    /// RFpix's sound would go out in such a mode. False if the mode reads, or can't be asked for another reason.</summary>
+    public bool InUnnamedMode() => !PttOnly && _hrd is null && !TryReadMode(out _, out int error) && error == HamlibInvalid;
+
     public void SetMode(ulong mode)
     {
         if (_hrd is not null) throw new RadioException("Change the mode in Ham Radio Deluxe.");
@@ -286,6 +310,7 @@ public sealed partial class RadioConnection : IDisposable
         HamlibNative.ModePktLsb => "LSB-D",
         HamlibNative.ModePktUsb => "USB-D",
         HamlibNative.ModePktFm => "FM-D",
+        0 => "mode unknown",
         _ => "other",
     };
 

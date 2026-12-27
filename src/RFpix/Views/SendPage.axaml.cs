@@ -898,7 +898,7 @@ public partial class SendPage : UserControl, IDisposable
         var cancel = _sending.Token;
         SendButton.Content = "Stop";
         SendButton.IsEnabled = true;
-        SaveButton.IsEnabled = OpenButton.IsEnabled = CwButton.IsEnabled = IdButton.IsEnabled = LevelCheckButton.IsEnabled = false;
+        SaveButton.IsEnabled = OpenButton.IsEnabled = CwButton.IsEnabled = IdButton.IsEnabled = LevelCheckButton.IsEnabled = LevelAgainButton.IsEnabled = false;
         // Tune becomes Stop while it tunes; off while anything else is sent.
         TuneButton.Content = _tuning ? "Stop" : "Tune";
         TuneButton.IsEnabled = _tuning;
@@ -929,7 +929,7 @@ public partial class SendPage : UserControl, IDisposable
             SendButton.Content = "Send";
             SendButton.IsEnabled = _analog ? _analogPicture is not null : _fitted is not null && _fitting is null;
             SaveButton.IsEnabled = SendButton.IsEnabled;
-            OpenButton.IsEnabled = CwButton.IsEnabled = IdButton.IsEnabled = LevelCheckButton.IsEnabled = true;
+            OpenButton.IsEnabled = CwButton.IsEnabled = IdButton.IsEnabled = LevelCheckButton.IsEnabled = LevelAgainButton.IsEnabled = true;
             _tuning = false;
             TuneButton.Content = "Tune";
             TuneButton.IsEnabled = true;

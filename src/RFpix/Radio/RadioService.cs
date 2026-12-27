@@ -157,11 +157,18 @@ public static class RadioService
     private static async Task WatchAsync(RadioConnection radio)
     {
         bool failing = false;   // said once in the log
+        bool noMode = false;    // the same, for a mode that can't be read
         while (ReferenceEquals(Current, radio))
         {
             try
             {
-                var heard = (radio.ReadFrequency(), radio.ReadMode());
+                double hz = radio.ReadFrequency();
+                // A mode that can't be read, with the frequency reading fine, isn't a lost link (a Yaesu in C4FM, Dan,
+                // Dec 25, 2026: RFpix disconnected): it stays connected, with the mode shown as unknown.
+                if (!radio.TryReadMode(out ulong mode, out int error) && !noMode)
+                    AppLog.Info("Radio", $"The radio gave its frequency but not its mode (Hamlib error {error}); staying connected.");
+                noMode = error != 0;
+                var heard = (hz, mode);
                 if (!ReferenceEquals(Current, radio)) return;
                 Last = heard;
                 failing = false;

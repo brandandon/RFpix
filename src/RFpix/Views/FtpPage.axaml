@@ -14,7 +14,22 @@
       <StackPanel Spacing="6">
         <TextBlock Text="Copies for the website" FontWeight="SemiBold" />
         <CheckBox x:Name="SaveCopiesBox" Content="Save a JPEG copy of each picture received" />
-        <CheckBox x:Name="StampBox" Content="Write the date and time on the copy" Margin="26,0,0,0" />
+        <!-- What's written in the lower left corner of each copy (GitHub issue 65) -->
+        <StackPanel x:Name="StampPanel" Spacing="4" Margin="26,0,0,0">
+          <TextBlock Text="Write on the copy:" />
+          <WrapPanel>
+            <CheckBox x:Name="StampBox" Content="Date and time" Margin="0,0,16,0" />
+            <CheckBox x:Name="StampBandBox" Content="Band" Margin="0,0,16,0" />
+            <CheckBox x:Name="StampFrequencyBox" Content="Frequency" Margin="0,0,16,0" />
+            <CheckBox x:Name="StampModeBox" Content="Mode" Margin="0,0,16,0" ToolTip.Tip="The picture's mode, such as Scottie 1 or DRM." />
+            <CheckBox x:Name="StampCallBox" Content="Their callsign" ToolTip.Tip="The station the picture came from, if it said. Nothing on a picture you send." />
+          </WrapPanel>
+          <WrapPanel>
+            <TextBlock Text="Your own words" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <TextBox x:Name="StampTextBox" Width="360" MaxLength="60" />
+          </WrapPanel>
+          <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Band and frequency are left off when RFpix isn't connected to the radio." />
+        </StackPanel>
         <CheckBox x:Name="CopySentBox" Content="Copy the pictures I send too" Margin="26,0,0,0" />
         <StackPanel Orientation="Horizontal" Spacing="8" Margin="26,4,0,0">
           <TextBlock Text="Folder" VerticalAlignment="Center" />
