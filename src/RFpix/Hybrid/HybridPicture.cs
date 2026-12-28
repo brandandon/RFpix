@@ -833,7 +833,7 @@ public static partial class HybridPicture
     internal static string Check(float[] audio, HybridMode mode)
     {
         using var shapeScope = Use(mode);
-        var heard = Listen(audio, mode);
+        var heard = Listen(new Stretch(audio), mode);
         var y = heard.Y;
         int total = SyncSymbols + DataSymbols(mode);
         var est = new ChannelEstimator(y, total, heard.Present);
@@ -884,22 +884,43 @@ public static partial class HybridPicture
 
     /// <summary>As Identify, also giving where the transmission starts in <paramref name="audio"/> (the first
     /// sample of its first symbol; negative if it started before the audio did).</summary>
-    public static (HybridMode Mode, double Start)? Find(float[] audio, IEnumerable<HybridMode>? speeds = null)
+    public static (HybridMode Mode, double Start)? Find(float[] audio, IEnumerable<HybridMode>? speeds = null) =>
+        Find(audio, speeds, CancellationToken.None);
+
+    /// <summary>As Find, stopping (OperationCanceledException) when <paramref name="cancel"/> says so: a search given
+    /// up on must stop using the processor.</summary>
+    internal static (HybridMode Mode, double Start)? Find(float[] audio, IEnumerable<HybridMode>? speeds, CancellationToken cancel)
     {
         var list = (speeds ?? HybridMode.Speeds).ToList();
+        var sound = new Stretch(audio, cancel);
         // In one straight line first; only when that finds nothing, by any jumps in the sound's timing (HybridTiming.cs).
-        return Find(audio, list, null)
-               ?? (FollowJumps && TraceTiming(audio) is { } trace ? Find(audio, list, trace) : null);
+        return Pick(sound, list, null)
+               ?? (FollowJumps && TraceTiming(sound) is { } trace ? Pick(sound, list, trace) : null);
     }
 
-    private static (HybridMode Mode, double Start)? Find(float[] audio, List<HybridMode> speeds, Trace? trace)
+    // The speed that fits clearly best, if one does. What doesn't depend on the speed (the timing, the tuning and every
+    // symbol's tones) is worked out once for all the speeds of one signal shape (Dec 27, 2026: it was done for each, and
+    // on a slower PC the receiver fell behind).
+    private static (HybridMode Mode, double Start)? Pick(Stretch sound, List<HybridMode> speeds, Trace? trace)
     {
-        var found = new List<(HybridMode Mode, double Score, double Start)>();
-        foreach (var mode in speeds)
+        var found = new (HybridMode Mode, double Score, double Start)[speeds.Count];
+        foreach (var shape in speeds.Select((mode, i) => (mode, i)).GroupBy(x => x.mode.Signal).Select(g => g.ToList()))
         {
-            using var shapeScope = Use(mode);
-            var heard = trace is null ? Listen(audio, mode) : ListenPieces(audio, mode, trace).Heard;
-            found.Add((mode, heard.Score, heard.Timing.First - heard.Timing.A * heard.Timing.Step));
+            using var shapeScope = Use(shape[0].mode);
+            if (trace is null)
+            {
+                var tuned = Tune(sound, shape.Select(x => x.mode).ToList(), GuardTiming(sound));
+                for (int j = 0; j < shape.Count; j++)
+                    found[shape[j].i] = (shape[j].mode, tuned[j].Score, tuned[j].First - tuned[j].A * tuned[j].Step);
+                continue;
+            }
+            var reads = new PieceReads();
+            foreach (var (mode, i) in shape)
+            {
+                using var speedScope = Use(mode);
+                var heard = ListenPieces(sound, mode, trace, null, reads).Heard;
+                found[i] = (mode, heard.Score, heard.Timing.First - heard.Timing.A * heard.Timing.Step);
+            }
         }
         var sorted = found.OrderByDescending(x => x.Score).ToList();
         if (sorted.Count == 0 || sorted[0].Score <= 0) return null;
@@ -937,19 +958,25 @@ public static partial class HybridPicture
 
     internal static HybridReception Receive(float[] audio, HybridMode mode, Knowledge? know) => Receive(audio, mode, know, null);
 
+    /// <summary>As Receive, stopping (OperationCanceledException) when <paramref name="cancel"/> says so.</summary>
+    internal static HybridReception Receive(float[] audio, HybridMode mode, CancellationToken cancel) =>
+        Receive(audio, mode, null, null, cancel);
+
     /// <param name="toneNoise">Measure the noise tone by tone (null: as <see cref="ToneNoise"/> says).</param>
-    internal static HybridReception Receive(float[] audio, HybridMode mode, Knowledge? know, bool? toneNoise)
+    internal static HybridReception Receive(float[] audio, HybridMode mode, Knowledge? know, bool? toneNoise,
+                                            CancellationToken cancel = default)
     {
         using var shapeScope = Use(mode);
-        var heard = Listen(audio, mode);
-        if (RefineTiming) for (int pass = 0; pass < 2; pass++) heard = RefineTimed(audio, mode, heard);
+        var sound = new Stretch(audio, cancel);
+        var heard = Listen(sound, mode);
+        if (RefineTiming) for (int pass = 0; pass < 2; pass++) heard = RefineTimed(sound, mode, heard);
         var y = heard.Y;
         int total = SyncSymbols + DataSymbols(mode);
         var est = new ChannelEstimator(y, total, heard.Present) { ByTone = toneNoise ?? ToneNoise };
         est.Fit();
         LastPieces = "";
         double lateBy = 0;
-        if (FollowJumps && know is null && ReadPieces(audio, mode, heard) is { } pieced)
+        if (FollowJumps && know is null && ReadPieces(sound, mode, heard) is { } pieced)
         {
             // The sound's timing jumped (HybridTiming.cs): read piece by piece too, and use it if the pilots fit clearly better.
             var other = new ChannelEstimator(pieced.Heard.Y, total, pieced.Heard.Present) { ByTone = toneNoise ?? ToneNoise };
@@ -966,7 +993,7 @@ public static partial class HybridPicture
         double trueNoise = -1;
         if (know is { ProbeHeard: { } probe, PathGain: { } gainOf })
         {
-            var still = Listen(probe, mode, heard.Timing);
+            var still = Listen(new Stretch(probe, cancel), mode, heard.Timing);
             trueH = new Complex[total, FftSize];
             for (int a = 0; a < total; a++)
             {
@@ -976,7 +1003,7 @@ public static partial class HybridPicture
         }
         if (know?.CleanHeard is { } clean)
         {
-            var cy = Listen(clean, mode, heard.Timing).Y;
+            var cy = Listen(new Stretch(clean, cancel), mode, heard.Timing).Y;
             double sum = 0;
             int n = 0;
             for (int a = SyncSymbols; a < total; a++)
@@ -1002,6 +1029,7 @@ public static partial class HybridPicture
         double hv0 = Math.Sqrt(0.5);
         for (int round = 0; ; round++)
         {
+            cancel.ThrowIfCancellationRequested();
             Array.Clear(soft);
             for (int n = 0; n < metaCells; n++)
             {
@@ -1017,6 +1045,7 @@ public static partial class HybridPicture
             good = 0;
             for (int b = 0; b < blocks; b++)
             {
+                cancel.ThrowIfCancellationRequested();
                 var data = MetaCode.Decode(soft.AsSpan(b * Ldpc.BlockBits, Ldpc.BlockBits), beliefs.AsSpan(b * Ldpc.BlockBits, Ldpc.BlockBits));
                 known[b] = data is null ? null : MetaCode.Encode(data);
                 if (data is not null) { good++; bits.AddRange(data); }
@@ -1116,6 +1145,7 @@ public static partial class HybridPicture
             var baseBits = new List<byte>();
             for (int b = 0; b < BaseBlocks(mode); b++)
             {
+                cancel.ThrowIfCancellationRequested();
                 var data = BaseCode.Decode(baseSoft.AsSpan(b * Ldpc.BlockBits, Ldpc.BlockBits));
                 if (data is null) break;
                 baseGood++;
@@ -1169,6 +1199,7 @@ public static partial class HybridPicture
             amp[a] = amp[a + 1] = mag;
             noiseDim[a] = noiseDim[a + 1] = NoiseOf(k, mse) / 2;
         }
+        cancel.ThrowIfCancellationRequested();
         var guess = Unmix(heardDim, amp, noiseDim, gain, lam, mean);
 
         var freq = new double[3][];
@@ -1352,183 +1383,309 @@ public static partial class HybridPicture
     internal static string LastListen = "";
     internal static bool LastBaseArrived;
 
+    /// <summary>One stretch of sound being searched or decoded: what's worked out from it once, for everything that
+    /// reads it, and the way to stop the work (a search or decode given up on).</summary>
+    private sealed class Stretch(float[] audio, CancellationToken cancel = default)
+    {
+        public float[] Audio { get; } = audio;
+        public CancellationToken Cancel { get; } = cancel;
+        private (double[] Re, double[] Im)? _analytic;
+
+        public (double[] Re, double[] Im) Analytic
+        {
+            get
+            {
+                Cancel.ThrowIfCancellationRequested();
+                return _analytic ??= HybridPicture.Analytic(Audio);
+            }
+        }
+    }
+
+    /// <summary>What the guards say of the timing: the first symbol start in the audio and the step between them, the
+    /// part-tone tuning, the sound cards' clock difference, and how many blocks could be timed.</summary>
+    private sealed record Guards(double First, double Step, double Offset, double Drift, int Blocks);
+
+    /// <summary>The timing and the part-tone tuning, from each symbol's guard (a copy of its own end): matched block by
+    /// block through the sound, a straight line through the blocks giving the clock difference.</summary>
+    private static Guards GuardTiming(Stretch sound)
+    {
+        int FftSize = HybridPicture.FftSize, Guard = HybridPicture.Guard, SymbolLength = HybridPicture.SymbolLength;
+        int len = sound.Audio.Length;
+        var (xr, xi) = sound.Analytic;
+        double drift, offset = 0;
+        int blocksTimed = 0;
+        // 1. The guard's match, block by block.
+        const int blockSymbols = 48;
+        int blockLength = blockSymbols * SymbolLength;
+        var found = new List<(double At, double Tau, double Weight, Complex P)>();
+        for (int b0 = 0; b0 + blockLength + SymbolLength + FftSize < len; b0 += blockLength)
+        {
+            sound.Cancel.ThrowIfCancellationRequested();
+            int span = blockLength + SymbolLength;
+            // Running sums of x[i] conj(x[i + N]) over a guard's length.
+            var wr = new double[span];
+            var wi = new double[span];
+            double sr = 0, si = 0;
+            for (int i = 0; i < span + Guard - 1 && b0 + i + FftSize < len; i++)
+            {
+                int n = b0 + i;
+                double ar = xr[n], ai = xi[n], cr = xr[n + FftSize], ci = xi[n + FftSize];
+                sr += ar * cr + ai * ci; si += ai * cr - ar * ci;
+                if (i >= Guard)
+                {
+                    int o = n - Guard;
+                    double pr = xr[o], pi = xi[o], qr = xr[o + FftSize], qi = xi[o + FftSize];
+                    sr -= pr * qr + pi * qi; si -= pi * qr - pr * qi;
+                }
+                if (i >= Guard - 1 && i - Guard + 1 < span) { wr[i - Guard + 1] = sr; wi[i - Guard + 1] = si; }
+            }
+            var fr = new double[SymbolLength];
+            var fi = new double[SymbolLength];
+            for (int t = 0; t < SymbolLength; t++)
+                for (int m = 0; m < blockSymbols; m++) { fr[t] += wr[t + m * SymbolLength]; fi[t] += wi[t + m * SymbolLength]; }
+            // A steady tone (a birdie, a carrier) matches itself one symbol on wherever the window is: the same
+            // value at every timing. Taken off, so it can't hide the guard's peak.
+            double mr = fr.Average(), mi = fi.Average();
+            for (int t = 0; t < SymbolLength; t++) { fr[t] -= mr; fi[t] -= mi; }
+            var mag = new double[SymbolLength];
+            for (int t = 0; t < SymbolLength; t++) mag[t] = Math.Sqrt(fr[t] * fr[t] + fi[t] * fi[t]);
+            int best = 0;
+            for (int t = 1; t < SymbolLength; t++) if (mag[t] > mag[best]) best = t;
+            double mean = mag.Average();
+            if (mag[best] < 3 * mean) continue;   // no signal in this block (or too weak to tell)
+            double l = mag[(best - 1 + SymbolLength) % SymbolLength], r = mag[(best + 1) % SymbolLength], c = mag[best];
+            double frac = (l - r) / (2 * (l - 2 * c + r) - 1e-12);
+            found.Add((b0, best + Math.Clamp(frac, -0.5, 0.5), (c - mean) / mean, new Complex(fr[best], fi[best])));
+        }
+
+        double tau0, step, first;
+        if (found.Count == 0) { tau0 = 0; drift = 0; }
+        else
+        {
+            // Unwrap (a clock difference walks the timing along), then a weighted straight line.
+            var taus = new double[found.Count];
+            taus[0] = found[0].Tau;
+            for (int i = 1; i < found.Count; i++)
+            {
+                double t = found[i].Tau;
+                while (t - taus[i - 1] > SymbolLength / 2.0) t -= SymbolLength;
+                while (t - taus[i - 1] < -SymbolLength / 2.0) t += SymbolLength;
+                taus[i] = t;
+            }
+            double sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+            for (int i = 0; i < found.Count; i++)
+            {
+                double w = found[i].Weight, x = found[i].At;
+                sw += w; sx += w * x; sy += w * taus[i]; sxx += w * x * x; sxy += w * x * taus[i];
+            }
+            double den = sw * sxx - sx * sx;
+            drift = found.Count >= 3 && Math.Abs(den) > 1e-9 ? (sw * sxy - sx * sy) / den : 0;
+            tau0 = (sy - drift * sx) / sw;
+            // The tuning, from how the guard's match turned (to within half a tone).
+            Complex p = 0;
+            foreach (var f in found) p += f.P / Math.Max(f.P.Magnitude, 1e-30) * f.Weight;
+            offset = -p.Phase * Rate / (2 * Math.PI * FftSize);
+        }
+
+        // 2. Take that much tuning off, and read every symbol that's all in the audio.
+        // The line gives each symbol's start modulo the symbol length, as it walks along: the symbol starts
+        // are where position - line(position) is a whole number of symbols: (tau0 + n L) / (1 - drift).
+        step = SymbolLength / (1 - drift);
+        first = tau0 / (1 - drift);
+        first -= Math.Floor(first / step) * step;                 // the first symbol start in the audio
+        blocksTimed = found.Count;
+        return new Guards(first, step, offset, drift, blocksTimed);
+    }
+
+    /// <summary>Every symbol that's all in the audio, read with this much tuning taken off.</summary>
+    private static (List<Complex[]> Windows, List<int> Starts) ReadSymbols(Stretch sound, double first, double step, double offset)
+    {
+        int FftSize = HybridPicture.FftSize, Guard = HybridPicture.Guard, Early = HybridPicture.Early;
+        int len = sound.Audio.Length;
+        var (xr, xi) = sound.Analytic;
+        var windows = new List<Complex[]>();
+        var starts = new List<int>();
+        int maxShift = MaxShift;
+        int lo = FirstCarrier - maxShift, hi = LastCarrier + maxShift;
+        var re = new double[FftSize];
+        var im = new double[FftSize];
+        for (int j = 0; ; j++)
+        {
+            sound.Cancel.ThrowIfCancellationRequested();
+            double pos = first + j * step + Guard - Early;
+            int at = (int)Math.Floor(pos);
+            if (at + FftSize >= len) break;
+            starts.Add(at);
+            if (at < 0) { windows.Add(new Complex[hi + 1]); continue; }
+            double frac = pos - at;
+            for (int i = 0; i < FftSize; i++)
+            {
+                int n = at + i;
+                var (sn, cs) = Math.SinCos(-2 * Math.PI * offset * n / Rate);
+                re[i] = xr[n] * cs - xi[n] * sn;
+                im[i] = xr[n] * sn + xi[n] * cs;
+            }
+            RFpix.Dsp.Fft.Transform(re, im);
+            var v = new Complex[hi + 1];
+            for (int k = lo; k <= hi; k++)
+                v[k] = new Complex(re[k], im[k]) * Complex.FromPolarCoordinates(1, 2 * Math.PI * k * frac / FftSize);
+            windows.Add(v);
+        }
+        return (windows, starts);
+    }
+
+    /// <summary>Whole tones the tuning may be off, either way, that the steady pilots are looked for.</summary>
+    private static int MaxShift => Math.Min(4, FirstCarrier - 1);
+
+    // ---- the pilots' signs, matched at every place at once ----
+
+    /// <summary>One speed's steady-pilot signs from each symbol to the next, ready to be matched (transformed), in an
+    /// array <paramref name="n"/> long.</summary>
+    private static (double[] Re, double[] Im) SignSpectrum(HybridMode mode, int n)
+    {
+        int total = SyncSymbols + DataSymbols(mode);
+        var signs = SignPatterns.GetOrAdd(mode.Id, id => MakeSigns(20000, id));
+        var re = new double[n];
+        var im = new double[n];
+        for (int a = SyncSymbols; a + 1 < total; a++) re[a] = signs[a - SyncSymbols] * signs[a + 1 - SyncSymbols];
+        RFpix.Dsp.Fft.Transform(re, im);
+        return (re, im);
+    }
+
+    /// <summary>One pilot's turns from symbol to symbol, transformed (the array <paramref name="n"/> long).</summary>
+    private static (double[] Re, double[] Im) TurnSpectrum(IReadOnlyList<Complex> turns, int n)
+    {
+        var re = new double[n];
+        var im = new double[n];
+        for (int j = 0; j < turns.Count; j++) { re[j] = turns[j].Real; im[j] = turns[j].Imaginary; }
+        RFpix.Dsp.Fft.Transform(re, im);
+        return (re, im);
+    }
+
+    /// <summary>How well the turns fit a speed's signs with turn j taken as symbol j + A, for every A from
+    /// -<paramref name="before"/>: added to <paramref name="scores"/>[A + before]. A correlation, worked by FFT (working
+    /// it place by place took most of a search's time: Dec 27, 2026).</summary>
+    private static void AddMatch((double[] Re, double[] Im) turns, (double[] Re, double[] Im) signs, double[] scores, int before,
+                                 double[] re, double[] im)
+    {
+        int n = signs.Re.Length;
+        for (int f = 0; f < n; f++)
+        {
+            int g = (n - f) & (n - 1);
+            double tr = turns.Re[g], ti = turns.Im[g], sr = signs.Re[f], si = signs.Im[f];
+            re[f] = tr * sr - ti * si;
+            im[f] = -(tr * si + ti * sr);   // turned over, so the forward transform works backwards
+        }
+        RFpix.Dsp.Fft.Transform(re, im);
+        for (int i = 0; i < scores.Length; i++)
+        {
+            int a = (i - before) & (n - 1);
+            scores[i] += Math.Sqrt(re[a] * re[a] + im[a] * im[a]) / n;
+        }
+    }
+
+    /// <summary>For the tests: one pilot's turns matched against a speed's signs at every place from -turns.Count to the
+    /// transmission's end.</summary>
+    internal static double[] MatchSigns(Complex[] turns, HybridMode mode)
+    {
+        int total = SyncSymbols + DataSymbols(mode), n = 1;
+        while (n < total + turns.Length + 1) n <<= 1;
+        var scores = new double[turns.Length + 1 + total];
+        AddMatch(TurnSpectrum(turns, n), SignSpectrum(mode, n), scores, turns.Length + 1, new double[n], new double[n]);
+        return scores;
+    }
+
+    /// <summary>For each speed: the whole tones off tune, and which symbol each window is, from the steady pilots'
+    /// signs, symbol to symbol.</summary>
+    private static (double Score, int Shift, int A)[] MatchPilots(List<Complex[]> windows, IReadOnlyList<HybridMode> speeds,
+                                                                  CancellationToken cancel)
+    {
+        int count = windows.Count;
+        var totals = speeds.Select(m => SyncSymbols + DataSymbols(m)).ToArray();
+        int n = 1;
+        while (n < totals.Max() + count) n <<= 1;
+        var signs = speeds.Select(m => SignSpectrum(m, n)).ToArray();
+        var best = speeds.Select(_ => (Score: -1.0, Shift: 0, A: 0)).ToArray();
+        var steady = new[] { FirstCarrier, MidPilot, LastCarrier };
+        var d = new Complex[Math.Max(count - 1, 0)];
+        var re = new double[n];
+        var im = new double[n];
+        for (int shift = -MaxShift; shift <= MaxShift; shift++)
+        {
+            cancel.ThrowIfCancellationRequested();
+            var turns = new (double[] Re, double[] Im)[steady.Length];
+            for (int q = 0; q < steady.Length; q++)
+            {
+                for (int j = 0; j + 1 < count; j++) d[j] = windows[j][steady[q] + shift] * Complex.Conjugate(windows[j + 1][steady[q] + shift]);
+                turns[q] = TurnSpectrum(d, n);
+            }
+            for (int m = 0; m < speeds.Count; m++)
+            {
+                var scores = new double[count + totals[m]];
+                foreach (var turn in turns) AddMatch(turn, signs[m], scores, count, re, im);
+                for (int i = 0; i < scores.Length; i++)
+                    if (scores[i] > best[m].Score) best[m] = (scores[i], shift, i - count);
+            }
+        }
+        return best;
+    }
+
+    /// <summary>A speed's best fit: how good, the whole tones off, which window is the first symbol, the part-tone
+    /// tuning it was read with, the symbols so read, and the timing.</summary>
+    private sealed record Tuned(double Score, int Shift, int A, double Offset, List<Complex[]> Windows, List<int> Starts, Guards Timing)
+    {
+        public double First => Timing.First;
+        public double Step => Timing.Step;
+    }
+
+    /// <summary>The steady pilots are looked for up to 4 whole tones either side (about 190 Hz). Two SSB radios can be
+    /// further apart than that (seen Nov 29, 2026: an IC-9700 heard on an FT-991A about 225 Hz low, never found): so
+    /// also 9 tones (about 420 Hz) either way, and the best kept. For each of the speeds (of one signal shape).</summary>
+    private static Tuned[] Tune(Stretch sound, IReadOnlyList<HybridMode> speeds, Guards timing)
+    {
+        Tuned[] Search(double offset)
+        {
+            var (windows, starts) = ReadSymbols(sound, timing.First, timing.Step, offset);
+            return MatchPilots(windows, speeds, sound.Cancel)
+                .Select(m => new Tuned(m.Score, m.Shift, m.A, offset, windows, starts, timing)).ToArray();
+        }
+        var best = Search(timing.Offset);
+        var moved = new bool[best.Length];
+        foreach (double coarse in new[] { -9 * ToneHz, 9 * ToneHz })
+        {
+            var other = Search(timing.Offset + coarse);
+            for (int m = 0; m < best.Length; m++)
+                if (!moved[m] && other[m].Score > best[m].Score * CoarseMargin) { best[m] = other[m]; moved[m] = true; }
+        }
+        return best;
+    }
+
     /// <summary>Finds the signal in the audio and reads every symbol, working out for itself:
-    ///   - the timing and any difference between the sound cards' clocks: each symbol's guard is a copy of
-    ///     its own end, so matching the two, block by block through the transmission, gives the timing in
-    ///     each block, and a straight line through them the clock difference;
+    ///   - the timing and any difference between the sound cards' clocks (GuardTiming);
     ///   - the tuning: the guard's match also turns by how far off tune the signal is (up to half a tone),
     ///     and the steady pilots then show any whole tones more;
     ///   - which symbol is which, from the pilots' signs, which never repeat their pattern: so a station that
     ///     starts listening partway through still knows where it is, and treats what it missed as unknown.</summary>
-    private static Heard Listen(float[] audio, HybridMode mode, Timing? known = null)
+    private static Heard Listen(Stretch sound, HybridMode mode, Timing? known = null)
     {
         // The shape, read once (these are used for every sample).
-        int FftSize = HybridPicture.FftSize, Guard = HybridPicture.Guard, SymbolLength = HybridPicture.SymbolLength, Early = HybridPicture.Early;
-        int FirstCarrier = HybridPicture.FirstCarrier, LastCarrier = HybridPicture.LastCarrier, MidPilot = HybridPicture.MidPilot;
+        int FftSize = HybridPicture.FftSize, SymbolLength = HybridPicture.SymbolLength;
         int total = SyncSymbols + DataSymbols(mode);
-        int len = audio.Length;
-        var (xr, xi) = Analytic(audio);
-        double drift, offset = 0, step, first;
-        int blocksTimed = 0;
-        if (known is not null) { step = known.Step; first = known.First; offset = known.Offset; drift = known.Drift; }
+        List<Complex[]> windows;
+        List<int> starts;
+        double first, step, offset, drift, bestScore = -1;
+        int bestShift, bestA, blocksTimed = 0;
+        if (known is not null)
+        {
+            (step, first, offset, drift, bestShift, bestA) = (known.Step, known.First, known.Offset, known.Drift, known.Shift, known.A);
+            (windows, starts) = ReadSymbols(sound, first, step, offset);
+        }
         else
         {
-            // 1. The guard's match, block by block.
-            const int blockSymbols = 48;
-            int blockLength = blockSymbols * SymbolLength;
-            var found = new List<(double At, double Tau, double Weight, Complex P)>();
-            for (int b0 = 0; b0 + blockLength + SymbolLength + FftSize < len; b0 += blockLength)
-            {
-                int span = blockLength + SymbolLength;
-                // Running sums of x[i] conj(x[i + N]) over a guard's length.
-                var wr = new double[span];
-                var wi = new double[span];
-                double sr = 0, si = 0;
-                for (int i = 0; i < span + Guard - 1 && b0 + i + FftSize < len; i++)
-                {
-                    int n = b0 + i;
-                    double ar = xr[n], ai = xi[n], cr = xr[n + FftSize], ci = xi[n + FftSize];
-                    sr += ar * cr + ai * ci; si += ai * cr - ar * ci;
-                    if (i >= Guard)
-                    {
-                        int o = n - Guard;
-                        double pr = xr[o], pi = xi[o], qr = xr[o + FftSize], qi = xi[o + FftSize];
-                        sr -= pr * qr + pi * qi; si -= pi * qr - pr * qi;
-                    }
-                    if (i >= Guard - 1 && i - Guard + 1 < span) { wr[i - Guard + 1] = sr; wi[i - Guard + 1] = si; }
-                }
-                var fr = new double[SymbolLength];
-                var fi = new double[SymbolLength];
-                for (int t = 0; t < SymbolLength; t++)
-                    for (int m = 0; m < blockSymbols; m++) { fr[t] += wr[t + m * SymbolLength]; fi[t] += wi[t + m * SymbolLength]; }
-                // A steady tone (a birdie, a carrier) matches itself one symbol on wherever the window is: the same
-                // value at every timing. Taken off, so it can't hide the guard's peak.
-                double mr = fr.Average(), mi = fi.Average();
-                for (int t = 0; t < SymbolLength; t++) { fr[t] -= mr; fi[t] -= mi; }
-                var mag = new double[SymbolLength];
-                for (int t = 0; t < SymbolLength; t++) mag[t] = Math.Sqrt(fr[t] * fr[t] + fi[t] * fi[t]);
-                int best = 0;
-                for (int t = 1; t < SymbolLength; t++) if (mag[t] > mag[best]) best = t;
-                double mean = mag.Average();
-                if (mag[best] < 3 * mean) continue;   // no signal in this block (or too weak to tell)
-                double l = mag[(best - 1 + SymbolLength) % SymbolLength], r = mag[(best + 1) % SymbolLength], c = mag[best];
-                double frac = (l - r) / (2 * (l - 2 * c + r) - 1e-12);
-                found.Add((b0, best + Math.Clamp(frac, -0.5, 0.5), (c - mean) / mean, new Complex(fr[best], fi[best])));
-            }
-
-            double tau0;
-            if (found.Count == 0) { tau0 = 0; drift = 0; }
-            else
-            {
-                // Unwrap (a clock difference walks the timing along), then a weighted straight line.
-                var taus = new double[found.Count];
-                taus[0] = found[0].Tau;
-                for (int i = 1; i < found.Count; i++)
-                {
-                    double t = found[i].Tau;
-                    while (t - taus[i - 1] > SymbolLength / 2.0) t -= SymbolLength;
-                    while (t - taus[i - 1] < -SymbolLength / 2.0) t += SymbolLength;
-                    taus[i] = t;
-                }
-                double sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
-                for (int i = 0; i < found.Count; i++)
-                {
-                    double w = found[i].Weight, x = found[i].At;
-                    sw += w; sx += w * x; sy += w * taus[i]; sxx += w * x * x; sxy += w * x * taus[i];
-                }
-                double den = sw * sxx - sx * sx;
-                drift = found.Count >= 3 && Math.Abs(den) > 1e-9 ? (sw * sxy - sx * sy) / den : 0;
-                tau0 = (sy - drift * sx) / sw;
-                // The tuning, from how the guard's match turned (to within half a tone).
-                Complex p = 0;
-                foreach (var f in found) p += f.P / Math.Max(f.P.Magnitude, 1e-30) * f.Weight;
-                offset = -p.Phase * Rate / (2 * Math.PI * FftSize);
-            }
-
-            // 2. Take that much tuning off, and read every symbol that's all in the audio.
-            // The line gives each symbol's start modulo the symbol length, as it walks along: the symbol starts
-            // are where position - line(position) is a whole number of symbols: (tau0 + n L) / (1 - drift).
-            step = SymbolLength / (1 - drift);
-            first = tau0 / (1 - drift);
-            first -= Math.Floor(first / step) * step;                 // the first symbol start in the audio
-            blocksTimed = found.Count;
+            var tuned = Tune(sound, [mode], GuardTiming(sound))[0];
+            (step, first, offset, drift, blocksTimed) = (tuned.Step, tuned.First, tuned.Offset, tuned.Timing.Drift, tuned.Timing.Blocks);
+            (windows, starts, bestScore, bestShift, bestA) = (tuned.Windows, tuned.Starts, tuned.Score, tuned.Shift, tuned.A);
         }
-        // Steps 2 and 3, for one tuning (the part-tone offset found, or that plus a coarse step either way).
-        (List<Complex[]> windows, List<int> starts, double bestScore, int bestShift, int bestA) Search(double offset)
-        {
-            var windows = new List<Complex[]>();
-            var starts = new List<int>();
-            int maxShift = Math.Min(4, FirstCarrier - 1);   // whole tones the tuning may be off, either way
-            int lo = FirstCarrier - maxShift, hi = LastCarrier + maxShift;
-            var re = new double[FftSize];
-            var im = new double[FftSize];
-            for (int j = 0; ; j++)
-            {
-                double pos = first + j * step + Guard - Early;
-                int at = (int)Math.Floor(pos);
-                if (at + FftSize >= len) break;
-                starts.Add(at);
-                if (at < 0) { windows.Add(new Complex[hi + 1]); continue; }
-                double frac = pos - at;
-                for (int i = 0; i < FftSize; i++)
-                {
-                    int n = at + i;
-                    double ang = -2 * Math.PI * offset * n / Rate;
-                    double cs = Math.Cos(ang), sn = Math.Sin(ang);
-                    re[i] = xr[n] * cs - xi[n] * sn;
-                    im[i] = xr[n] * sn + xi[n] * cs;
-                }
-                RFpix.Dsp.Fft.Transform(re, im);
-                var v = new Complex[hi + 1];
-                for (int k = lo; k <= hi; k++)
-                    v[k] = new Complex(re[k], im[k]) * Complex.FromPolarCoordinates(1, 2 * Math.PI * k * frac / FftSize);
-                windows.Add(v);
-            }
-
-            // 3. Whole tones off, and which symbol each window is: the steady pilots' signs, symbol to symbol.
-            int count = windows.Count;
-            var steady = new[] { FirstCarrier, MidPilot, LastCarrier };
-            int bestShift = known?.Shift ?? 0, bestA = known?.A ?? 0;
-            double bestScore = -1;
-            for (int shift = -maxShift; known is null && shift <= maxShift; shift++)
-            {
-                var d = new Complex[3, Math.Max(count - 1, 0)];
-                for (int j = 0; j + 1 < count; j++)
-                    for (int q = 0; q < 3; q++)
-                        d[q, j] = windows[j][steady[q] + shift] * Complex.Conjugate(windows[j + 1][steady[q] + shift]);
-                var scores = new double[count + total];
-                Parallel.For(-count, total, A =>
-                {
-                    double sc = 0;
-                    for (int q = 0; q < 3; q++)
-                    {
-                        Complex sum = 0;
-                        for (int j = 0; j + 1 < count; j++)
-                        {
-                            int a = j + A;
-                            if (a < SyncSymbols || a + 1 >= total) continue;
-                            sum += d[q, j] * (PilotSigns[a - SyncSymbols] * PilotSigns[a + 1 - SyncSymbols]);
-                        }
-                        sc += sum.Magnitude;
-                    }
-                    scores[A + count] = sc;
-                });
-                for (int A = -count; A < total; A++)
-                    if (scores[A + count] > bestScore) { bestScore = scores[A + count]; bestShift = shift; bestA = A; }
-            }
-
-            return (windows, starts, bestScore, bestShift, bestA);
-        }
-        // The steady pilots are looked for up to 4 whole tones either side (about 190 Hz). Two SSB radios can be
-        // further apart than that (seen Nov 29, 2026: an IC-9700 heard on an FT-991A about 225 Hz low, never
-        // found): so also 9 tones (about 420 Hz) either way, and the best kept.
-        var (windows, starts, bestScore, bestShift, bestA) = Search(offset);
-        if (known is null)
-            foreach (double coarse in new[] { -9 * ToneHz, 9 * ToneHz })
-            {
-                var other = Search(offset + coarse);
-                if (other.bestScore > bestScore * CoarseMargin) { (windows, starts, bestScore, bestShift, bestA) = other; offset += coarse; }
-            }
         int count = windows.Count;
         if (known is null) LastListen = $"shift {bestShift}, first symbol at window {-bestA}, part-tone offset {offset:0.00} Hz, {blocksTimed} blocks timed, first start {first:0.0}, drift {drift * 1e6:0.0} ppm";
         var y = new Complex[total, FftSize];
@@ -1555,7 +1712,7 @@ public static partial class HybridPicture
     /// out, which smears the path the receiver measures). The tuning: how the steady pilots turn from symbol
     /// to symbol. The clock: how the pilots' phase slope across the tones (where in the window the symbol
     /// sits) walks along, block by block. Then the sound is read again with both corrected.</summary>
-    private static Heard RefineTimed(float[] audio, HybridMode mode, Heard heard)
+    private static Heard RefineTimed(Stretch sound, HybridMode mode, Heard heard)
     {
         int total = SyncSymbols + DataSymbols(mode);
         var y = heard.Y;
@@ -1619,7 +1776,7 @@ public static partial class HybridPicture
         double step = t.Step - dStep;
         double first = t.First + dStep * mean;         // the middle of the transmission stays where it was
         double drift = 1 - SymbolLength / step;
-        return Listen(audio, mode, new Timing(first, step, t.Offset + dHz, t.Shift, t.A, drift));
+        return Listen(sound, mode, new Timing(first, step, t.Offset + dHz, t.Shift, t.A, drift));
     }
 
     /// <summary>The audio in its "analytic" form: the sound and the same a quarter turn on.</summary>

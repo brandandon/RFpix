@@ -386,6 +386,79 @@ public class HybridTests
         Assert.Contains(notes, n => n.Contains("has taken over 0 s; given up on, looking afresh"));
     }
 
+    // Dec 27, 2026: a search given up on was only ignored, and went on using the processor beside the next one.
+    [Fact]
+    public void A_cancelled_search_or_decode_stops()
+    {
+        var mode = HybridMode.Quick;
+        var sound = HybridPicture.Transmit(Picture(mode), mode, "N0CALL", "stop");
+        var cancelled = new CancellationToken(canceled: true);
+        Assert.ThrowsAny<OperationCanceledException>(() => HybridPicture.Find(sound, null, cancelled));
+        Assert.ThrowsAny<OperationCanceledException>(() => HybridPicture.Receive(sound, mode, cancelled));
+    }
+
+    [Theory]
+    [InlineData(false)]    // given up on after StuckSeconds
+    [InlineData(true)]     // forgotten: listening stopped, or another kind of picture picked
+    public async Task Live_a_search_given_up_on_is_told_to_stop(bool reset)
+    {
+        var mode = HybridMode.Quick;
+        var sound = HybridPicture.Transmit(Picture(mode), mode, "N0CALL", "slow");
+        var searches = new System.Collections.Concurrent.ConcurrentQueue<CancellationToken>();
+        var rx = new HybridLiveReceiver
+        {
+            StuckSeconds = reset ? 600 : 0.2,
+            Finder = (_, cancel) =>
+            {
+                searches.Enqueue(cancel);
+                cancel.WaitHandle.WaitOne(TimeSpan.FromMinutes(1));
+                cancel.ThrowIfCancellationRequested();
+                return null;
+            },
+        };
+        var notes = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        rx.Note += notes.Enqueue;
+        int pos = 0;
+        void Feed() { rx.AddSamples(sound[pos..(pos + 4800)], 4800, 48000); pos += 4800; }
+        while (searches.IsEmpty && pos < sound.Length / 2) { Feed(); await Task.Delay(1); }
+        Assert.True(searches.TryPeek(out var first), "No search started.");
+        Assert.False(first.IsCancellationRequested);
+        if (reset) rx.Reset();
+        else
+        {
+            await Task.Delay(400);
+            Feed();
+        }
+        Assert.True(first.IsCancellationRequested);
+        rx.Reset();
+        Assert.DoesNotContain(notes, n => n.Contains("went wrong"));
+    }
+
+    // The pilots' signs are matched by FFT (Dec 27, 2026: place by place took most of a search's time): the same
+    // figures as working each place by itself.
+    [Fact]
+    public void The_pilot_match_is_the_same_as_adding_it_up_place_by_place()
+    {
+        var mode = HybridMode.Everyday;
+        var random = new Random(5);
+        var turns = Enumerable.Range(0, 300).Select(_ => new System.Numerics.Complex(random.NextDouble() - 0.5, random.NextDouble() - 0.5)).ToArray();
+        var signs = HybridPicture.SpecPilotSigns(mode, 20000);
+        int total = HybridPicture.SyncSymbols + HybridPicture.DataSymbols(mode), before = turns.Length + 1;
+        var fast = HybridPicture.MatchSigns(turns, mode);
+        Assert.Equal(before + total, fast.Length);
+        for (int i = 0; i < fast.Length; i++)
+        {
+            System.Numerics.Complex sum = 0;
+            for (int j = 0; j < turns.Length; j++)
+            {
+                int a = j + i - before;
+                if (a < HybridPicture.SyncSymbols || a + 1 >= total) continue;
+                sum += turns[j] * (signs[a - HybridPicture.SyncSymbols] * signs[a + 1 - HybridPicture.SyncSymbols]);
+            }
+            Assert.Equal(sum.Magnitude, fast[i], tolerance: 1e-9);
+        }
+    }
+
     // Code review, Dec 23, 2026: an error in the search wasn't logged, and upset switching to another kind of picture; one
     // that hung held up the sound's thread for good when the sound ended.
     [Theory]
@@ -400,7 +473,7 @@ public class HybridTests
         var rx = new HybridLiveReceiver
         {
             StuckSeconds = 1,
-            Finder = _ => { if (hangs) never.Wait(); throw new InvalidOperationException("broken on purpose"); },
+            Finder = (_, _) => { if (hangs) never.Wait(); throw new InvalidOperationException("broken on purpose"); },
         };
         rx.Note += notes.Enqueue;
         var run = Task.Run(() =>
