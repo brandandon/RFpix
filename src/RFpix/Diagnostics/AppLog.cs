@@ -52,6 +52,7 @@ public static class AppLog
         Info("RFpix", $"RFpix {Version} started.");
         Info("RFpix", $"Computer: {RuntimeInformation.OSDescription}, {RuntimeInformation.OSArchitecture}" +
                       $" (RFpix running as {RuntimeInformation.ProcessArchitecture}), .NET {Environment.Version}");
+        Info("RFpix", Computer.Describe());
     }
 
     /// <summary>Something that happened. <paramref name="area"/> is the part of RFpix: "Radio", "Send"...</summary>

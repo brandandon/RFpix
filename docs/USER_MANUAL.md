@@ -1110,7 +1110,7 @@ RFpix says what went wrong in plain words, in orange, near what you were doing. 
 
 #### Getting help: the log
 
-RFpix keeps a log of what it does, always: the settings that matter (the radio, its COM port and baud rate, the sound devices), the radio connecting and keying, with the radio's own replies while connecting and just before any radio error, the sound devices starting and stopping, pictures sent and received, website uploads, and every message RFpix shows in orange. If RFpix closes because of an error, the details are the log's last lines.
+RFpix keeps a log of what it does, always: the computer (its system, processor and memory), the settings that matter (the radio, its COM port and baud rate, the sound devices), the radio connecting and keying, with the radio's own replies while connecting and just before any radio error, the sound devices starting and stopping, pictures sent and received, website uploads, and every message RFpix shows in orange. If RFpix closes because of an error, the details are the log's last lines.
 
 When something goes wrong and you'd like help, open the **Help** page, then **Logs and updates**, and click **Save log for help**. RFpix puts its logs into one zip file on your desktop (named like *RFpix log 2026-10-30 2155.zip*) and opens the folder. Attach that file to an email to whoever is helping you.
 

@@ -32,6 +32,9 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   band and frequency should be left off. A long line goes onto a second one.
 - **Level check** (RF-FM+): if step 1 or step 6 comes out best, **Run the level check again** should appear under
   **Use this level**, and run a new check around the new level.
+- **RF-Hybrid on a slower computer:** looking for a picture now takes much less of the processor, and a search that's given
+  up on stops. Are RF-Hybrid pictures found as before? On an older or budget computer, does it keep up now? Please send the
+  log either way (**Help > Logs and updates > Save log for help**): it now says the processor and memory.
 - **Yaesu in C4FM:** with RFpix connected, switch the radio to C4FM. RFpix should stay connected and show **mode unknown**,
   and **Send** should ask you to switch to FM or SSB.
 
