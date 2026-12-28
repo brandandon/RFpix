@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using RFpix.Diagnostics;
 using Xunit;
 
@@ -10,7 +11,9 @@ public class ComputerLogTests
     {
         var line = Computer.Describe();
         Assert.Matches(@"^Processor: .+, \d+ logical processors  ·  memory: \d+(\.\d)? GB$", line);
-        Assert.DoesNotContain("name not known", line);
+        // Linux on ARM may give no name; everywhere else one is expected.
+        if (!(OperatingSystem.IsLinux() && RuntimeInformation.ProcessArchitecture == Architecture.Arm64))
+            Assert.DoesNotContain("name not known", line);
     }
 
     [Theory]

@@ -14,7 +14,9 @@ internal static class Computer
     {
         long bytes = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;   // the computer's memory (or a limit set on RFpix)
         var memory = bytes > 0 ? (bytes / (double)(1L << 30)).ToString("0.#", CultureInfo.InvariantCulture) + " GB" : "not known";
-        return $"Processor: {ProcessorName() ?? "name not known"}, {Environment.ProcessorCount} logical processors  ·  memory: {memory}";
+        // Linux on ARM often gives no name (GitHub's ARM machines don't): the kind of processor is said instead.
+        var name = ProcessorName() ?? $"{RuntimeInformation.ProcessArchitecture} (name not known)";
+        return $"Processor: {name}, {Environment.ProcessorCount} logical processors  ·  memory: {memory}";
     }
 
     private static string? ProcessorName()
