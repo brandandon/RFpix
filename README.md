@@ -23,6 +23,9 @@ running EasyPal or QSSTV.
 > RF-FM+ (called RFpix FM before 0.8.0) in [docs/RFPIX_FM_SPEC.md](docs/RFPIX_FM_SPEC.md), and RF-Hybrid in
 > [docs/RF_HYBRID_SPEC.md](docs/RF_HYBRID_SPEC.md).
 
+**System requirements:** Windows 10 or 11, 64-bit. Receiving RF-Hybrid needs a fairly fast processor;
+older or budget PCs may fall behind and miss pictures. *(Researching requirements.)*
+
 ## Progress
 
 | Date (2026) | Done |
