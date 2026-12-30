@@ -285,6 +285,172 @@ public class HybridTests
         Assert.Empty(events);
     }
 
+    [Fact]
+    public void Live_a_decode_running_when_the_sound_ends_is_followed_by_the_last_one()
+    {
+        // Dec 29, 2026 (a Surface Pro playing a recording): a part-way decode was still running when the sound ended,
+        // so the last decode never ran and the picture was never finished or saved.
+        var mode = HybridMode.Quick;
+        var sound = SecondOfQuietThen(mode, after: 0);
+        var rx = new HybridLiveReceiver();                              // decoding on a worker, as in RFpix
+        int finished = 0;
+        rx.Finished += (m, r) => { if (r?.Picture is not null) finished++; };
+        rx.AddSamples(sound, sound.Length, 48000);
+        rx.EndOfAudio();
+        Assert.Equal(1, finished);
+        Assert.Null(rx.Heard);
+    }
+
+    // A second of quiet, then a transmission of this speed, then more quiet.
+    private static float[] SecondOfQuietThen(HybridMode mode, int after)
+    {
+        var whole = HybridPicture.Transmit(Picture(mode), mode, "N0CALL", "end.jpg");
+        var sound = new float[48000 + HybridPicture.Length(mode) + after * 48000];
+        Array.Copy(whole, 0, sound, 48000, HybridPicture.Length(mode));
+        return sound;
+    }
+
+    // The sound as the radio gives it, a tenth of a second at a time (the search is put in its place, so the first look,
+    // at 8 s, finds the transmission where it is: a second in).
+    private static void Feed(HybridLiveReceiver rx, float[] sound)
+    {
+        for (int pos = 0; pos < sound.Length; pos += 4800) rx.AddSamples(sound[pos..Math.Min(sound.Length, pos + 4800)], Math.Min(4800, sound.Length - pos), 48000);
+    }
+
+    // What comes after: quiet (on the air), or the sound ending (a recording). False if it doesn't finish in time.
+    private static async Task<bool> CarriesOnUntil(HybridLiveReceiver rx, bool recording, Func<bool> done)
+    {
+        var run = Task.Run(() =>
+        {
+            if (recording) { rx.EndOfAudio(); return; }
+            var quiet = new float[4800];
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (!done() && clock.Elapsed < TimeSpan.FromMinutes(2)) { rx.AddSamples(quiet, quiet.Length, 48000); Thread.Sleep(100); }
+        });
+        return await Task.WhenAny(run, Task.Delay(TimeSpan.FromMinutes(3))) == run && done();
+    }
+
+    // Dec 28, 2026 (a tester's slow laptop, DD90): the last decode was given up at the 60 s limit and started again,
+    // and again, on sound that by then had lost the start of the picture.
+    [Theory]
+    [InlineData(false)]    // on the air
+    [InlineData(true)]     // a recording that ends
+    public async Task Live_a_slow_last_decode_is_waited_for(bool recording)
+    {
+        var mode = HybridMode.Quick;
+        var notes = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        int decodes = 0, finished = 0;
+        var rx = new HybridLiveReceiver
+        {
+            StuckSeconds = 0.5,
+            LastDecodeStuckSeconds = 120,
+            FirstDecodeAt = 2,      // no part-way decodes
+            Finder = (_, _) => (mode, 48000),
+            Decoder = (audio, m, cancel) =>
+            {
+                Interlocked.Increment(ref decodes);
+                cancel.WaitHandle.WaitOne(2000);      // longer than the limit for anything else
+                return HybridPicture.Receive(audio, m, cancel);
+            },
+        };
+        rx.Note += notes.Enqueue;
+        rx.Finished += (_, r) => { if (r?.Picture is not null) Interlocked.Increment(ref finished); };
+        Feed(rx, SecondOfQuietThen(mode, after: 0));
+        Assert.True(await CarriesOnUntil(rx, recording, () => Volatile.Read(ref finished) > 0), string.Join("\n", notes));
+        Assert.Equal(1, decodes);
+        Assert.Equal(1, finished);
+        Assert.DoesNotContain(notes, n => n.Contains("given up"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Live_a_last_decode_that_hangs_is_given_up_on_and_not_tried_again(bool recording)
+    {
+        var mode = HybridMode.Quick;
+        var notes = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        int decodes = 0, finished = 0;
+        HybridReception? got = null;
+        var rx = new HybridLiveReceiver
+        {
+            StuckSeconds = 120,
+            LastDecodeStuckSeconds = 0.5,
+            FirstDecodeAt = 2,
+            Finder = (_, _) => (mode, 48000),
+            Decoder = (_, _, cancel) =>
+            {
+                Interlocked.Increment(ref decodes);
+                cancel.WaitHandle.WaitOne(TimeSpan.FromMinutes(1));
+                cancel.ThrowIfCancellationRequested();
+                throw new InvalidOperationException("never ends");
+            },
+        };
+        rx.Note += notes.Enqueue;
+        rx.Finished += (_, r) => { got = r; Interlocked.Increment(ref finished); };
+        Feed(rx, SecondOfQuietThen(mode, after: 0));
+        Assert.True(await CarriesOnUntil(rx, recording, () => Volatile.Read(ref finished) > 0), string.Join("\n", notes));
+        for (int i = 0; i < 20; i++) rx.AddSamples(new float[4800], 4800, 48000);
+        Assert.Equal(1, decodes);
+        Assert.Equal(1, finished);
+        Assert.Null(got);           // nothing had come through part-way
+        Assert.Null(rx.Heard);
+        Assert.Contains(notes, n => n.Contains("given up on"));
+    }
+
+    // All of the picture has arrived and a part-way decode is still running: the last one doesn't wait for it, or the
+    // store drops the start of a long picture while a slow computer is still on the part-way one.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Live_a_part_way_decode_still_running_when_all_has_arrived_makes_way_for_the_last(bool recording)
+    {
+        var mode = HybridMode.Quick;
+        var notes = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        var first = new TaskCompletionSource<CancellationToken>();
+        int decodes = 0, finished = 0;
+        var rx = new HybridLiveReceiver
+        {
+            StuckSeconds = 600,
+            Finder = (_, _) => (mode, 48000),
+            Decoder = (audio, m, cancel) =>
+            {
+                if (Interlocked.Increment(ref decodes) > 1) return HybridPicture.Receive(audio, m, cancel);
+                first.SetResult(cancel);
+                cancel.WaitHandle.WaitOne(TimeSpan.FromMinutes(5));
+                cancel.ThrowIfCancellationRequested();
+                throw new InvalidOperationException("not stopped");
+            },
+        };
+        rx.Note += notes.Enqueue;
+        rx.Finished += (_, r) => { if (r?.Picture is not null) Interlocked.Increment(ref finished); };
+        var sound = SecondOfQuietThen(mode, after: 0);
+        Feed(rx, sound[..(48000 + HybridPicture.Length(mode) / 2)]);     // half of it: the part-way decode starts
+        var part = await first.Task.WaitAsync(TimeSpan.FromMinutes(1));
+        Feed(rx, sound[(48000 + HybridPicture.Length(mode) / 2)..]);
+        Assert.True(await CarriesOnUntil(rx, recording, () => Volatile.Read(ref finished) > 0), string.Join("\n", notes));
+        Assert.True(part.IsCancellationRequested);
+        Assert.Equal(2, decodes);
+        Assert.Equal(1, finished);
+        Assert.Contains(notes, n => n.Contains("is stopped for the last one"));
+    }
+
+    [Fact]
+    public void Live_a_recording_that_ends_partway_through_a_picture_finishes_what_came()
+    {
+        // Two minutes into listening, so the picture's time would end well beyond what the sound store holds.
+        var mode = HybridMode.Quick;
+        var whole = HybridPicture.Transmit(Picture(mode), mode, "N0CALL", "part.jpg");
+        var rx = new HybridLiveReceiver();
+        int finished = 0;
+        rx.Finished += (_, _) => Interlocked.Increment(ref finished);
+        rx.AddSamples(new float[125 * 48000], 125 * 48000, 48000);
+        Feed(rx, whole[..(HybridPicture.Length(mode) * 6 / 10)]);
+        Assert.True(SpinWait.SpinUntil(() => rx.Heard is not null, TimeSpan.FromMinutes(1)), "Not found.");
+        rx.EndOfAudio();
+        Assert.Equal(1, finished);
+        Assert.Null(rx.Heard);
+    }
+
     // ---- the test transmissions (18 to 20, 22 and 23) ----
 
     [Fact]

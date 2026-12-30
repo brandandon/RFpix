@@ -224,8 +224,18 @@ public partial class HelpPage : UserControl
 
     // ---- your files ----
 
+    // The page is kept while another shows, so the folders are listed afresh each time it comes back: the pictures folder
+    // may have been changed on the Gallery page since (Dec 29, 2026: the old one stayed listed until RFpix was restarted).
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == IsVisibleProperty && change.GetNewValue<bool>()) ShowFiles();
+    }
+
     private void ShowFiles()
     {
+        FilesGrid.Children.Clear();
+        FilesGrid.RowDefinitions.Clear();
         var rows = new (string What, string Folder)[]
         {
             ("Pictures (received and sent)", RFpix.Gallery.PictureFolders.Root),

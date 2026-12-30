@@ -37,6 +37,12 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   log either way (**Help > Logs and updates > Save log for help**): it now says the processor and memory.
 - **Yaesu in C4FM:** with RFpix connected, switch the radio to C4FM. RFpix should stay connected and show **mode unknown**,
   and **Send** should ask you to switch to FM or SSB.
+- **The end of an RF-Hybrid picture on a slower computer:** receive a **DD90** and keep listening. The finished picture
+  should show and be saved, even if it takes a few minutes. Please send the log: it says how long the last decode took.
+- **An RF-Hybrid picture from a recording** (**Play recording**): it should finish and be saved, even when the recording
+  ends right after the picture.
+- **Your files after Change folder…:** pick a new pictures folder on the **Gallery** page, then look at **Help > Logs and
+  updates**: **Pictures** should show the new folder, and its **Open** button should open it.
 
 ## RF-Hybrid through sound that skips, and a radio link that stays busy (new in v0.9.5 beta)
 
