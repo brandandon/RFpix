@@ -232,6 +232,10 @@ public sealed class AppSettings
     /// standard line length, as MMSSTV with its Auto slant off.</summary>
     public bool AutoSlant { get; set; } = true;
 
+    /// <summary>Whether the radio's sound is still decoded while RFpix transmits (Settings > Misc). On, so a station can
+    /// check its own signal on another receiver (Dan, Dec 30, 2026); off saves a slower computer the work.</summary>
+    public bool DecodeWhileSending { get; set; } = true;
+
     /// <summary>How weak analog pixels are drawn (Receive tab, "Weak signals": Shorter guessing to start with, Own share,
     /// or No smoothing; chosen by Dan, Nov 28, 2026). New pictures follow it; a recent one can be drawn again.</summary>
     public RFpix.Analog.AnalogDrawing AnalogDrawing { get; set; } = RFpix.Analog.AnalogDrawing.ShorterGuessing;

@@ -103,6 +103,14 @@
                          Text="With Record each picture ticked on the Receive tab, each picture is recorded by itself in Documents\RFpix\Recordings\Automatic. Recordings older than this are deleted. Recordings made with the Record button are never deleted." />
             </StackPanel>
 
+            <!-- Whether the radio's sound is still decoded while RFpix transmits (ReceivePage.OnSamples). -->
+            <StackPanel Spacing="6">
+              <TextBlock Text="While sending" FontWeight="SemiBold" />
+              <CheckBox x:Name="DecodeWhileSendingBox" Content="Decode while sending" />
+              <TextBlock Classes="Hint" TextWrapping="Wrap"
+                         Text="Ticked, you can check your own signal on another receiver. Untick it to ease the load on a slower computer." />
+            </StackPanel>
+
             <StackPanel Spacing="6">
               <TextBlock Text="Theme" FontWeight="SemiBold" />
               <!-- Picking an item runs OnThemeChanged in SettingsPage.axaml.cs. -->

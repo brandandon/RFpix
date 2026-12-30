@@ -88,6 +88,16 @@ internal static class SendSupport
     /// <summary>True while a transmission is going out.</summary>
     public static bool IsSending => Volatile.Read(ref _sending) == 1;
 
+    /// <summary>True while the sound itself is going out, not while a transmission is still being prepared (the radio is
+    /// still receiving then).</summary>
+    public static bool OnTheAir
+    {
+        get => _onTheAir;
+        internal set => _onTheAir = value;     // (set here as a transmission goes out; tests set it too)
+    }
+
+    private static volatile bool _onTheAir;
+
     private static async Task SendSoundCoreAsync(Func<float[]> makeSound, string what, IAudioOutput output,
                                                  Func<double> level, Action<string> status, IProgress<double> progress,
                                                  CancellationToken cancel, TimeSpan? leadIn, bool hamDrm)
@@ -139,11 +149,14 @@ internal static class SendSupport
                                 $"{(keyed ? "keyed by RFpix" : "by VOX")}, level {LevelLabel(AppSettings.Current.TransmitLevelDb)}" +
                                 (boost ? ", with FM's treble boost (sent in data mode, which radios send flat)."
                                  : fm == FmKind.Fm ? ", without RFpix's treble boost (in plain FM the radio adds it)." : "."));
+            if (!AppSettings.Current.DecodeWhileSending)
+                AppLog.Info("Send", "Decode while sending is unticked (Settings > Misc): nothing new is decoded while this goes out.");
             var shown = new Progress<double>(f =>
             {
                 progress.Report(f);
                 status($"Transmitting {what}: {f * seconds:0} of {seconds:0} s{mode}");
             });
+            OnTheAir = true;
             await Transmission.SendAsync(sound, output, device.Id, radio, level, shown, cancel);
             AppLog.Info("Send", $"Finished transmitting {what}.");
         }
@@ -161,6 +174,7 @@ internal static class SendSupport
         }
         finally
         {
+            OnTheAir = false;
             if (radio is not null) radio.DataModeSwitched -= OnDataMode;
         }
     }

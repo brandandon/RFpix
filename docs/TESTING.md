@@ -43,6 +43,9 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   ends right after the picture.
 - **Your files after Change folder…:** pick a new pictures folder on the **Gallery** page, then look at **Help > Logs and
   updates**: **Pictures** should show the new folder, and its **Open** button should open it.
+- **Decode while sending** (**Settings > Misc**): ticked, as it starts, your own signal from another receiver should be
+  decoded as before. Untick it and send again: nothing of yours should be decoded, and receiving should carry on by itself
+  when the send ends. On a slower computer, does sending run more smoothly unticked?
 
 ## RF-Hybrid through sound that skips, and a radio link that stays busy (new in v0.9.5 beta)
 

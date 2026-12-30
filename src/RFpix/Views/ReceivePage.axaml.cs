@@ -419,18 +419,25 @@ public partial class ReceivePage : UserControl, IDisposable
     private readonly List<float> _corrected = new();
     private float[] _correctedArray = Array.Empty<float>();
 
+    // The radio's sound taken in while RFpix was transmitting, with Settings > Misc "Decode while sending" unticked:
+    // marked as it arrives, since the processing may run well behind (a slower computer, which the box is for).
+    private readonly object _heardWhileSending = new();
+    private float[] _silence = Array.Empty<float>();
+
     // On the sound card's (or player's) thread: just hand the chunk over and return.
     private void OnSamples(object? sender, AudioSamplesEventArgs e)
     {
+        object? from = sender == _input && SendSupport.OnTheAir && !AppSettings.Current.DecodeWhileSending
+            ? _heardWhileSending : sender;                     // (a recording played is always decoded)
         if (sender == _input && _clockCorrector is { } corrector)
         {
             _corrected.Clear();
             corrector.Process(e.Samples.AsSpan(0, e.Count), _corrected);
             if (_correctedArray.Length < _corrected.Count) _correctedArray = new float[_corrected.Count * 2];
             _corrected.CopyTo(_correctedArray);
-            _pump.Add(_correctedArray, _corrected.Count, e.SampleRate, sender);
+            _pump.Add(_correctedArray, _corrected.Count, e.SampleRate, from);
         }
-        else _pump.Add(e.Samples, e.Count, e.SampleRate, sender);
+        else _pump.Add(e.Samples, e.Count, e.SampleRate, from);
     }
 
     // On the pump's worker thread, chunk by chunk, in order.
@@ -461,6 +468,9 @@ public partial class ReceivePage : UserControl, IDisposable
 
     private void ProcessSamples(float[] samples, int count, int sampleRate, object? source)
     {
+        // The radio's sound all the same (waterfall, level, recording); only the receivers don't get it, below.
+        bool notDecoded = source == _heardWhileSending;
+        if (notDecoded) source = _input;
         _fromRecording = source == _player;
         if (CleanSound.Clean(samples, count) is > 0 and int bad && !_badSamplesLogged)
         {
@@ -491,11 +501,18 @@ public partial class ReceivePage : UserControl, IDisposable
         // Feed the same audio to the waterfall's spectrum analyzer...
         _analyzer.AddSamples(e.Samples, e.Count, e.SampleRate);
         // ...and to the receiver for the kind picked (ReceivePage.Listen.cs): DRM (HamDRM), RF-FM+, analog SSTV,
-        // or RF-Hybrid.
+        // or RF-Hybrid. While sound isn't to be decoded they get nothing, which is what saves the work; only a picture
+        // already arriving is given silence until it's finished, as when a signal stops (pieces of a file are kept).
+        var heard = e.Samples;
+        if (notDecoded)
+        {
+            if (_silence.Length < e.Count) _silence = new float[e.Count];
+            heard = _silence;
+        }
         var listen = ListenNow();
-        if (listen == ListenFor.Drm) _receiver.AddSamples(e.Samples, e.Count, e.SampleRate);
-        if (listen == ListenFor.Fm) _fm.AddSamples(e.Samples, e.Count, e.SampleRate);
-        if (listen == ListenFor.Hybrid) _hybrid.AddSamples(e.Samples, e.Count, e.SampleRate);
+        if (listen == ListenFor.Drm && (!notDecoded || _receiver.Heard is not null)) _receiver.AddSamples(heard, e.Count, e.SampleRate);
+        if (listen == ListenFor.Fm && (!notDecoded || _fm.Heard is not null)) _fm.AddSamples(heard, e.Count, e.SampleRate);
+        if (listen == ListenFor.Hybrid && (!notDecoded || _hybrid.Heard is not null)) _hybrid.AddSamples(heard, e.Count, e.SampleRate);
         // While a digital transmission arrives (HamDRM with its settings read, RFpix's FM signal or RF-Hybrid),
         // and for 10 seconds after, no new analog picture starts: its sound can briefly look like one.
         _samplesHeard += e.Count;
@@ -503,9 +520,10 @@ public partial class ReceivePage : UserControl, IDisposable
         _sstv.HoldNewPictures = _samplesHeard - _lastDigitalAt < DigitalHoldSeconds * (long)e.SampleRate;
         _sstv.AutoSlant = AppSettings.Current.AutoSlant;
         _sstv.Drawing = AppSettings.Current.AnalogDrawing;
-        if (listen == ListenFor.Analog && e.SampleRate == RFpix.Analog.SstvReceiver.InputRate) _sstv.AddSamples(e.Samples.AsSpan(0, e.Count));
+        if (notDecoded) _sstv.End();   // an analog picture part way through is finished as far as it got
+        else if (listen == ListenFor.Analog && e.SampleRate == RFpix.Analog.SstvReceiver.InputRate) _sstv.AddSamples(e.Samples.AsSpan(0, e.Count));
         // ...and the other kinds, only to say they're heard (ReceivePage.Others.cs).
-        _others.AddSamples(e.Samples, e.Count, e.SampleRate, AppSettings.Current.Mode, _sstv.HoldNewPictures);
+        if (!notDecoded) _others.AddSamples(e.Samples, e.Count, e.SampleRate, AppSettings.Current.Mode, _sstv.HoldNewPictures);
         // The radio's sound is also kept for recording (the last 30 seconds, or all of it while recording).
         if (source == _input) _recorder.AddSamples(e.Samples, e.Count, e.SampleRate);
     }
