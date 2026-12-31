@@ -47,8 +47,6 @@ public sealed class UploadSettings
     public bool StampFrequency { get; set; }
     /// <summary>The picture's mode ("Scottie 1", "DRM").</summary>
     public bool StampMode { get; set; }
-    /// <summary>The callsign of the station the picture came from (nothing on a picture you sent).</summary>
-    public bool StampCallsign { get; set; }
     /// <summary>The user's notes, written after the rest; empty for none.</summary>
     public string StampText { get; set; } = "";
     /// <summary>Copies of the pictures you send too.</summary>

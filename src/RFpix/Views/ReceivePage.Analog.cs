@@ -100,7 +100,7 @@ public partial class ReceivePage
         if (settings.Upload.ShouldCopyAnalog(got.JoinedLate, got.Lines, got.Mode.Height))
         {
             var copy = got.Picture;
-            var facts = kept.Facts = ReceivedFacts(when, got.Mode.Name, from);
+            var facts = kept.Facts = ReceivedFacts(when, got.Mode.Name);
             kept.WebsiteCopy = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(copy, facts, RFpix.Gallery.PictureKind.Analog));
         }
         if (!settings.ShouldKeepAnalog(got.JoinedLate, got.Lines, got.Mode.Height))

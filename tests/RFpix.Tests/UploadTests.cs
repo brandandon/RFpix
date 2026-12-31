@@ -257,12 +257,12 @@ public class UploadTests
     public void The_stamp_takes_the_ticked_parts_and_leaves_off_what_it_doesnt_know()
     {
         var when = new DateTime(2026, 12, 26, 22, 4, 0);
-        var known = new StampFacts(when, 14_230_000, "Scottie 1", "n0call");
+        var known = new StampFacts(when, 14_230_000, "Scottie 1");
         string[] Text(UploadSettings s, StampFacts facts) => TimeStamp.Parts(s, facts).Select(p => p.Text).ToArray();
 
         Assert.Equal(new[] { "DEC-26-2026 2204" }, Text(new UploadSettings(), known));   // date and time only, to start with
-        var all = new UploadSettings { StampBand = true, StampFrequency = true, StampMode = true, StampCallsign = true, StampText = " EM49  net " };
-        Assert.Equal(new[] { "DEC-26-2026 2204", "20m", "14.230 MHz", "Scottie 1", "N0CALL", "EM49", "net" }, Text(all, known));
+        var all = new UploadSettings { StampBand = true, StampFrequency = true, StampMode = true, StampText = " EM49  net " };
+        Assert.Equal(new[] { "DEC-26-2026 2204", "20m", "14.230 MHz", "Scottie 1", "EM49", "net" }, Text(all, known));
         Assert.Equal(new[] { "DEC-26-2026 2204", "EM49", "net" }, Text(all, new StampFacts(when)));
         Assert.Empty(TimeStamp.Parts(new UploadSettings { StampCopies = false }, known));
     }
@@ -273,7 +273,7 @@ public class UploadTests
         var bgra = new byte[4 * 320 * 256];
         Array.Fill(bgra, (byte)128);
         var picture = new DecodedPicture(320, 256, bgra);
-        var facts = new StampFacts(new DateTime(2026, 12, 26, 22, 4, 0), 14_230_000, "Scottie 1", "N0CALL");
+        var facts = new StampFacts(new DateTime(2026, 12, 26, 22, 4, 0), 14_230_000, "Scottie 1");
         int StripTop(UploadSettings s)   // the first row, from the top, that the black strip changed
         {
             var stamped = TimeStamp.Stamp(picture, s, facts);
@@ -281,7 +281,7 @@ public class UploadTests
             return 256;
         }
         int one = StripTop(new UploadSettings());
-        int two = StripTop(new UploadSettings { StampBand = true, StampFrequency = true, StampMode = true, StampCallsign = true });
+        int two = StripTop(new UploadSettings { StampBand = true, StampFrequency = true, StampMode = true, StampText = "EM49 net" });
         Assert.InRange(one, 200, 255);
         Assert.True(two < one, $"one line starts at row {one}, the long stamp at row {two}");
         Assert.Equal(256, StripTop(new UploadSettings { StampCopies = false }));   // nothing ticked: the picture as it was

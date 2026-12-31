@@ -27,9 +27,9 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   open where you left it? Are the tabs and buttons large enough to read, and does **A+** still enlarge the manual?
 - **Help > Logs and updates:** **Check for new versions now**, **Save log for help**, **Open log folder** and each **Open**
   under **Your files** should all work.
-- **Website copies** (**Settings > FTP server**): tick **Band**, **Frequency**, **Mode** and **Their callsign**, type a few
-  words of your own, click **Save**, then receive a picture. Is each part right on the copy? With the radio disconnected,
-  band and frequency should be left off. A long line goes onto a second one.
+- **Website copies** (**Settings > FTP server**): tick **Band**, **Frequency** and **Mode**, type a few words of your own,
+  click **Save**, then receive a picture. Is each part right on the copy? With the radio disconnected, band and frequency
+  should be left off. A long line goes onto a second one.
 - **Level check** (RF-FM+): if step 1 or step 6 comes out best, **Run the level check again** should appear under
   **Use this level**, and run a new check around the new level.
 - **RF-Hybrid on a slower computer:** looking for a picture now takes much less of the processor, and a search that's given

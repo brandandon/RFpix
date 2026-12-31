@@ -22,7 +22,6 @@
             <CheckBox x:Name="StampBandBox" Content="Band" Margin="0,0,16,0" />
             <CheckBox x:Name="StampFrequencyBox" Content="Frequency" Margin="0,0,16,0" />
             <CheckBox x:Name="StampModeBox" Content="Mode" Margin="0,0,16,0" ToolTip.Tip="The picture's mode, such as Scottie 1 or DRM." />
-            <CheckBox x:Name="StampCallBox" Content="Their callsign" ToolTip.Tip="The station the picture came from, if it said. Nothing on a picture you send." />
           </WrapPanel>
           <WrapPanel>
             <TextBlock Text="Your notes" VerticalAlignment="Center" Margin="0,0,8,0" />

@@ -1,6 +1,6 @@
 // TimeStamp.cs - writes on a copy of a picture for the website, in white on a black strip in the lower left
 // corner: the date and time as MMSSTV does ("OCT-20-2026 1942"), and whatever else is ticked on Settings, FTP server
-// tab (band, frequency, mode, their callsign, your notes: GitHub issue 65, Dec 26, 2026). What doesn't fit across
+// tab (band, frequency, mode, your notes: GitHub issue 65, Dec 26, 2026). What doesn't fit across
 // the picture goes on a second line.
 //
 // The letters are the waterfall text font (Send/WaterfallFont.cs), made bigger on bigger
@@ -15,8 +15,7 @@ namespace RFpix.Upload;
 /// <param name="When">When it was received or sent (this computer's time).</param>
 /// <param name="FrequencyHz">The radio's frequency, if RFpix was connected to the radio the picture went through.</param>
 /// <param name="Mode">The picture's mode: "Scottie 1", "DRM", "RF-FM+", "RF-Hybrid".</param>
-/// <param name="Callsign">The station it came from, if it said.</param>
-public sealed record StampFacts(DateTime When, double? FrequencyHz = null, string? Mode = null, string? Callsign = null);
+public sealed record StampFacts(DateTime When, double? FrequencyHz = null, string? Mode = null);
 
 public static class TimeStamp
 {
@@ -40,7 +39,6 @@ public static class TimeStamp
             if (s.StampFrequency) Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.000} MHz", hz / 1e6));
         }
         if (s.StampMode) Add(facts.Mode);
-        if (s.StampCallsign) Add(facts.Callsign?.ToUpperInvariant());
         bool joined = false;
         foreach (var word in (s.StampText ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {

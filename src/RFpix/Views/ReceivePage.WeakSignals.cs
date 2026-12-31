@@ -110,13 +110,6 @@ public partial class ReceivePage
         if (_kept.Count == 0 || DateTime.Now - _kept[^1].At > TimeSpan.FromSeconds(20)) return;
         var last = _kept[^1];
         if (!last.Caption.Contains("  ·  from ")) last.Caption += $"  ·  from {call}";
-        // The website copy was made as the picture ended, before the ID: with the callsign to be written on it,
-        // it's made again, if it's still waiting to be uploaded.
-        if (last.Facts is { Callsign: null } facts)
-        {
-            last.Facts = facts with { Callsign = call };
-            if (AppSettings.Current.Upload.StampCallsign) _ = RedoWebsiteCopy(last, last.Shown);
-        }
     }
 
     private static async Task RedoWebsiteCopy(KeptAnalog kept, DecodedPicture picture)

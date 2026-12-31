@@ -42,7 +42,6 @@ public partial class FtpPage : UserControl, IDisposable
         StampBandBox.IsChecked = s.StampBand;
         StampFrequencyBox.IsChecked = s.StampFrequency;
         StampModeBox.IsChecked = s.StampMode;
-        StampCallBox.IsChecked = s.StampCallsign;
         StampTextBox.Text = s.StampText;
         CopySentBox.IsChecked = s.CopySent;
         StampPanel.IsEnabled = CopySentBox.IsEnabled = s.SaveCopies;
@@ -121,7 +120,6 @@ public partial class FtpPage : UserControl, IDisposable
             StampBand = StampBandBox.IsChecked == true,
             StampFrequency = StampFrequencyBox.IsChecked == true,
             StampMode = StampModeBox.IsChecked == true,
-            StampCallsign = StampCallBox.IsChecked == true,
             StampText = (StampTextBox.Text ?? "").Trim(),
             CopySent = CopySentBox.IsChecked == true,
             Folder = folder,

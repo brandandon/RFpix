@@ -827,9 +827,9 @@ public partial class ReceivePage : UserControl, IDisposable
 
     /// <summary>What's written on a received picture's website copy. The radio's frequency only when the picture came
     /// through the radio: not from a recording being played, or from This PC's sound (a KiwiSDR in the browser).</summary>
-    private RFpix.Upload.StampFacts ReceivedFacts(DateTime when, string mode, string? callsign) =>
+    private RFpix.Upload.StampFacts ReceivedFacts(DateTime when, string mode) =>
         new(when, _fromRecording || RFpix.Audio.PcSound.Is(AppSettings.Current.InputDeviceId) ? null : RFpix.Radio.RadioService.Last?.Hz,
-            mode, callsign);
+            mode);
 
     // Whether the sound last processed was a recording's. Not _player.IsRunning: a picture still arriving as a recording
     // ends is finished after the player has stopped.
@@ -853,7 +853,7 @@ public partial class ReceivePage : UserControl, IDisposable
             SendSupport.RaiseGalleryChanged();
             // A JPEG copy for the website, stamped with the time (Settings, FTP server tab).
             var data = file.Data;
-            var facts = ReceivedFacts(when, file.SentAs is null ? "DRM" : "RF-FM+", callsign);
+            var facts = ReceivedFacts(when, file.SentAs is null ? "DRM" : "RF-FM+");
             if (PictureFormats.Detect(data) is not null) _ = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(data, facts, PictureKind.Digital));
         }
         catch (Exception ex)
