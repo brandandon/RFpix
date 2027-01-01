@@ -30,6 +30,7 @@ public class RadioLinkTests
         private readonly Stopwatch _clock = Stopwatch.StartNew();
         public volatile bool Keyed;
         public volatile bool Dead;   // answers nothing more, and hangs up
+        public volatile bool ModeFails;   // gives the frequency, but not the mode
 
         public PretendRemote()
         {
@@ -85,7 +86,7 @@ public class RadioLinkTests
                     else if (command.StartsWith('T')) { Keyed = !command.TrimEnd().EndsWith('0'); answer = "RPRT 0\n"; }
                     else if (command.StartsWith('t')) answer = Keyed ? "1\n" : "0\n";
                     else if (command.StartsWith('f')) answer = "14230000\n";
-                    else if (command.StartsWith('m')) answer = "USB\n2700\n";
+                    else if (command.StartsWith('m')) answer = ModeFails ? "RPRT -1\n" : "USB\n2700\n";
                     else if (command.StartsWith('v')) answer = "VFOA\n";
                     else if (command.StartsWith('s')) answer = "0\nVFOA\n";
                     else answer = "RPRT 0\n";
@@ -164,6 +165,35 @@ public class RadioLinkTests
 
     private static object Private(object of, string field) =>
         of.GetType().GetField(field, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(of)!;
+
+    /// <summary>A mode that can't be read is said once for the connection, however often reads that work come in
+    /// between (KA9SQQ's log, Dec 31, 2026: 71 times in 7 minutes).</summary>
+    [Fact]
+    public async Task A_mode_that_cant_be_read_is_logged_once()
+    {
+        using var remote = new PretendRemote();
+        var said = new List<string>();
+        void Written(string area, string message) { if (message.Contains("but not its mode")) lock (said) said.Add(message); }
+        RFpix.Diagnostics.AppLog.Written += Written;
+        try
+        {
+            await RadioService.ConnectIfNeededAsync(new RadioSettings { Choice = "rigctld", Port = remote.Address });
+            await Until(() => RadioService.Last is { Mode: not 0 }, 10, "The mode was never read.");
+            for (int time = 0; time < 2; time++)
+            {
+                remote.ModeFails = true;
+                await Until(() => RadioService.Last is { Mode: 0 }, 10, "The mode never failed.");
+                remote.ModeFails = false;
+                await Until(() => RadioService.Last is { Mode: not 0 }, 10, "The mode never came back.");
+            }
+            lock (said) Assert.Single(said);
+        }
+        finally
+        {
+            RFpix.Diagnostics.AppLog.Written -= Written;
+            await RadioService.DisconnectAsync(evenIfKeyed: true);
+        }
+    }
 
     [Fact]
     public async Task With_no_page_open_the_link_is_never_quiet_even_while_keyed()

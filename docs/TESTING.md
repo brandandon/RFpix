@@ -36,7 +36,9 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   up on stops. Are RF-Hybrid pictures found as before? On an older or budget computer, does it keep up now? Please send the
   log either way (**Help > Logs and updates > Save log for help**): it now says the processor and memory.
 - **Yaesu in C4FM:** with RFpix connected, switch the radio to C4FM. RFpix should stay connected and show **mode unknown**,
-  and **Send** should ask you to switch to FM or SSB.
+  and **Send** should ask you to switch to FM or SSB. The log says once per connection that the mode couldn't be read.
+- **If your computer falls behind** ("The sound processing is about N s behind" in the log): the line after it now says
+  where the time went. Please send the log, and say what else was running.
 - **The end of an RF-Hybrid picture on a slower computer:** receive a **DD90** and keep listening. The finished picture
   should show and be saved, even if it takes a few minutes. Please send the log: it says how long the last decode took.
 - **An RF-Hybrid picture from a recording** (**Play recording**): it should finish and be saved, even when the recording
