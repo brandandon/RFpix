@@ -1063,4 +1063,21 @@ public class SstvTests
         Assert.NotNull(got);
         Assert.True(got!.Complete);
     }
+
+    // ---- keeping up on a slower computer ----
+
+    [Fact]
+    public void A_long_picture_costs_little_to_receive()
+    {
+        // The slant was worked out again from every sync for each sound sample taken in, so the work grew as the
+        // picture went on, and KA9SQQ's laptop fell up to 30 s behind (Jan 1, 2027). The memory it took shows it:
+        // 18 GB for a Martin 1 then, a fraction of one now.
+        var m = SstvModes.Get(SstvMode.Martin1);
+        var audio = SstvEncoder.Audio(SstvEncoder.Fit(Pattern(320, 256), m), m);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        var got = Receive(audio, out _);
+        long used = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True(got!.Complete);
+        Assert.True(used < 1_000_000_000, $"{used / 1e9:0.0} GB of memory was taken and given back");
+    }
 }

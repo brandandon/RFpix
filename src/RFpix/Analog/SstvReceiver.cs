@@ -829,10 +829,16 @@ public sealed class SstvReceiver
                 if (gain > best) { best = gain; from = l; }
             }
             _jumps.Add((from, samples));
+            _fitted = null;
         }
 
-        // A straight line through the syncs found: where line 0 starts, and the line length.
-        private (double Start, double Length) Timing()
+        // A straight line through the syncs found: where line 0 starts, and the line length. Worked out once for the
+        // syncs, jumps and start as they are (anything that changes them clears it): it's asked for with every sample.
+        private (double, double)? _fitted;
+
+        private (double Start, double Length) Timing() => _fitted ??= Fit();
+
+        private (double Start, double Length) Fit()
         {
             if (_syncs.Count < 4) return (_start, _lineSamples);
             if (!_autoSlant)
@@ -1083,6 +1089,7 @@ public sealed class SstvReceiver
                     _noise = _noises.OrderBy(v => v).ElementAt(_noises.Count / 2);
                 }
                 _syncs.Add((line, (long)Math.Round(expected) + bestAt - _syncOffset * TrackRate / 1000));
+                _fitted = null;
                 _missedSyncs = 0;
                 return true;
             }
@@ -1134,6 +1141,7 @@ public sealed class SstvReceiver
             _start += (long)Math.Round(bestShift);
             // Syncs found where the old start put them are noise, unless they agree with the new one.
             _syncs.RemoveAll(s => Math.Abs(s.At - (_start + _lineSamples * s.Line)) > Ms(2));
+            _fitted = null;
             _missedSyncs = 0;
         }
 

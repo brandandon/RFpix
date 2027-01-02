@@ -236,6 +236,10 @@ public sealed class AppSettings
     /// check its own signal on another receiver (Dan, Dec 30, 2026); off saves a slower computer the work.</summary>
     public bool DecodeWhileSending { get; set; } = true;
 
+    /// <summary>Whether RFpix also listens for the other kinds of picture, to say when it hears one (Settings > Misc,
+    /// "Watch for other picture types"; Dan, Jan 1, 2027: off saves a slower computer the work).</summary>
+    public bool WatchOtherModes { get; set; } = true;
+
     /// <summary>How weak analog pixels are drawn (Receive tab, "Weak signals": Shorter guessing to start with, Own share,
     /// or No smoothing; chosen by Dan, Nov 28, 2026). New pictures follow it; a recent one can be drawn again.</summary>
     public RFpix.Analog.AnalogDrawing AnalogDrawing { get; set; } = RFpix.Analog.AnalogDrawing.ShorterGuessing;

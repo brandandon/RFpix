@@ -9,6 +9,9 @@
 //   - RF-Hybrid: a transmission found and its speed told from the pilots.
 // Once a kind is heard, its copy is reset and rests for 30 seconds (it only has to say it's there, not decode it),
 // so it costs little. The copies don't save, upload or log anything.
+//
+// It's the one part of the sound processing that can be done without, so it can be unticked (Settings > Misc, "Watch
+// for other picture types"), and it pauses by itself while the processing is behind (Dan, Jan 1, 2027: KA9SQQ's laptop).
 
 using RFpix.Analog;
 using RFpix.FmSignal;
@@ -26,6 +29,13 @@ public sealed class OtherSignals
     /// <summary>How long a kind's copy rests once it's been heard.</summary>
     public static readonly TimeSpan Rest = TimeSpan.FromSeconds(30);
 
+    /// <summary>The checks pause once the sound processing is more than this many seconds behind...</summary>
+    public const double PauseBehindSeconds = 5;
+
+    /// <summary>...and start again once it's this close to caught up, and <see cref="Rest"/> has gone by (so they don't
+    /// go on and off every few seconds).</summary>
+    public const double CaughtUpSeconds = 1;
+
     private readonly HamDrmReceiver _drm = new();
     private readonly FmSignalLiveReceiver _fm = new();
     private readonly HybridLiveReceiver _hybrid;
@@ -36,6 +46,11 @@ public sealed class OtherSignals
     private readonly long[] _restUntil = new long[4];       // by PictureMode
     private PictureMode? _listening;
     private readonly object _lock = new();
+    private long _pausedAt;
+    private bool _missed;                                   // sound has gone by unchecked: the copies start afresh
+
+    /// <summary>The checks have paused by themselves: the sound processing fell behind.</summary>
+    public bool Paused { get; private set; }
 
     /// <param name="inline">RF-Hybrid's search on the calling thread (tests), not on a worker.</param>
     public OtherSignals(bool inline = false)
@@ -54,8 +69,11 @@ public sealed class OtherSignals
     private long _lastDigital = long.MinValue / 2;
 
     /// <summary>The sound, with the kind the Receive tab is listening for (that one isn't checked here).
-    /// <paramref name="holdAnalog"/>: a digital picture is arriving, so no analog picture may start.</summary>
-    public void AddSamples(float[] samples, int count, int sampleRate, PictureMode listening, bool holdAnalog)
+    /// <paramref name="holdAnalog"/>: a digital picture is arriving, so no analog picture may start.
+    /// <paramref name="watch"/>: Settings > Misc "Watch for other picture types".
+    /// <paramref name="behind"/>: how many seconds behind the sound processing is.</summary>
+    public void AddSamples(float[] samples, int count, int sampleRate, PictureMode listening, bool holdAnalog,
+                           bool watch = true, double behind = 0)
     {
         lock (_lock)
         {
@@ -66,6 +84,10 @@ public sealed class OtherSignals
                 _listening = listening;
             }
             _samples += count;
+            if (!Paused && behind > PauseBehindSeconds) (Paused, _pausedAt) = (true, _samples);
+            else if (Paused && behind <= CaughtUpSeconds && _samples - _pausedAt >= Rest.TotalSeconds * sampleRate) Paused = false;
+            if (!watch || Paused) { _missed = true; return; }
+            if (_missed) { ResetAll(); _missed = false; }   // what the copies held no longer joins on
 
             if (listening != PictureMode.Drm && Awake(PictureMode.Drm))
             {
@@ -98,6 +120,7 @@ public sealed class OtherSignals
         {
             ResetAll();
             _listening = null;
+            Paused = _missed = false;
         }
     }
 

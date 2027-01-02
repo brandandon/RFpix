@@ -453,10 +453,8 @@ public partial class ReceivePage : UserControl, IDisposable
     private long _backlogNotedAt = long.MinValue / 2;
     private int _droppedNoted;
 
-    private void NoteBacklog(int count, int sampleRate)
+    private void NoteBacklog(double behind)
     {
-        if (count <= 0 || sampleRate <= 0) return;
-        double behind = _pump.Waiting * count / (double)sampleRate;
         int dropped = _pump.Dropped;
         if ((behind <= 5 && dropped == _droppedNoted) || Environment.TickCount64 - _backlogNotedAt < 30_000) return;
         _backlogNotedAt = Environment.TickCount64;
@@ -490,7 +488,8 @@ public partial class ReceivePage : UserControl, IDisposable
             (samples, count) = (source == _input ? _toReceiverRate : _toReceiverRatePlayed).Convert(samples, count, sampleRate);
             sampleRate = RFpix.Dsp.RateConverter.OutputRate;
         }
-        NoteBacklog(count, sampleRate);
+        double behind = sampleRate > 0 ? _pump.Waiting * (double)count / sampleRate : 0;   // seconds still waiting
+        NoteBacklog(behind);
         var e = new AudioSamplesEventArgs(samples, count, sampleRate);
         // RMS ("root mean square") is the usual way to measure how loud audio is.
         double sum = 0;
@@ -535,7 +534,7 @@ public partial class ReceivePage : UserControl, IDisposable
             _ => SoundTiming.Part.Analog,
         }, at);
         // ...and the other kinds, only to say they're heard (ReceivePage.Others.cs).
-        if (!notDecoded) _others.AddSamples(e.Samples, e.Count, e.SampleRate, AppSettings.Current.Mode, _sstv.HoldNewPictures);
+        if (!notDecoded) CheckOtherKinds(e, behind);
         at = _timing.Lap(SoundTiming.Part.OtherKinds, at);
         // The radio's sound is also kept for recording (the last 30 seconds, or all of it while recording).
         if (source == _input) _recorder.AddSamples(e.Samples, e.Count, e.SampleRate);

@@ -45,6 +45,11 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   ends right after the picture.
 - **Your files after Change folder…:** pick a new pictures folder on the **Gallery** page, then look at **Help > Logs and
   updates**: **Pictures** should show the new folder, and its **Open** button should open it.
+- **Analog pictures on a slower computer:** receiving one now takes much less of the processor, so the waterfall and the
+  picture should keep up with the radio. Do they, right to the end of a Martin 1 or Scottie 1? Please send the log.
+- **Watch for other picture types** (**Settings > Misc**): ticked, as it starts, **Analog Signal Detected** and the like
+  show as before. Untick it: no note, and the mode you're listening for is received as before. RFpix also pauses this by
+  itself when it falls more than 5 seconds behind, and the log says so.
 - **Decode while sending** (**Settings > Misc**): ticked, as it starts, your own signal from another receiver should be
   decoded as before. Untick it and send again: nothing of yours should be decoded, and receiving should carry on by itself
   when the send ends. On a slower computer, does sending run more smoothly unticked?
