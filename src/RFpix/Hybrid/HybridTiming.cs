@@ -46,16 +46,17 @@ public static partial class HybridPicture
     private sealed record Trace(Piece[] Pieces, double Step, double Offset);
 
     /// <summary>For the bench: how many pieces the trace sees (1: no jump).</summary>
-    internal static int CountPieces(float[] audio) => TraceTiming(audio)?.Pieces.Length ?? 1;
+    internal static int CountPieces(float[] audio) => TraceTiming(new Stretch(audio))?.Pieces.Length ?? 1;
 
     /// <summary>Traces the timing through the sound. Null when there's no jump to be sure of (or nothing to follow).</summary>
-    private static Trace? TraceTiming(float[] audio)
+    private static Trace? TraceTiming(Stretch sound)
     {
         const int Grid = 8;                       // samples between the timings tried (the guard's match is 192 wide each way)
+        var audio = sound.Audio;
         int n = FftSize, g = Guard, period = SymbolLength, states = period / Grid;
         int slots = (audio.Length - n - g) / period - 1;
         if (slots < 24) return null;
-        var (xr, xi) = Analytic(audio);
+        var (xr, xi) = sound.Analytic;
 
         // The guard's match at every timing of every symbol, against the sound's own strength there.
         var cr = new float[slots, states];
@@ -120,14 +121,14 @@ public static partial class HybridPicture
             spread = Math.Sqrt(spread / ((double)slots * states));
             if (round == 1) break;
             // Again, from the best path (below) with the first angle.
-            var (path, _, _) = BestPath(z, slots, states, period, Grid, spread, straight: false);
+            var (path, _, _) = BestPath(z, slots, states, period, Grid, spread, straight: false, sound.Cancel);
             Complex again = 0;
             for (int m = 0; m < slots; m++) again += new Complex(cr[m, path[m]], ci[m, path[m]]);
             if (again != Complex.Zero) turn = again;
         }
 
-        var (line, _, lineScore) = BestPath(z, slots, states, period, Grid, spread, straight: true);
-        var (bent, ppm, bentScore) = BestPath(z, slots, states, period, Grid, spread, straight: false);
+        var (line, _, lineScore) = BestPath(z, slots, states, period, Grid, spread, straight: true, sound.Cancel);
+        var (bent, ppm, bentScore) = BestPath(z, slots, states, period, Grid, spread, straight: false, sound.Cancel);
         _ = line;
         if (bentScore <= lineScore) return null;
 
@@ -164,20 +165,23 @@ public static partial class HybridPicture
     }
 
     /// <summary>The transmission read piece by piece, if its timing jumped or whole symbols were skipped; null if neither.</summary>
-    private static (Heard Heard, Trace Trace, double LateBy)? ReadPieces(float[] audio, HybridMode mode, Heard straight)
+    private static (Heard Heard, Trace Trace, double LateBy)? ReadPieces(Stretch sound, HybridMode mode, Heard straight)
     {
         (Heard Heard, Trace Trace, int Shift)? read = null;
-        if (TraceTiming(audio) is { } trace) read = RefinePieces(audio, mode, ListenPieces(audio, mode, trace));
+        if (TraceTiming(sound) is { } trace) read = RefinePieces(sound, mode, ListenPieces(sound, mode, trace));
         var t = straight.Timing;
-        var now = read ?? (straight, new Trace(new[] { new Piece(0, audio.Length, t.First, t.A) }, t.Step, t.Offset), t.Shift);
-        if (FollowSkips(audio, mode, now.Item1, now.Item2, now.Item3) is { } skipped) read = skipped;
+        var now = read ?? (straight, new Trace(new[] { new Piece(0, sound.Audio.Length, t.First, t.A) }, t.Step, t.Offset), t.Shift);
+        if (FollowSkips(sound, mode, now.Item1, now.Item2, now.Item3) is { } skipped) read = skipped;
         if (read is not { } pieces) return null;
-        for (int pass = 0; pass < 2; pass++) pieces = RefinePieces(audio, mode, pieces);
+        for (int pass = 0; pass < 2; pass++) pieces = RefinePieces(sound, mode, pieces);
         // Sound gained at the jumps moves the transmission's end later; sound lost, earlier.
         var p = pieces.Trace.Pieces;
         double Origin(Piece piece) => piece.First - piece.A * pieces.Trace.Step;
         return (pieces.Heard, pieces.Trace, Origin(p[^1]) - Origin(p[0]));
     }
+
+    /// <summary>The pieces read at each tuning tried (ListenPieces).</summary>
+    private sealed class PieceReads : Dictionary<double, (List<Complex[]> Windows, List<int> Starts)[]>;
 
     private const double NotThere = 0.2;   // how likely a symbol isn't there to be matched
 
@@ -186,7 +190,8 @@ public static partial class HybridPicture
 
     /// <summary>The most likely timing of every symbol, over a range of clock differences: one timing throughout, or
     /// (not <paramref name="straight"/>) jumping wherever that's worth more than JumpCost.</summary>
-    private static (int[] Path, double Ppm, double Score) BestPath(float[,] z, int slots, int states, int period, int grid, double spread, bool straight)
+    private static (int[] Path, double Ppm, double Score) BestPath(float[,] z, int slots, int states, int period, int grid, double spread, bool straight,
+                                                                       CancellationToken cancel)
     {
         // How strongly the guard matches along a straight or bent path, first roughly: the average of short blocks' peaks.
         double strength = 0;
@@ -214,7 +219,7 @@ public static partial class HybridPicture
 
         var ppms = Enumerable.Range(-12, 25).Select(i => i * 25.0).ToArray();
         var results = new (int[] Path, double Ppm, double Score)[ppms.Length];
-        Parallel.For(0, ppms.Length, i =>
+        Parallel.For(0, ppms.Length, new ParallelOptions { CancellationToken = cancel }, i =>
         {
             double ppm = ppms[i];
             var score = new double[states];
@@ -253,10 +258,14 @@ public static partial class HybridPicture
 
     /// <summary>Reads the symbols piece by piece. With <paramref name="known"/>, the pieces' symbols, tuning and whole tones
     /// are as given (RefinePieces); otherwise they're looked for, as Listen does.</summary>
-    private static (Heard Heard, Trace Trace, int Shift) ListenPieces(float[] audio, HybridMode mode, Trace trace, int? known = null)
+    /// <param name="reads">The first reading of the pieces, at each tuning tried, kept for the next speed searched
+    /// (it's the same for every speed of one signal shape).</param>
+    private static (Heard Heard, Trace Trace, int Shift) ListenPieces(Stretch sound, HybridMode mode, Trace trace, int? known = null,
+                                                                     PieceReads? reads = null)
     {
         int total = SyncSymbols + DataSymbols(mode), n = FftSize;
-        var (xr, xi) = Analytic(audio);
+        var audio = sound.Audio;
+        var (xr, xi) = sound.Analytic;
         int maxShift = Math.Min(4, FirstCarrier - 1);
         int lo = FirstCarrier - maxShift, hi = LastCarrier + maxShift;
         // A piece may have been moved to just before the sound begins: its first whole symbol is then the next one.
@@ -272,7 +281,7 @@ public static partial class HybridPicture
         (List<Complex[]> Windows, List<int> Starts)[] Read(double offset)
         {
             var all = new (List<Complex[]>, List<int>)[pieces.Length];
-            Parallel.For(0, pieces.Length, p =>
+            Parallel.For(0, pieces.Length, new ParallelOptions { CancellationToken = sound.Cancel }, p =>
             {
                 var piece = pieces[p];
                 var windows = new List<Complex[]>();
@@ -282,6 +291,7 @@ public static partial class HybridPicture
                 double origin = piece.First - piece.A * trace.Step;
                 for (int j = 0; ; j++)
                 {
+                    sound.Cancel.ThrowIfCancellationRequested();
                     double pos = piece.First + j * trace.Step + Guard - Early;
                     int at = (int)Math.Floor(pos);
                     if (at + n >= Math.Min(audio.Length, piece.End)) break;
@@ -307,16 +317,23 @@ public static partial class HybridPicture
         }
 
         double offsetUsed = trace.Offset;
-        var read = Read(offsetUsed);
+        // Before the pieces' symbols are known, the reading is the same whatever the speed: kept for the next.
+        (List<Complex[]> Windows, List<int> Starts)[] FirstRead(double offset)
+        {
+            if (reads is null) return Read(offset);
+            if (!reads.TryGetValue(offset, out var kept)) reads[offset] = kept = Read(offset);
+            return kept;
+        }
+        var read = known is null ? FirstRead(offsetUsed) : Read(offsetUsed);
         int shift = known ?? 0;
         double score = -1;
         if (known is null)
         {
-            var first = Place(read, mode, pieces, trace.Step, maxShift);
+            var first = Place(read, mode, pieces, trace.Step, maxShift, sound.Cancel);
             foreach (double coarse in new[] { -9 * ToneHz, 9 * ToneHz })
             {
-                var otherRead = Read(trace.Offset + coarse);
-                var other = Place(otherRead, mode, pieces, trace.Step, maxShift);
+                var otherRead = FirstRead(trace.Offset + coarse);
+                var other = Place(otherRead, mode, pieces, trace.Step, maxShift, sound.Cancel);
                 if (other.Score > first.Score * CoarseMargin) { first = other; read = otherRead; offsetUsed = trace.Offset + coarse; }
             }
             shift = first.Shift;
@@ -352,7 +369,8 @@ public static partial class HybridPicture
 
     /// <summary>Which symbols each piece holds, and the whole tones off tune: from the steady pilots' signs. Pieces follow
     /// on from each other (a jump shorter than half a symbol), unless a piece's own pilots say clearly it lost or gained more.</summary>
-    private static (double Score, int Shift, int[] A) Place((List<Complex[]> Windows, List<int> Starts)[] read, HybridMode mode, Piece[] pieces, double step, int maxShift)
+    private static (double Score, int Shift, int[] A) Place((List<Complex[]> Windows, List<int> Starts)[] read, HybridMode mode, Piece[] pieces, double step, int maxShift,
+                                                            CancellationToken cancel)
     {
         int total = SyncSymbols + DataSymbols(mode), count = pieces.Length;
         var signs = PilotSigns;
@@ -363,9 +381,17 @@ public static partial class HybridPicture
         int span = follow[^1] + read[^1].Windows.Count + MostSymbolsLost;
         int longest = Enumerable.Range(0, count).MaxBy(p => read[p].Windows.Count);
 
+        // For matching every place of the first piece at once (AddMatch): the pieces' turns laid out as they follow on.
+        int back = -follow.Min(), laid = Enumerable.Range(0, count).Max(p => follow[p] + read[p].Windows.Count) + back;
+        int size = 1;
+        while (size < total + span + laid) size <<= 1;
+        var spectrum = SignSpectrum(mode, size);
+        var re = new double[size];
+        var im = new double[size];
         (double Score, int Shift, int[] A) best = (-1, 0, follow);
         for (int shift = -maxShift; shift <= maxShift; shift++)
         {
+            cancel.ThrowIfCancellationRequested();
             var turns = read.Select(r =>
             {
                 var d = new Complex[Math.Max(r.Windows.Count - 1, 0), 3];
@@ -388,17 +414,21 @@ public static partial class HybridPicture
             static double Size(Complex[] v) => v[0].Magnitude + v[1].Magnitude + v[2].Magnitude;
 
             // How well every place for the first piece fits: with the rest following on, and by the longest piece alone.
-            var together = new double[span + total];
-            var alone = new double[span + total];
-            Parallel.For(0, span + total, i =>
+            double[] Everywhere(IEnumerable<int> which)
             {
-                var sum = new Complex[3];
-                for (int p = 0; p < count; p++) Add(p, i - span + follow[p], sum);
-                together[i] = Size(sum);
-                var one = new Complex[3];
-                Add(longest, i - span + follow[longest], one);
-                alone[i] = Size(one);
-            });
+                // Each piece's turns at its place after the first (back: should a piece follow on from before it).
+                var sums = new Complex[3][];
+                for (int q = 0; q < 3; q++) sums[q] = new Complex[laid];
+                foreach (int p in which)
+                    for (int j = 0; j < turns[p].GetLength(0); j++)
+                        for (int q = 0; q < 3; q++) sums[q][j + follow[p] + back] += turns[p][j, q];
+                // Turn m of the sums is symbol m - back + A; A runs from -span, so place i is A = i - span.
+                var scores = new double[span + total];
+                for (int q = 0; q < 3; q++) AddMatch(TurnSpectrum(sums[q], size), spectrum, scores, span + back, re, im);
+                return scores;
+            }
+            var together = Everywhere(Enumerable.Range(0, count));
+            var alone = Everywhere(new[] { longest });
             foreach (int start in new[] { Array.IndexOf(together, together.Max()), Array.IndexOf(alone, alone.Max()) }.Distinct())
             {
                 // Outward from the longest piece, each piece where it adds most (following on, unless clearly not).
@@ -438,7 +468,7 @@ public static partial class HybridPicture
 
     /// <summary>Refines the tuning, each piece's place and the clocks' difference from the pilots, as RefineTimed does for
     /// a transmission without jumps.</summary>
-    private static (Heard Heard, Trace Trace, int Shift) RefinePieces(float[] audio, HybridMode mode, (Heard Heard, Trace Trace, int Shift) read)
+    private static (Heard Heard, Trace Trace, int Shift) RefinePieces(Stretch sound, HybridMode mode, (Heard Heard, Trace Trace, int Shift) read)
     {
         var (heard, trace, shift) = read;
         int total = SyncSymbols + DataSymbols(mode);
@@ -494,13 +524,13 @@ public static partial class HybridPicture
             double w = mine.Sum(o => o.Weight), mx = mine.Sum(o => o.Weight * o.Symbol) / w, mp = mine.Sum(o => o.Weight * o.Phase) / w;
             return piece with { First = piece.First - mp * toSamples + dStep * (mx - piece.A) };
         }).ToArray();
-        return ListenPieces(audio, mode, new Trace(moved, step, trace.Offset + dHz), shift);
+        return ListenPieces(sound, mode, new Trace(moved, step, trace.Offset + dHz), shift);
     }
 
     /// <summary>A jump of very nearly a whole number of symbols (25.3 ms each) leaves the timing where it was, but every
     /// symbol after it is another one than it seems: seen from the steady pilots' signs, which never repeat their pattern.
     /// Followed symbol by symbol, as TraceTiming does the timing. Null when no symbols were skipped.</summary>
-    private static (Heard Heard, Trace Trace, int Shift)? FollowSkips(float[] audio, HybridMode mode, Heard heard, Trace trace, int shift)
+    private static (Heard Heard, Trace Trace, int Shift)? FollowSkips(Stretch sound, HybridMode mode, Heard heard, Trace trace, int shift)
     {
         int total = SyncSymbols + DataSymbols(mode), states = 2 * MostSymbolsLost + 1;
         var signs = PilotSigns;
@@ -563,7 +593,7 @@ public static partial class HybridPicture
         var cut = new List<Piece>();
         foreach (var piece in trace.Pieces)
         {
-            int count = (int)Math.Ceiling((Math.Min(piece.End, audio.Length) - piece.First) / trace.Step), begin = 0;
+            int count = (int)Math.Ceiling((Math.Min(piece.End, sound.Audio.Length) - piece.First) / trace.Step), begin = 0;
             int Skip(int j) => skip[Math.Clamp(j + piece.A, 0, total - 1)];
             for (int j = 1; j <= count; j++)
             {
@@ -573,6 +603,6 @@ public static partial class HybridPicture
                 begin = j;
             }
         }
-        return ListenPieces(audio, mode, trace with { Pieces = cut.ToArray() }, shift);
+        return ListenPieces(sound, mode, trace with { Pieces = cut.ToArray() }, shift);
     }
 }

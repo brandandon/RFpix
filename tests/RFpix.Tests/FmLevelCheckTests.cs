@@ -85,4 +85,13 @@ public class FmLevelCheckTests
         Assert.Empty(reception.Files);
         Assert.All(reception.Frames, f => Assert.Null(f.Mode));
     }
+
+    [Fact]
+    public void The_quietest_or_loudest_step_offers_another_check()
+    {
+        Assert.Contains("lower level", RFpix.Views.SendPage.RunAgain(0, -29));
+        for (int step = 1; step < FmLevelCheck.Steps - 1; step++) Assert.Null(RFpix.Views.SendPage.RunAgain(step, -20));
+        Assert.Contains("higher level", RFpix.Views.SendPage.RunAgain(FmLevelCheck.Steps - 1, -14));
+        Assert.Contains("radio's own audio input", RFpix.Views.SendPage.RunAgain(FmLevelCheck.Steps - 1, 0));
+    }
 }

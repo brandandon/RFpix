@@ -63,7 +63,9 @@ public sealed partial class RadioConnection
 
     private void HamlibDataModeOn()
     {
-        Check(HamlibNative.rig_get_mode(Rig, HamlibNative.VfoCurrent, out ulong mode, out _), "Couldn't read the mode");
+        int read = HamlibNative.rig_get_mode(Rig, HamlibNative.VfoCurrent, out ulong mode, out _);
+        if (Math.Abs(read) == HamlibInvalid) mode = 0;   // a mode Hamlib can't name (C4FM): left as it is, below
+        else Check(read, "Couldn't read the mode");
         string name = ModeName(mode);
         if (mode is HamlibNative.ModePktFm or HamlibNative.ModePktUsb or HamlibNative.ModePktLsb)
         {

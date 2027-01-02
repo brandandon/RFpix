@@ -52,13 +52,25 @@ public static class AppLog
         Info("RFpix", $"RFpix {Version} started.");
         Info("RFpix", $"Computer: {RuntimeInformation.OSDescription}, {RuntimeInformation.OSArchitecture}" +
                       $" (RFpix running as {RuntimeInformation.ProcessArchitecture}), .NET {Environment.Version}");
+        Info("RFpix", Computer.Describe());
     }
 
+    /// <summary>Each line's area and words, for tests.</summary>
+    internal static event Action<string, string>? Written;
+
     /// <summary>Something that happened. <paramref name="area"/> is the part of RFpix: "Radio", "Send"...</summary>
-    public static void Info(string area, string message) => _file?.Write(DateTime.Now, area, message, error: false);
+    public static void Info(string area, string message)
+    {
+        _file?.Write(DateTime.Now, area, message, error: false);
+        Written?.Invoke(area, message);
+    }
 
     /// <summary>Something that went wrong (usually what RFpix showed on the screen).</summary>
-    public static void Error(string area, string message) => _file?.Write(DateTime.Now, area, message, error: true);
+    public static void Error(string area, string message)
+    {
+        _file?.Write(DateTime.Now, area, message, error: true);
+        Written?.Invoke(area, message);
+    }
 
     /// <summary>Hamlib's own lines, each with the time it said it.</summary>
     public static void Hamlib(IEnumerable<(DateTime When, string Text)> lines)

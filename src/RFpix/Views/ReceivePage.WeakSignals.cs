@@ -25,6 +25,7 @@ public partial class ReceivePage
         public string Note { get; set; } = "";                   // "Saved as …", or why it wasn't
         public string? GalleryPath { get; set; }                 // its file in the Gallery, if it was kept there
         public Task<string?>? WebsiteCopy { get; set; }          // its website copy being made, if one was
+        public RFpix.Upload.StampFacts? Facts { get; set; }      // what that copy says about it
         public DateTime At { get; } = DateTime.Now;
         public object? Bitmap { get; set; }                      // what's on the screen for it
     }
@@ -109,6 +110,14 @@ public partial class ReceivePage
         if (_kept.Count == 0 || DateTime.Now - _kept[^1].At > TimeSpan.FromSeconds(20)) return;
         var last = _kept[^1];
         if (!last.Caption.Contains("  ·  from ")) last.Caption += $"  ·  from {call}";
+    }
+
+    private static async Task RedoWebsiteCopy(KeptAnalog kept, DecodedPicture picture)
+    {
+        if (kept.WebsiteCopy is not { } making || await making is not { } copy || kept.Facts is not { } facts) return;
+        bool replaced = await Task.Run(() => RFpix.Upload.UploadService.ReplaceCopy(copy, picture, facts));
+        AppLog.Info("Receive", replaced ? $"Its website copy {Path.GetFileName(copy)} replaced before uploading."
+                                        : "Its website copy was uploaded already: the website keeps it as it was.");
     }
 
     /// <summary>The kept picture on the screen: the earlier one being looked at, or the newest if the screen
@@ -245,12 +254,6 @@ public partial class ReceivePage
                 ShowError($"Drew the picture again, but couldn't replace \"{Path.GetFileName(path)}\" in the Gallery: {ex.Message}");
             }
         }
-        if (kept.WebsiteCopy is { } making && await making is { } copy)
-        {
-            var when = kept.Picture.Ended;
-            bool replaced = await Task.Run(() => RFpix.Upload.UploadService.ReplaceCopy(copy, picture, when));
-            AppLog.Info("Receive", replaced ? $"Its website copy {Path.GetFileName(copy)} replaced before uploading."
-                                            : "Its website copy was uploaded already: the website keeps it as it was.");
-        }
+        await RedoWebsiteCopy(kept, picture);
     }
 }

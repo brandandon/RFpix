@@ -21,6 +21,42 @@ signed. Click **More info**, then **Run anyway**.
 Your settings live in %AppData%\RFpix, and your received pictures, recordings and test results
 in Documents\RFpix. Uninstalling asks whether to remove the settings, and never removes your files.
 
+## Help in two tabs, a Quick start, and more on website copies (new in v0.9.6 beta)
+
+- **Help:** the first time you open it, does it show **Quick start**? Open another section, close RFpix, reopen it: does Help
+  open where you left it? Are the tabs and buttons large enough to read, and does **A+** still enlarge the manual?
+- **Help > Logs and updates:** **Check for new versions now**, **Save log for help**, **Open log folder** and each **Open**
+  under **Your files** should all work.
+- **Website copies** (**Settings > FTP server**): tick **Band**, **Frequency** and **Mode**, type a few words of your own,
+  click **Save**, then receive a picture. Is each part right on the copy? With the radio disconnected, band and frequency
+  should be left off. A long line goes onto a second one.
+- **Level check** (RF-FM+): if step 1 or step 6 comes out best, **Run the level check again** should appear under
+  **Use this level**, and run a new check around the new level.
+- **RF-Hybrid on a slower computer:** looking for a picture now takes much less of the processor, and a search that's given
+  up on stops. Are RF-Hybrid pictures found as before? On an older or budget computer, does it keep up now? Please send the
+  log either way (**Help > Logs and updates > Save log for help**): it now says the processor and memory.
+- **Yaesu in C4FM:** with RFpix connected, switch the radio to C4FM. RFpix should stay connected and show **mode unknown**,
+  and **Send** should ask you to switch to FM or SSB. The log says once per connection that the mode couldn't be read.
+- **If your computer falls behind** ("The sound processing is about N s behind" in the log): the line after it now says
+  where the time went. Please send the log, and say what else was running.
+- **The end of an RF-Hybrid picture on a slower computer:** receive a **DD90** and keep listening. The finished picture
+  should show and be saved, even if it takes a few minutes. Please send the log: it says how long the last decode took.
+- **An RF-Hybrid picture from a recording** (**Play recording**): it should finish and be saved, even when the recording
+  ends right after the picture.
+- **Your files after Change folder…:** pick a new pictures folder on the **Gallery** page, then look at **Help > Logs and
+  updates**: **Pictures** should show the new folder, and its **Open** button should open it.
+- **Analog pictures on a slower computer:** receiving one now takes much less of the processor, so the waterfall and the
+  picture should keep up with the radio. Do they, right to the end of a Martin 1 or Scottie 1? Please send the log.
+- **Weak Robot 36 pictures** (ISS passes, for one): where the signal fades, the picture should turn to plain speckle,
+  without the blue stripes running down it that it had before, and a weak picture should hold its colors better. Please
+  send the pictures and the log, and a recording if you had **Record each picture** on.
+- **Watch for other picture types** (**Settings > Misc**): ticked, as it starts, **Analog Signal Detected** and the like
+  show as before. Untick it: no note, and the mode you're listening for is received as before. RFpix also pauses this by
+  itself when it falls more than 5 seconds behind, and the log says so.
+- **Decode while sending** (**Settings > Misc**): ticked, as it starts, your own signal from another receiver should be
+  decoded as before. Untick it and send again: nothing of yours should be decoded, and receiving should carry on by itself
+  when the send ends. On a slower computer, does sending run more smoothly unticked?
+
 ## RF-Hybrid through sound that skips, and a radio link that stays busy (new in v0.9.5 beta)
 
 **RF-Hybrid when the sound skips:** a web receiver's stream that stutters, or a busy computer, can lose or repeat a few

@@ -88,6 +88,16 @@ internal static class SendSupport
     /// <summary>True while a transmission is going out.</summary>
     public static bool IsSending => Volatile.Read(ref _sending) == 1;
 
+    /// <summary>True while the sound itself is going out, not while a transmission is still being prepared (the radio is
+    /// still receiving then).</summary>
+    public static bool OnTheAir
+    {
+        get => _onTheAir;
+        internal set => _onTheAir = value;     // (set here as a transmission goes out; tests set it too)
+    }
+
+    private static volatile bool _onTheAir;
+
     private static async Task SendSoundCoreAsync(Func<float[]> makeSound, string what, IAudioOutput output,
                                                  Func<double> level, Action<string> status, IProgress<double> progress,
                                                  CancellationToken cancel, TimeSpan? leadIn, bool hamDrm)
@@ -105,6 +115,9 @@ internal static class SendSupport
             status("Connecting to the radio…");
             radio = await RadioService.ConnectIfNeededAsync(radioSettings);   // (if Settings connected meanwhile, that one)
         }
+        // In a mode that can't be named (C4FM on a Yaesu) nothing would go out: say what to do instead of keying.
+        if (radio is not null && await Task.Run(radio.InUnnamedMode, cancel))
+            throw new RadioException("The radio is in a mode RFpix can't use (C4FM, for one). Switch it to FM or SSB, then send again.");
         // RFpix's FM treble boost, only when the picture goes out in data mode (DATA-FM, FM-D), which radios send
         // flat: the radio already in it, or switched to it by RFpix as it keys. In plain FM the radio adds the boost
         // itself, and RFpix's on top would boost the treble twice (N9UE's FT-991A, Nov 27, 2026).
@@ -136,11 +149,14 @@ internal static class SendSupport
                                 $"{(keyed ? "keyed by RFpix" : "by VOX")}, level {LevelLabel(AppSettings.Current.TransmitLevelDb)}" +
                                 (boost ? ", with FM's treble boost (sent in data mode, which radios send flat)."
                                  : fm == FmKind.Fm ? ", without RFpix's treble boost (in plain FM the radio adds it)." : "."));
+            if (!AppSettings.Current.DecodeWhileSending)
+                AppLog.Info("Send", "Decode while sending is unticked (Settings > Misc): nothing new is decoded while this goes out.");
             var shown = new Progress<double>(f =>
             {
                 progress.Report(f);
                 status($"Transmitting {what}: {f * seconds:0} of {seconds:0} s{mode}");
             });
+            OnTheAir = true;
             await Transmission.SendAsync(sound, output, device.Id, radio, level, shown, cancel);
             AppLog.Info("Send", $"Finished transmitting {what}.");
         }
@@ -158,6 +174,7 @@ internal static class SendSupport
         }
         finally
         {
+            OnTheAir = false;
             if (radio is not null) radio.DataModeSwitched -= OnDataMode;
         }
     }
@@ -238,7 +255,8 @@ internal static class SendSupport
                 profile.SignalText, profile.FmMode is null ? profile.ReedSolomon : null));
             RaiseGalleryChanged();
             var picture = fitted.File;
-            _ = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(picture, when, PictureKind.Digital, sent: true));
+            var facts = new RFpix.Upload.StampFacts(when, RadioService.Last?.Hz, profile.FmMode is null ? "DRM" : "RF-FM+");
+            _ = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(picture, facts, PictureKind.Digital, sent: true));
             return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -250,11 +268,12 @@ internal static class SendSupport
     /// <summary>Notes an analog SSTV picture about to go out: saved (as a JPEG of exactly what's sent)
     /// in the Sent folder for the Gallery, and copied for the website if that's set. Returns a problem, or null.</summary>
     public static string? RecordSentAnalog(DecodedPicture picture, string name, SstvModeInfo mode, string callsign) =>
-        RecordSentPicture(picture, name, $"Analog SSTV  ·  {mode.Name}", callsign, PictureKind.Analog);
+        RecordSentPicture(picture, name, $"Analog SSTV  ·  {mode.Name}", callsign, PictureKind.Analog, mode.Name);
 
     /// <summary>Saves a picture sent as it went out (analog SSTV or RF-Hybrid) in the Gallery's Sent folder,
     /// described as <paramref name="how"/>, and a copy for the website (its kind's folder).</summary>
-    public static string? RecordSentPicture(DecodedPicture picture, string name, string how, string callsign, PictureKind kind)
+    public static string? RecordSentPicture(DecodedPicture picture, string name, string how, string callsign, PictureKind kind,
+                                            string? mode = null)
     {
         try
         {
@@ -262,7 +281,8 @@ internal static class SendSupport
             string path = GalleryIndex.SaveSent(SentFolder, name, Pictures.EncodeJpeg(picture, 92), when);
             GalleryIndex.Add(SentFolder, new GalleryEntry(Path.GetFileName(path), when, name, callsign, how));
             RaiseGalleryChanged();
-            _ = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(picture, when, kind, sent: true));
+            var facts = new RFpix.Upload.StampFacts(when, RadioService.Last?.Hz, mode ?? kind.Name());
+            _ = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(picture, facts, kind, sent: true));
             return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PictureException)

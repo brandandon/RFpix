@@ -29,6 +29,15 @@ public class ManualTextTests
     }
 
     [Fact]
+    public void The_manual_has_a_Quick_start_before_Part_1()
+    {
+        var sections = ManualText.Sections(ManualText.Manual()).ToList();
+        int quick = sections.FindIndex(s => s.Title == "Quick start");
+        Assert.InRange(quick, 0, 2);
+        Assert.Equal(quick, ManualText.SectionOf(sections, "quick-start"));
+    }
+
+    [Fact]
     public void A_section_runs_to_the_next_heading_of_its_level_and_its_number_is_ignored()
     {
         var md = "# Manual\n### 13. Settings\nA\n#### Misc\nB\n### 14. Troubleshooting\nC\n#### Receiving\nD\n### 15. Glossary\nE";

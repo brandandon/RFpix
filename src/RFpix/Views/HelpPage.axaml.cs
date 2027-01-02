@@ -1,7 +1,8 @@
-// HelpPage.axaml.cs - the Help page (HelpPage.axaml): RFpix's version and a check for new versions, the log (moved from
-// Settings > Misc, Dan, Dec 5, 2026), where RFpix keeps its files, and the user manual, shown from the copy RFpix
-// carries (Help/ManualText.cs), so the two can't drift apart: the whole manual since Dec 20, 2026 (Dan), a section at a
-// time, with a contents list, a search, its pictures, and links inside it that go to that part of it.
+// HelpPage.axaml.cs - the Help page (HelpPage.axaml), in two tabs since Dec 26, 2026 (Dan). Manual: the user manual,
+// shown from the copy RFpix carries (Help/ManualText.cs), so the two can't drift apart: the whole manual since
+// Dec 20, 2026, a section at a time, with a contents list, a search, its pictures, and links inside it that go to
+// that part of it. Logs and updates: RFpix's version and a check for new versions, the log (moved from Settings >
+// Misc, Dec 5, 2026), and where RFpix keeps its files.
 
 using System.Reflection;
 using Avalonia;
@@ -64,7 +65,7 @@ public partial class HelpPage : UserControl
     /// <summary>Ctrl (Command on a Mac) with +, − or 0, as in a web browser.</summary>
     private void OnSizeKey(object? sender, KeyEventArgs e)
     {
-        if (e.Handled || !IsEffectivelyVisible || !Zooming(e.KeyModifiers)) return;
+        if (e.Handled || !IsEffectivelyVisible || Tabs.SelectedItem != ManualTab || !Zooming(e.KeyModifiers)) return;
         int? size = e.Key switch
         {
             Key.OemPlus or Key.Add => HelpTextSize.Next(_percent, larger: true),
@@ -223,8 +224,18 @@ public partial class HelpPage : UserControl
 
     // ---- your files ----
 
+    // The page is kept while another shows, so the folders are listed afresh each time it comes back: the pictures folder
+    // may have been changed on the Gallery page since (Dec 29, 2026: the old one stayed listed until RFpix was restarted).
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == IsVisibleProperty && change.GetNewValue<bool>()) ShowFiles();
+    }
+
     private void ShowFiles()
     {
+        FilesGrid.Children.Clear();
+        FilesGrid.RowDefinitions.Clear();
         var rows = new (string What, string Folder)[]
         {
             ("Pictures (received and sent)", RFpix.Gallery.PictureFolders.Root),
@@ -239,7 +250,7 @@ public partial class HelpPage : UserControl
             FilesGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             var label = new TextBlock { Text = what, VerticalAlignment = VerticalAlignment.Center };
             var path = new TextBlock { Text = folder, Classes = { "Hint" }, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-            var open = new Button { Content = "Open", FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+            var open = new Button { Content = "Open", FontSize = 17, Padding = new Thickness(14, 6), VerticalAlignment = VerticalAlignment.Center };
             open.Click += async (_, _) => await OpenFolder(folder, FilesStatus);
             Grid.SetRow(label, i); Grid.SetRow(path, i); Grid.SetRow(open, i);
             Grid.SetColumn(path, 1); Grid.SetColumn(open, 2);
@@ -268,9 +279,16 @@ public partial class HelpPage : UserControl
             ManualPanel.Children.Add(new TextBlock { Text = "The user manual isn't in this copy of RFpix: click The manual online.", TextWrapping = TextWrapping.Wrap });
             return;
         }
-        // Where it was left (Dan, Dec 20, 2026), Troubleshooting the first time.
-        int first = AppSettings.Current.HelpSection is { } saved && ManualText.SectionOf(_sections, saved) is int s ? s
-            : _sections.ToList().FindIndex(x => x.Title == "Troubleshooting") is int t and >= 0 ? t : 0;
+        // The Quick start the first time (Dan, Dec 26, 2026), also for those who used an earlier Help page, then where it
+        // was left (Dec 20, 2026).
+        int quick = Math.Max(0, _sections.ToList().FindIndex(x => x.Title == "Quick start"));
+        int first = AppSettings.Current.HelpQuickStartShown && AppSettings.Current.HelpSection is { } saved
+                    && ManualText.SectionOf(_sections, saved) is int s ? s : quick;
+        if (!AppSettings.Current.HelpQuickStartShown)
+        {
+            AppSettings.Current.HelpQuickStartShown = true;
+            AppSettings.Current.Save();
+        }
         ShowSection(first, null, null);
     }
 

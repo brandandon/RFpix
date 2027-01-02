@@ -419,18 +419,25 @@ public partial class ReceivePage : UserControl, IDisposable
     private readonly List<float> _corrected = new();
     private float[] _correctedArray = Array.Empty<float>();
 
+    // The radio's sound taken in while RFpix was transmitting, with Settings > Misc "Decode while sending" unticked:
+    // marked as it arrives, since the processing may run well behind (a slower computer, which the box is for).
+    private readonly object _heardWhileSending = new();
+    private float[] _silence = Array.Empty<float>();
+
     // On the sound card's (or player's) thread: just hand the chunk over and return.
     private void OnSamples(object? sender, AudioSamplesEventArgs e)
     {
+        object? from = sender == _input && SendSupport.OnTheAir && !AppSettings.Current.DecodeWhileSending
+            ? _heardWhileSending : sender;                     // (a recording played is always decoded)
         if (sender == _input && _clockCorrector is { } corrector)
         {
             _corrected.Clear();
             corrector.Process(e.Samples.AsSpan(0, e.Count), _corrected);
             if (_correctedArray.Length < _corrected.Count) _correctedArray = new float[_corrected.Count * 2];
             _corrected.CopyTo(_correctedArray);
-            _pump.Add(_correctedArray, _corrected.Count, e.SampleRate, sender);
+            _pump.Add(_correctedArray, _corrected.Count, e.SampleRate, from);
         }
-        else _pump.Add(e.Samples, e.Count, e.SampleRate, sender);
+        else _pump.Add(e.Samples, e.Count, e.SampleRate, from);
     }
 
     // On the pump's worker thread, chunk by chunk, in order.
@@ -441,26 +448,31 @@ public partial class ReceivePage : UserControl, IDisposable
     private int _rateLogged;
 
     // For the log (Dec 20, 2026): when the sound processing falls more than 5 s behind, or sound is lost because it
-    // fell 30 s behind; at most once every 30 s.
+    // fell 30 s behind; at most once every 30 s. With it, where the time went (SoundTiming.cs; Dec 31).
+    private readonly SoundTiming _timing = new();
     private long _backlogNotedAt = long.MinValue / 2;
     private int _droppedNoted;
 
-    private void NoteBacklog(int count, int sampleRate)
+    private void NoteBacklog(double behind)
     {
-        if (count <= 0 || sampleRate <= 0) return;
-        double behind = _pump.Waiting * count / (double)sampleRate;
         int dropped = _pump.Dropped;
         if ((behind <= 5 && dropped == _droppedNoted) || Environment.TickCount64 - _backlogNotedAt < 30_000) return;
         _backlogNotedAt = Environment.TickCount64;
         AppLog.Info("Sound", $"The sound processing is about {behind:0} s behind"
                              + (dropped > _droppedNoted ? $", and {dropped - _droppedNoted} chunks of sound were lost (the computer is too busy)." : "."));
         _droppedNoted = dropped;
+        if (_timing.Summary() is { } where) AppLog.Info("Sound", where);
     }
 
     private bool _badSamplesLogged;
 
     private void ProcessSamples(float[] samples, int count, int sampleRate, object? source)
     {
+        long began = _timing.Begin();
+        // The radio's sound all the same (waterfall, level, recording); only the receivers don't get it, below.
+        bool notDecoded = source == _heardWhileSending;
+        if (notDecoded) source = _input;
+        _fromRecording = source == _player;
         if (CleanSound.Clean(samples, count) is > 0 and int bad && !_badSamplesLogged)
         {
             _badSamplesLogged = true;
@@ -476,7 +488,8 @@ public partial class ReceivePage : UserControl, IDisposable
             (samples, count) = (source == _input ? _toReceiverRate : _toReceiverRatePlayed).Convert(samples, count, sampleRate);
             sampleRate = RFpix.Dsp.RateConverter.OutputRate;
         }
-        NoteBacklog(count, sampleRate);
+        double behind = sampleRate > 0 ? _pump.Waiting * (double)count / sampleRate : 0;   // seconds still waiting
+        NoteBacklog(behind);
         var e = new AudioSamplesEventArgs(samples, count, sampleRate);
         // RMS ("root mean square") is the usual way to measure how loud audio is.
         double sum = 0;
@@ -488,13 +501,22 @@ public partial class ReceivePage : UserControl, IDisposable
         if (e.Count > 0) _latestRms = (float)Math.Sqrt(sum / e.Count);
 
         // Feed the same audio to the waterfall's spectrum analyzer...
+        long at = _timing.Now();
         _analyzer.AddSamples(e.Samples, e.Count, e.SampleRate);
+        at = _timing.Lap(SoundTiming.Part.Waterfall, at);
         // ...and to the receiver for the kind picked (ReceivePage.Listen.cs): DRM (HamDRM), RF-FM+, analog SSTV,
-        // or RF-Hybrid.
+        // or RF-Hybrid. While sound isn't to be decoded they get nothing, which is what saves the work; only a picture
+        // already arriving is given silence until it's finished, as when a signal stops (pieces of a file are kept).
+        var heard = e.Samples;
+        if (notDecoded)
+        {
+            if (_silence.Length < e.Count) _silence = new float[e.Count];
+            heard = _silence;
+        }
         var listen = ListenNow();
-        if (listen == ListenFor.Drm) _receiver.AddSamples(e.Samples, e.Count, e.SampleRate);
-        if (listen == ListenFor.Fm) _fm.AddSamples(e.Samples, e.Count, e.SampleRate);
-        if (listen == ListenFor.Hybrid) _hybrid.AddSamples(e.Samples, e.Count, e.SampleRate);
+        if (listen == ListenFor.Drm && (!notDecoded || _receiver.Heard is not null)) _receiver.AddSamples(heard, e.Count, e.SampleRate);
+        if (listen == ListenFor.Fm && (!notDecoded || _fm.Heard is not null)) _fm.AddSamples(heard, e.Count, e.SampleRate);
+        if (listen == ListenFor.Hybrid && (!notDecoded || _hybrid.Heard is not null)) _hybrid.AddSamples(heard, e.Count, e.SampleRate);
         // While a digital transmission arrives (HamDRM with its settings read, RFpix's FM signal or RF-Hybrid),
         // and for 10 seconds after, no new analog picture starts: its sound can briefly look like one.
         _samplesHeard += e.Count;
@@ -502,11 +524,22 @@ public partial class ReceivePage : UserControl, IDisposable
         _sstv.HoldNewPictures = _samplesHeard - _lastDigitalAt < DigitalHoldSeconds * (long)e.SampleRate;
         _sstv.AutoSlant = AppSettings.Current.AutoSlant;
         _sstv.Drawing = AppSettings.Current.AnalogDrawing;
-        if (listen == ListenFor.Analog && e.SampleRate == RFpix.Analog.SstvReceiver.InputRate) _sstv.AddSamples(e.Samples.AsSpan(0, e.Count));
+        if (notDecoded) _sstv.End();   // an analog picture part way through is finished as far as it got
+        else if (listen == ListenFor.Analog && e.SampleRate == RFpix.Analog.SstvReceiver.InputRate) _sstv.AddSamples(e.Samples.AsSpan(0, e.Count));
+        at = _timing.Lap(listen switch
+        {
+            ListenFor.Drm => SoundTiming.Part.HamDrm,
+            ListenFor.Fm => SoundTiming.Part.RfFm,
+            ListenFor.Hybrid => SoundTiming.Part.RfHybrid,
+            _ => SoundTiming.Part.Analog,
+        }, at);
         // ...and the other kinds, only to say they're heard (ReceivePage.Others.cs).
-        _others.AddSamples(e.Samples, e.Count, e.SampleRate, AppSettings.Current.Mode, _sstv.HoldNewPictures);
+        if (!notDecoded) CheckOtherKinds(e, behind);
+        at = _timing.Lap(SoundTiming.Part.OtherKinds, at);
         // The radio's sound is also kept for recording (the last 30 seconds, or all of it while recording).
         if (source == _input) _recorder.AddSamples(e.Samples, e.Count, e.SampleRate);
+        _timing.Lap(SoundTiming.Part.Recording, at);
+        _timing.Done(began, e.Count, e.SampleRate);
     }
 
     // Lost sound, logged as well as shown (Nov 27, 2026: N9UE's pictures stopped completing at a good signal
@@ -806,6 +839,16 @@ public partial class ReceivePage : UserControl, IDisposable
     private static string AnalogFolder => PictureFolders.ReceivedAnalog;
     private static string HybridFolder => PictureFolders.ReceivedHybrid;
 
+    /// <summary>What's written on a received picture's website copy. The radio's frequency only when the picture came
+    /// through the radio: not from a recording being played, or from This PC's sound (a KiwiSDR in the browser).</summary>
+    private RFpix.Upload.StampFacts ReceivedFacts(DateTime when, string mode) =>
+        new(when, _fromRecording || RFpix.Audio.PcSound.Is(AppSettings.Current.InputDeviceId) ? null : RFpix.Radio.RadioService.Last?.Hz,
+            mode);
+
+    // Whether the sound last processed was a recording's. Not _player.IsRunning: a picture still arriving as a recording
+    // ends is finished after the player has stopped.
+    private volatile bool _fromRecording;
+
     // Counts received pictures, so a slow decode can't replace a newer picture on the screen.
     private int _pictureCount;
 
@@ -824,7 +867,8 @@ public partial class ReceivePage : UserControl, IDisposable
             SendSupport.RaiseGalleryChanged();
             // A JPEG copy for the website, stamped with the time (Settings, FTP server tab).
             var data = file.Data;
-            if (PictureFormats.Detect(data) is not null) _ = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(data, when, PictureKind.Digital));
+            var facts = ReceivedFacts(when, file.SentAs is null ? "DRM" : "RF-FM+");
+            if (PictureFormats.Detect(data) is not null) _ = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(data, facts, PictureKind.Digital));
         }
         catch (Exception ex)
         {

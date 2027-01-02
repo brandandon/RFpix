@@ -2,7 +2,7 @@
 
 Version 0.9.5 beta · Dec 25, 2026 · KD9DD
 
-This manual covers RFpix version 0.9.5 beta for Windows 10 and 11, the Mac (macOS 14 or newer) and Linux (64-bit PCs and Raspberry Pi). If you're new to RFpix, read Part 1 and follow the setup checklist in section 3; it takes about 20 minutes and ends with your first picture received and sent.
+This manual covers RFpix version 0.9.5 beta for Windows 10 and 11, the Mac (macOS 14 or newer) and Linux (64-bit PCs and Raspberry Pi). If you're new to RFpix, start with the [Quick start](#quick-start) below, then follow the setup checklist in section 3; it takes about 20 minutes and ends with your first picture received and sent.
 
 The manual follows what you do, with a part for each of RFpix's four modes (Analog SSTV, DRM, RF-FM+ and RF-Hybrid) inside receiving and sending:
 
@@ -13,6 +13,18 @@ The manual follows what you do, with a part for each of RFpix's four modes (Anal
 - **Part 5, Testing and help:** the test transmissions, troubleshooting, and a glossary.
 
 Words in **bold** are what you see on the screen: a page, tab, button or box.
+
+### Quick start
+
+Five steps to your first picture. The [setup checklist](#3-first-time-setup-checklist) has each step in full.
+
+1. **Enter your callsign.** Open **Settings**, then **Operator**, and type it in **Your callsign**.
+2. **Connect the radio.** On **Settings > Radio**, pick your radio and its COM port, then click **Connect**: the radio's frequency appears. No control cable? Pick **No radio control (VOX only)** and turn VOX on in the radio. A Yaesu FT-991A also has menus to set, or it sends nothing: see the [setup checklist](#3-first-time-setup-checklist).
+3. **Pick the sound devices.** At the bottom of the same tab, choose the radio's sound input and output (usually *USB Audio CODEC*).
+4. **Receive.** Open **TX/RX**, then **Receive**. Pick the mode (**Analog SSTV**, **DRM**, **RF-FM+** or **RF-Hybrid**), click **Start listening**, and move the **Receive level** slider until the level bar is neither yellow (too quiet) nor orange (too loud). Pictures are saved by themselves.
+5. **Send.** On the **Send** tab, click **Open picture…**, pick the mode under **Send as**, and click **Send**. While it sends, set **Transmit level** so the radio's ALC barely moves. With RF-FM+, use the [Level check](#the-level-check-finding-the-best-transmit-level) instead.
+
+**Stuck?** See [Troubleshooting](#20-troubleshooting). To ask someone for help, open **Help**, then **Logs and updates**, and click **Save log for help**.
 
 ## Part 1: Setting up
 
@@ -42,7 +54,7 @@ RFpix has five pages, chosen from the list on the left:
 - **Gallery:** every picture you've received and sent.
 - **Settings:** your radio, sound devices, callsign, and website upload.
 - **Beta Testing:** fixed test transmissions, for checking how well pictures get through.
-- **Help:** RFpix's version and a check for new versions, the log to send when you need help, where your files are, and the Troubleshooting part of this manual.
+- **Help:** this manual, and on its **Logs and updates** tab, RFpix's version and a check for new versions, the log to send when you need help, and where your files are.
 
 A few things RFpix does for you:
 
@@ -258,6 +270,8 @@ Tested by a beta tester on a **FLEX-8400M** with SmartSDR CAT (RFpix 0.8.3 beta,
 | --- | --- |
 | **Analog pictures without their VIS code** | **Keep analog pictures found without their VIS code in the Gallery, when at least … was received**: whether analog pictures found partway through are saved to the Gallery, and how much must have arrived: 25%, 50% (to start with), 75% or 100%. Untick it to keep none. A picture not kept still shows on the Receive tab. Pictures that came with their VIS code are always kept. Separate from the upload setting on the FTP server tab. |
 | **Automatic recordings** | For **Record each picture** on the Receive tab: **Keep them for** 1 to 7 days (7 to start with), **and use at most** so many MB (1000 to start with). Older ones are deleted, then the oldest until the rest fit. Recordings made with the Record button are never deleted. See [Recording each picture](#recording-each-picture). |
+| **While sending** | **Decode while sending** (new in 0.9.6; ticked to start with): RFpix goes on decoding what comes in from the radio while it transmits, so you can check your own signal on another receiver, such as a web SDR. Untick it to ease the load on a slower computer. The waterfall, level meter and recording carry on either way, and a recording you play is always decoded. A picture already arriving when sending starts is still finished (an analog one as far as it got), and pieces already received are kept for a fix. Unticked, a Level check shows no result from your own station. |
+| **Other picture types** | **Watch for other picture types** (new in 0.9.6; ticked to start with): RFpix listens quietly for the other kinds of picture and says when it hears one, with a **Switch** button (see **When another mode is heard** under Receiving). Untick it to ease the load on a slower computer: the mode picked under **Listening for** is received as before. |
 | **Theme** | **Follow Windows**, **Light** or **Dark**. |
 | **New versions** | **Check for new versions of RFpix when it starts**: when ticked, RFpix asks GitHub for newer versions as it starts, and shows a notice with a **Download** button if there is one. |
 
@@ -280,7 +294,7 @@ Section 17 explains setting it up and how the upload works. In short:
 
 | Box | What it's for |
 | --- | --- |
-| **Save a JPEG copy of each picture received** | Turns the website copies on. **Write the date and time on the copy** stamps them as MMSSTV does; **Copy the pictures I send too** adds yours. |
+| **Save a JPEG copy of each picture received** | Turns the website copies on. **Write on the copy** picks what's written in the lower left corner of each (see section 17); **Copy the pictures I send too** adds yours. |
 | **Folder** | Where the copies go, in its Digital, Analog and RF-Hybrid folders. **Browse…** picks it. |
 | **Upload new pictures from that folder to my website** | Turns uploading on. |
 | **Upload analog pictures found without their VIS code, when at least … arrived** | Whether analog pictures found partway through (no VIS code) are uploaded, and how much of the picture must have arrived: 25%, 50% (to start with), 75% or 100%. |
@@ -336,7 +350,7 @@ RFpix decodes one mode at a time: the one picked under **Listening for** on the 
 
 Listening for one mode at a time keeps noise from passing for another. On a busy or noisy frequency (an FM repeater between pictures, say) noise, or the first second of a digital transmission, could look like an analog picture's start code, and a "picture" of noise would take over the screen and the boxes. (Since 0.7.4 beta; before, RFpix decoded everything at once. Until 0.8.0, Digital decoded HamDRM and RFpix FM together.)
 
-**When another mode is heard** (new in 0.9.1): RFpix also keeps a quiet ear out for the other three modes, and when it hears one, a short note appears under **Listening for**, such as **⚠ Analog Signal Detected**, with a **Switch** button. Nothing changes unless you click **Switch**: RFpix never changes the mode by itself. A mode counts as heard only when something certain comes through (an analog picture's start code and at least 16 lines after it, DRM's settings block, an RF-FM+ frame, or an RF-Hybrid speed told from its pilots), so noise doesn't set it off; it hears about as weak a signal as it would if you were listening for that mode. Switching then catches the next picture of that mode (an analog picture already under way is picked up part way down). The note goes when you switch, when the mode is changed another way, when you stop listening, or a minute after that mode was last heard.
+**When another mode is heard** (new in 0.9.1): RFpix also keeps a quiet ear out for the other three modes, and when it hears one, a short note appears under **Listening for**, such as **⚠ Analog Signal Detected**, with a **Switch** button. Nothing changes unless you click **Switch**: RFpix never changes the mode by itself. A mode counts as heard only when something certain comes through (an analog picture's start code and at least 16 lines after it, DRM's settings block, an RF-FM+ frame, or an RF-Hybrid speed told from its pilots), so noise doesn't set it off; it hears about as weak a signal as it would if you were listening for that mode. Switching then catches the next picture of that mode (an analog picture already under way is picked up part way down). The note goes when you switch, when the mode is changed another way, when you stop listening, or a minute after that mode was last heard. Since 0.9.6 you can turn this off with **Watch for other picture types** (**Settings > Misc**), which saves a slower computer the work. RFpix also pauses it by itself when the sound processing falls more than 5 seconds behind, and starts it again once it has caught up (no sooner than 30 seconds later).
 
 #### Setting the receive level
 
@@ -510,7 +524,7 @@ When a station sends a **Level check** (section 13), every RFpix listening for R
 
 ![The Receive tab with RF-Hybrid picked: a DD60 picture from N0CALL, 29% in and already whole, quality 20 dB, about P5](images/receive-rf-hybrid.png)
 
-Pick **RF-Hybrid** under **Listening for**. RF-Hybrid is RFpix's own picture mode for HF (section 14); only RFpix 0.8.0 or newer sends and receives it. The Receive tab says *Receiving RF-Hybrid* a few seconds into a transmission. Every part of an RF-Hybrid picture is spread over the whole transmission, so a **grainy whole picture appears once about a quarter has arrived**, and sharpens every few seconds until the end. The boxes show the speed (**DD20**, **DD60** or **DD90**: section 14), how much has **Arrived**, the **Quality** (about 0 dB gives a grainy picture, 20 dB a sharp one), the **Picture** it should give, and who it's **From**.
+Pick **RF-Hybrid** under **Listening for**. RF-Hybrid is RFpix's own picture mode for HF (section 14); only RFpix 0.8.0 or newer sends and receives it. The Receive tab says *Receiving RF-Hybrid* a few seconds into a transmission. Every part of an RF-Hybrid picture is spread over the whole transmission, so a **grainy whole picture appears once about a quarter has arrived**, and sharpens every few seconds until the end. The finished picture comes a few seconds after that; on a slower computer the last decode of a long one can take a few minutes, so leave RFpix listening until it shows. The boxes show the speed (**DD20**, **DD60** or **DD90**: section 14), how much has **Arrived**, the **Quality** (about 0 dB gives a grainy picture, 20 dB a sharp one), the **Picture** it should give, and who it's **From**.
 
 **Picture** (since 0.8.1) is an estimate of the picture's P report from the Quality, such as *about P3*: what a photo usually looks like at that Quality and speed, measured on RFpix's test bench over HF paths from clean to poor. It's an estimate, so "about": at each Quality, about 7 photos in 10 got that P, and the rest a step either side. Pictures with sharp text or line drawings score lower for the same look, so may look a step worse (the test cards, for one, measure about a step below the estimate). Since 0.9.1 the estimate also covers weak signals properly (before, it said about P3 below a Quality of 0 dB, as two stations found on the air on Dec 12, 2026). New in 0.9.3, the P scale below is a step stricter from P2 up, to match how operators judged pictures received on the air on Dec 19, 2026: a picture RFpix called P2 they'd call P1, and P3 P2. Below a Quality of 0 dB a photo is now usually about P1. It goes in the caption, the Gallery's details and the log too, and clears when the next picture starts. A test transmission's P is measured exactly, against RFpix's own copy of the picture (in the test result line).
 
@@ -721,6 +735,7 @@ On FM, how well a digital picture arrives depends mostly on the sending station'
 2. **Every listening station** running RFpix 0.7.4 or newer, listening for RF-FM+ (with Digital picked, before 0.8.0), sees each step arrive, then the result on its Receive tab (section 8), for example: *Level check: best at step 5 (+3 dB), quality 28 dB, enough for FM 6. Read out "step 5".* It also lists the quality at every step, and says if the sender could go louder or should turn down. The result goes in each station's log too.
 3. **Each station reads out its best step** over the air.
 4. **On your Send tab**, the steps are listed with the levels they went out at. Pick the step and click **Use this level**: the Transmit level is set to it. If your own RFpix heard the check back (on a second radio, or the repeater's output), its own best step is shown and picked to start with. With one of your RF-FM+ profiles picked, **Save to this profile** then keeps that level in the profile (new in 0.9.0).
+5. **If you picked step 1 or step 6,** the best level may lie further on than the check tried. RFpix says so and offers **Run the level check again**, around the level just set: read out and pick as before. If step 6 was best and the Transmit level is already at 0 dB, turn up the radio's own audio input level first.
 
 **With several stations,** use the best step of the station whose quality was lowest. Clipping happens at your radio and the repeater, so it's the same for everyone; noise depends on how well each station hears the repeater. A weak station gains from a little more level, a strong one loses little from it. If one station alone says the louder steps were worse, check their radio is on wide FM, not narrow. The best level belongs to your radio and the repeater, so you only need to find it again if something in that chain changes.
 
@@ -962,7 +977,7 @@ RFpix can keep your website showing the latest pictures you've received. It work
 
 #### Setting it up
 
-1. **Copies for the website:** tick **Save a JPEG copy of each picture received**. Leave **Write the date and time on the copy** ticked to stamp each copy in its lower left corner, as MMSSTV does. Tick **Copy the pictures I send too** if your site should show those as well.
+1. **Copies for the website:** tick **Save a JPEG copy of each picture received**. Under **Write on the copy**, tick what goes in each copy's lower left corner (see [What's written on each copy](#whats-written-on-each-copy)). Tick **Copy the pictures I send too** if your site should show those as well.
 2. **Folder:** where the copies go (C:\FTPIMAGE to start with). Digital, analog and RF-Hybrid copies are kept apart, in its **Digital**, **Analog** and **RF-Hybrid** folders.
 3. **Upload:** tick **Upload new pictures from that folder to my website**. Below it, **Upload analog pictures found without their VIS code, when at least … of the picture arrived** decides what happens to analog pictures that RFpix found partway through (you started listening late, or the VIS code was lost in noise): untick it to never upload them, or choose how much must have arrived (25%, 50%, 75% or 100%). Pictures that came with their VIS code are always uploaded. (Whether they're kept in the Gallery is a separate setting, on **Settings > Misc**.)
 4. **Server:** choose the **Connection** (FTP, FTPS or SFTP, as your web host says), and type the **Server address**, **Port** (21 for FTP and FTPS, 22 for SFTP), **User name** and **Password**. The password is kept encrypted, for your Windows account only.
@@ -974,6 +989,17 @@ RFpix can keep your website showing the latest pictures you've received. It work
 8. Click **Test the connection**: RFpix logs in and says what it finds in each server folder.
 
 **The server is remembered the first time** (FTPS and SFTP, since 0.8.2). Both are encrypted, so your password and pictures can't be read on the way. The first time RFpix connects, it also remembers the server's identity: its certificate (FTPS) or host key (SFTP). After that, if a different one ever shows up, RFpix stops **before sending your password** and says so, in case something is posing as your server. Hosts do renew certificates: a new one that the computer trusts for the server's name is accepted and remembered by itself. If your host changes it any other way (a move to a new server, say), click **Forget the remembered server** on the FTP server tab, then test again. Plain FTP has nothing to check, and no encryption: use FTPS or SFTP if your host offers them.
+
+#### What's written on each copy
+
+| Box | What's written |
+| --- | --- |
+| **Date and time** | When the picture was received or sent, as MMSSTV writes it: DEC-26-2026 2204 (this computer's clock). Ticked to start with. |
+| **Band**, **Frequency** | For example 20m and 14.230 MHz, from the radio. Both are left off when RFpix doesn't know the frequency: no radio connected, a recording being played, or **This PC's sound** (a KiwiSDR in the browser, say). |
+| **Mode** | The picture's mode: the analog mode (Scottie 1, PD120), DRM, RF-FM+ or RF-Hybrid. |
+| **Your notes** | Whatever you type, after the rest. |
+
+What doesn't fit across the picture goes on a second line. Anything still too long for that is cut off, so keep your notes short for the small analog modes. Click **Save** to make a change count.
 
 #### How it works
 
@@ -1077,15 +1103,17 @@ RFpix says what went wrong in plain words, in orange, near what you were doing. 
 
 **To clear an error,** click the small **OK** beside it (new in 0.9.4). It stays in RFpix's log. An error about sending also goes by itself when the next transmission starts. A note about something still to put right, such as a sound device that isn't connected or a grid square typed wrong, has no OK: it goes when that's fixed.
 
-![The Help page: the version and log buttons across the top, the contents and search on the left, and a section of the manual on the right](images/help-page.png)
+![The Help page: the Manual tab, with the search box and contents on the left, the text size buttons above the manual, and the Quick start on the right](images/help-page.png)
 
-**The Help page** (in the list on the left) has this whole manual, pictures and all, from the copy that comes with RFpix, so it's there without the internet and matches the version you have (new in 0.9.3; since 0.8.1 it had this Troubleshooting section only). Pick a section from the contents on the left, or type in **Search the manual** to list every place a word appears and click one to go there. A link in the manual goes to that part of it, and the buttons at the bottom of a section go to the ones either side. It opens where you left it. **Hard to read?** Click **A+** beside *Text size* for larger text and pictures, up to three times the usual size, or **A−** for smaller; click the percentage between them to go back to 100%. Ctrl with **+**, **−** or **0** does the same (Command on a Mac), as does Ctrl with the mouse wheel over the manual. The manual fills the window, however wide you make it, and RFpix remembers the size (new in 0.9.4). Across the top: RFpix's version with **Check for new versions now**, the log buttons (below), **Your files…** (where RFpix keeps pictures, recordings, test results, logs and settings, each with an **Open** button), and **The manual online**, which opens it on GitHub in your web browser.
+**The Help page** (in the list on the left) has two tabs. **Manual** is this whole manual, pictures and all, from the copy that comes with RFpix, so it's there without the internet and matches the version you have. It shows the [Quick start](#quick-start) the first time, then opens where you left it. Pick a section from the contents on the left, or type in **Search the manual** to list every place a word appears and click one to go there. A link in the manual goes to that part of it, and the buttons at the bottom of a section go to the ones either side. **Hard to read?** Click **A+** for larger text and pictures, up to three times the usual size, or **A−** for smaller; click the percentage between them to go back to 100%. Ctrl with **+**, **−** or **0** does the same (Command on a Mac), as does Ctrl with the mouse wheel over the manual. **The manual online** opens it on GitHub in your web browser.
+
+**Logs and updates** has RFpix's version with **Check for new versions now**, the log buttons (below), and **Your files**: where RFpix keeps pictures, recordings, test results, logs and settings, each with an **Open** button.
 
 #### Getting help: the log
 
-RFpix keeps a log of what it does, always: the settings that matter (the radio, its COM port and baud rate, the sound devices), the radio connecting and keying, with the radio's own replies while connecting and just before any radio error, the sound devices starting and stopping, pictures sent and received, website uploads, and every message RFpix shows in orange. If RFpix closes because of an error, the details are the log's last lines.
+RFpix keeps a log of what it does, always: the computer (its system, processor and memory), the settings that matter (the radio, its COM port and baud rate, the sound devices), the radio connecting and keying, with the radio's own replies while connecting and just before any radio error, the sound devices starting and stopping, pictures sent and received, website uploads, and every message RFpix shows in orange. If RFpix closes because of an error, the details are the log's last lines.
 
-When something goes wrong and you'd like help, open the **Help** page and click **Save log for help**. RFpix puts its logs into one zip file on your desktop (named like *RFpix log 2026-10-30 2155.zip*) and opens the folder. Attach that file to an email to whoever is helping you.
+When something goes wrong and you'd like help, open the **Help** page, then **Logs and updates**, and click **Save log for help**. RFpix puts its logs into one zip file on your desktop (named like *RFpix log 2026-10-30 2155.zip*) and opens the folder. Attach that file to an email to whoever is helping you.
 
 - The log never holds a password, or the FTP server's user name.
 - There's one log for each time RFpix runs, and the last 10 are kept, so the one from a run that went wrong is still there after you restart. Each stops growing at about 5 MB.
@@ -1148,6 +1176,7 @@ When something goes wrong and you'd like help, open the **Help** page and click 
 | *Ham Radio Deluxe isn't connected to a radio.* | Connect HRD to the radio first. |
 | *Ham Radio Deluxe has no TX button for this radio.* | HRD can't key this radio for RFpix: choose **VOX** under Transmit keying. |
 | *Lost contact with the radio.* | The cable was unplugged, the radio switched off, or the sharing program closed. Fix that, then click **Connect** again. |
+| The frequency shows with **mode unknown**, or *The radio is in a mode RFpix can't use (C4FM, for one).* | The radio is in a mode RFpix can't read, such as C4FM on a Yaesu (or a memory channel saved as C4FM). RFpix stays connected. Switch the radio to FM or SSB, then send. |
 | **Connect** seems to work, then goes back to **Connect** | The COM port opened, but the radio didn't answer: the message under the button says so. On an FT-991A, pick the port ending in **Enhanced COM Port**, not *Standard COM Port*, and check the baud rate matches the radio's menu 031 **CAT RATE**. If it still won't stay connected, click **Save log for help** (see [Getting help: the log](#getting-help-the-log)): the log shows what was sent to the radio and whether it answered. |
 | A FlexRadio won't key, or *...the COM port couldn't be opened or written to.* on SmartSDR CAT's port | SmartSDR CAT's ports are virtual: with **Other radio**, set **Handshake** to **None** (RFpix also tries None by itself if the radio doesn't answer). Or key it the way MMSSTV does, with **PTT port only** on SmartSDR CAT's PTT port. See **A FlexRadio**, section 4. |
 | *...the settings weren't valid for this radio model.* | The model connects over the network (FlexRadio 6xxx, SmartSDR Slice A to H): pick **Other radio over the network** and type its address (localhost:5002, or the radio's IP address), not a COM port. |
@@ -1238,5 +1267,5 @@ If something else goes wrong, click **Record** on the Receive tab before the nex
 | Settings (radio, sound devices, callsign, profiles...) | %AppData%\RFpix\settings.json. To open the folder, press Windows key + R, type %AppData%\RFpix and press Enter. (Mac: ~/Library/Application Support/RFpix; Linux: ~/.config/RFpix.) |
 | The website's server, remembered (FTPS and SFTP) | known servers.json, beside settings.json |
 | Your contacts (Log QSO), in ADIF | Documents\RFpix\RFpix contacts.adi. **Open folder** on **Settings > Logging** opens it. |
-| Log (one for each run, the last 10) | %AppData%\RFpix\Logs (Mac: ~/Library/Application Support/RFpix/Logs; Linux: ~/.config/RFpix/Logs). **Open log folder** on the **Help** page opens it. |
+| Log (one for each run, the last 10) | %AppData%\RFpix\Logs (Mac: ~/Library/Application Support/RFpix/Logs; Linux: ~/.config/RFpix/Logs). **Open log folder** on the **Help** page's **Logs and updates** tab opens it. |
 | The program (installed) | The folder chosen when installing; normally your own programs folder (%LocalAppData%\Programs\RFpix). Mac: Applications. Linux: /opt/rfpix (from the .deb), or wherever you keep the AppImage. |

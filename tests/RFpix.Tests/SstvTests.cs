@@ -507,6 +507,29 @@ public class SstvTests
         Assert.Null(nothing);
     }
 
+    [Fact]
+    public void Robot_36_colour_lines_keep_taking_turns_when_the_separators_cannot_be_heard()
+    {
+        // Red above, blue below; from line 20 on, each separator reads as noise does (1750 Hz). Judged one line at a
+        // time, all of those passed for R-Y lines, and the top's B-Y was repeated down the bottom half.
+        var m = SstvModes.Get(SstvMode.Robot36);
+        var picture = Flat(320, 240, 200, 60, 60);
+        var blue = Flat(320, 120, 60, 60, 220);
+        blue.Bgra.CopyTo(picture.Bgra, 4 * 320 * 120);
+        var audio = SstvEncoder.Audio(picture, m);
+        float loud = audio.Max(Math.Abs);
+        for (int line = 20; line < 240; line++)
+        {
+            int from = (int)((SstvModes.VisTime.TotalMilliseconds + line * m.LineMs + m.SyncMs + m.PorchMs + m.ScanMs) * 48);
+            for (int i = 0; i < (int)(m.GapMs * 48); i++) audio[from + i] = (float)(loud * Math.Sin(2 * Math.PI * 1750 * i / 48000));
+        }
+        var got = Receive(audio, out _)!.Picture;
+        int at = 4 * (200 * 320 + 160);   // well into the blue
+        Assert.InRange(got.Bgra[at], 195, 245);
+        Assert.InRange(got.Bgra[at + 1], 35, 85);
+        Assert.InRange(got.Bgra[at + 2], 35, 85);
+    }
+
     [Theory]
     [InlineData(SstvMode.Robot36)]
     [InlineData(SstvMode.Robot72)]
@@ -1062,5 +1085,22 @@ public class SstvTests
         Feed(rx, audio[half..].Concat(quiet).ToArray());
         Assert.NotNull(got);
         Assert.True(got!.Complete);
+    }
+
+    // ---- keeping up on a slower computer ----
+
+    [Fact]
+    public void A_long_picture_costs_little_to_receive()
+    {
+        // The slant was worked out again from every sync for each sound sample taken in, so the work grew as the
+        // picture went on, and KA9SQQ's laptop fell up to 30 s behind (Jan 1, 2027). The memory it took shows it:
+        // 18 GB for a Martin 1 then, a fraction of one now.
+        var m = SstvModes.Get(SstvMode.Martin1);
+        var audio = SstvEncoder.Audio(SstvEncoder.Fit(Pattern(320, 256), m), m);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        var got = Receive(audio, out _);
+        long used = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True(got!.Complete);
+        Assert.True(used < 1_000_000_000, $"{used / 1e9:0.0} GB of memory was taken and given back");
     }
 }

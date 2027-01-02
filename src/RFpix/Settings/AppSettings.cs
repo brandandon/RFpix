@@ -88,8 +88,10 @@ public sealed class AppSettings
     /// so the list holds only sound inputs; shown anyway while one is the input picked.</summary>
     public bool ShowPcSound { get; set; }
     /// <summary>The part of the manual the Help page showed last (its link name, "20-troubleshooting"): it opens there
-    /// next time (Dan, Dec 20, 2026). Null: Troubleshooting.</summary>
+    /// next time (Dan, Dec 20, 2026). Null: the Quick start.</summary>
     public string? HelpSection { get; set; }
+    /// <summary>The Help page has opened on the Quick start once (Dec 26, 2026).</summary>
+    public bool HelpQuickStartShown { get; set; }
 
     /// <summary>How large the Help page shows the manual, in percent (Help/HelpTextSize.cs).</summary>
     public int HelpTextPercent { get; set; } = 100;
@@ -229,6 +231,14 @@ public sealed class AppSettings
     /// either station's sound card running a little fast or slow doesn't slant it. Off: the mode's
     /// standard line length, as MMSSTV with its Auto slant off.</summary>
     public bool AutoSlant { get; set; } = true;
+
+    /// <summary>Whether the radio's sound is still decoded while RFpix transmits (Settings > Misc). On, so a station can
+    /// check its own signal on another receiver (Dan, Dec 30, 2026); off saves a slower computer the work.</summary>
+    public bool DecodeWhileSending { get; set; } = true;
+
+    /// <summary>Whether RFpix also listens for the other kinds of picture, to say when it hears one (Settings > Misc,
+    /// "Watch for other picture types"; Dan, Jan 1, 2027: off saves a slower computer the work).</summary>
+    public bool WatchOtherModes { get; set; } = true;
 
     /// <summary>How weak analog pixels are drawn (Receive tab, "Weak signals": Shorter guessing to start with, Own share,
     /// or No smoothing; chosen by Dan, Nov 28, 2026). New pictures follow it; a recent one can be drawn again.</summary>

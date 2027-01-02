@@ -1,75 +1,102 @@
 <!--
-  HelpPage.axaml - the Help page (Dan, Dec 5, 2026; the whole manual since Dec 20, 2026). A strip across the top:
-  RFpix's version and a check for new versions, the log (Save log for help, Open log folder), and where RFpix keeps
-  its files. Below it, the user manual RFpix carries (Help/ManualText.cs): a search box and the contents on the left,
-  one section at a time on the right, with its pictures; it opens where it was left (Troubleshooting the first time).
-  It fills the window, and A− and A+ (or Ctrl and the mouse wheel) change its size (Dan, Dec 24, 2026).
+  HelpPage.axaml - the Help page (Dan, Dec 5, 2026), in two tabs (Dan, Dec 26, 2026):
+    Manual - the user manual RFpix carries (Help/ManualText.cs): a search box and the contents on the left, one
+             section at a time on the right, with its pictures; the Quick start the first time, then where it was
+             left. It fills the window, and A− and A+ (or Ctrl and the mouse wheel) change its size (Dec 24, 2026).
+    Logs and updates - RFpix's version and a check for new versions, the log (Save log for help, Open log folder),
+             and where RFpix keeps its files.
+  The buttons are large on purpose, for people with poor eyesight.
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="using:RFpix.Views"
+             xmlns:controls="using:RFpix.Controls"
              x:Class="RFpix.Views.HelpPage">
-  <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+  <UserControl.Styles>
+    <!-- Large enough to read without A+ (which changes the manual only) -->
+    <Style Selector="Button.Big">
+      <Setter Property="FontSize" Value="19" />
+      <Setter Property="Padding" Value="16,9" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,*" RowSpacing="6">
     <TextBlock Grid.Row="0" Classes="PageTitle" Text="Help" />
 
-    <!-- The strip: version, new versions, the log, your files -->
-    <StackPanel Grid.Row="1" Spacing="4">
-      <WrapPanel>
-        <TextBlock x:Name="VersionLine" VerticalAlignment="Center" Margin="0,0,14,6" TextWrapping="Wrap" />
-        <Button x:Name="CheckButton" Content="Check for new versions now" Click="OnCheckClick" Margin="0,0,8,6" />
-        <Button x:Name="DownloadButton" Content="Download" Classes="accent" Click="OnDownloadClick" IsVisible="False" Margin="0,0,8,6" />
-        <Button x:Name="SaveLogButton" Content="Save log for help" Click="OnSaveLogClick" Margin="0,0,8,6"
-                ToolTip.Tip="RFpix keeps a log of what it does: the radio connecting, the sound devices, pictures sent and received, uploads, and every problem. This puts it in a zip file on your desktop, to email to whoever is helping you. It holds no passwords." />
-        <Button Content="Open log folder" Click="OnOpenLogFolderClick" Margin="0,0,8,6" />
-        <Button Content="Your files…" Margin="0,0,8,6" ToolTip.Tip="Where RFpix keeps your pictures, recordings, test results and settings.">
-          <Button.Flyout>
-            <Flyout Placement="BottomEdgeAlignedLeft">
-              <StackPanel Spacing="8" MaxWidth="720" Margin="4">
-                <TextBlock Text="Your files" FontWeight="SemiBold" />
-                <Grid x:Name="FilesGrid" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" RowSpacing="6" />
-                <views:ErrorLine>
-                  <TextBlock x:Name="FilesStatus" TextWrapping="Wrap" />
-                </views:ErrorLine>
-                <TextBlock Classes="Hint" TextWrapping="Wrap"
-                           Text="Testing RFpix? Please email Test results.csv, and recordings of pictures that didn't come through, to RFpix.KD9DD@gmail.com." />
-              </StackPanel>
-            </Flyout>
-          </Button.Flyout>
-        </Button>
-        <Button Content="The manual online" Click="OnManualClick" Margin="0,0,8,6"
-                ToolTip.Tip="Opens the user manual on GitHub, in your web browser (the newest version's)." />
-        <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,8,6">
-          <TextBlock Text="Text size" VerticalAlignment="Center" Margin="0,0,4,0" />
-          <Button x:Name="SmallerButton" Content="A−" FontWeight="SemiBold" Click="OnSmallerClick"
-                  AutomationProperties.Name="Smaller text" ToolTip.Tip="Smaller text in the manual (Ctrl and −; Command and − on a Mac)." />
-          <Button x:Name="SizeButton" MinWidth="64" HorizontalContentAlignment="Center" Click="OnUsualSizeClick"
-                  ToolTip.Tip="The manual's text size. Click for the usual size, 100% (Ctrl and 0; Command and 0 on a Mac)." />
-          <Button x:Name="LargerButton" Content="A+" FontWeight="SemiBold" Click="OnLargerClick"
-                  AutomationProperties.Name="Larger text" ToolTip.Tip="Larger text in the manual, up to three times the usual size (Ctrl and +; Command and + on a Mac). Ctrl and the mouse wheel over the manual does it too." />
-        </StackPanel>
-      </WrapPanel>
-      <TextBlock x:Name="CheckStatus" TextWrapping="Wrap" IsVisible="False" />
-      <views:ErrorLine>
-        <TextBlock x:Name="LogStatus" TextWrapping="Wrap" IsVisible="False" />
-      </views:ErrorLine>
-    </StackPanel>
+    <controls:Flex Grid.Row="1" Min="320">
+    <TabControl x:Name="Tabs" Padding="0,10,0,0">
+      <TabItem x:Name="ManualTab" Header="Manual" FontSize="20">
+        <!-- The manual: search and contents on the left, a section on the right, with the text size above it -->
+        <Grid x:Name="ManualGrid" ColumnDefinitions="280,*" RowDefinitions="Auto,*" ColumnSpacing="16" RowSpacing="8">
+          <TextBox Grid.Row="0" Grid.Column="0" x:Name="SearchBox" FontSize="18" VerticalAlignment="Center"
+                   Watermark="Search the manual" TextChanged="OnSearchChanged" />
+          <WrapPanel Grid.Row="0" Grid.Column="1">
+            <TextBlock Text="Text size" FontSize="19" VerticalAlignment="Center" Margin="0,0,10,0" />
+            <Button x:Name="SmallerButton" Content="A−" Classes="Big" FontWeight="SemiBold" Click="OnSmallerClick" Margin="0,0,6,4"
+                    AutomationProperties.Name="Smaller text" ToolTip.Tip="Smaller text in the manual (Ctrl and −; Command and − on a Mac)." />
+            <Button x:Name="SizeButton" Classes="Big" MinWidth="88" HorizontalContentAlignment="Center" Click="OnUsualSizeClick" Margin="0,0,6,4"
+                    ToolTip.Tip="The manual's text size. Click for the usual size, 100% (Ctrl and 0; Command and 0 on a Mac)." />
+            <Button x:Name="LargerButton" Content="A+" Classes="Big" FontWeight="SemiBold" Click="OnLargerClick" Margin="0,0,18,4"
+                    AutomationProperties.Name="Larger text" ToolTip.Tip="Larger text in the manual, up to three times the usual size (Ctrl and +; Command and + on a Mac). Ctrl and the mouse wheel over the manual does it too." />
+            <Button Content="The manual online" Classes="Big" Click="OnManualClick" Margin="0,0,0,4"
+                    ToolTip.Tip="Opens the user manual on GitHub, in your web browser (the newest version's)." />
+          </WrapPanel>
+          <LayoutTransformControl Grid.Row="1" Grid.Column="0" x:Name="ContentsScale">
+            <ListBox x:Name="ContentsList" SelectionChanged="OnContentsChanged" FontSize="15">
+              <!-- Every row drawn: the usual panel draws only those it takes to be in view, and gets that wrong when enlarged -->
+              <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+            </ListBox>
+          </LayoutTransformControl>
+          <ScrollViewer Grid.Row="1" Grid.Column="1" x:Name="ManualScroll" FontSize="16">
+            <LayoutTransformControl x:Name="ManualScale">
+              <StackPanel x:Name="ManualPanel" Spacing="10" Margin="0,0,16,24" />
+            </LayoutTransformControl>
+          </ScrollViewer>
+        </Grid>
+      </TabItem>
 
-    <!-- The manual: search and contents on the left, a section on the right -->
-    <Grid Grid.Row="2" x:Name="ManualGrid" ColumnDefinitions="280,*" ColumnSpacing="16">
-      <Grid Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="6">
-        <TextBox Grid.Row="0" x:Name="SearchBox" FontSize="15" Watermark="Search the manual" TextChanged="OnSearchChanged" />
-        <LayoutTransformControl Grid.Row="1" x:Name="ContentsScale">
-          <ListBox x:Name="ContentsList" SelectionChanged="OnContentsChanged" FontSize="15">
-            <!-- Every row drawn: the usual panel draws only those it takes to be in view, and gets that wrong when enlarged -->
-            <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
-          </ListBox>
-        </LayoutTransformControl>
-      </Grid>
-      <ScrollViewer Grid.Column="1" x:Name="ManualScroll" FontSize="16">
-        <LayoutTransformControl x:Name="ManualScale">
-          <StackPanel x:Name="ManualPanel" Spacing="10" Margin="0,0,16,24" />
-        </LayoutTransformControl>
-      </ScrollViewer>
-    </Grid>
+      <TabItem x:Name="LogsTab" Header="Logs and updates" FontSize="20">
+        <ScrollViewer FontSize="16">
+          <StackPanel Spacing="22" MaxWidth="960" HorizontalAlignment="Left" Margin="0,4,16,24">
+            <!-- Version and new versions -->
+            <StackPanel Spacing="8">
+              <TextBlock x:Name="VersionLine" FontSize="18" TextWrapping="Wrap" />
+              <WrapPanel>
+                <Button x:Name="CheckButton" Content="Check for new versions now" Classes="Big" MinWidth="300" Click="OnCheckClick" Margin="0,0,12,6" />
+                <Button x:Name="DownloadButton" Content="Download" Classes="accent Big" Click="OnDownloadClick" IsVisible="False" Margin="0,0,12,6" />
+              </WrapPanel>
+              <TextBlock x:Name="CheckStatus" TextWrapping="Wrap" IsVisible="False" />
+            </StackPanel>
+
+            <!-- The log -->
+            <StackPanel Spacing="8">
+              <TextBlock Text="Having trouble?" FontSize="20" FontWeight="SemiBold" />
+              <WrapPanel>
+                <Button x:Name="SaveLogButton" Content="Save log for help" Classes="Big" MinWidth="300" Click="OnSaveLogClick" Margin="0,0,12,6" />
+                <Button Content="Open log folder" Classes="Big" Click="OnOpenLogFolderClick" Margin="0,0,0,6" />
+              </WrapPanel>
+              <TextBlock TextWrapping="Wrap"
+                         Text="Save log for help puts RFpix's log in a zip file on your desktop, to email to whoever is helping you. It holds no passwords." />
+              <views:ErrorLine>
+                <TextBlock x:Name="LogStatus" TextWrapping="Wrap" IsVisible="False" />
+              </views:ErrorLine>
+            </StackPanel>
+
+            <!-- Where everything is kept -->
+            <StackPanel Spacing="10">
+              <TextBlock Text="Your files" FontSize="20" FontWeight="SemiBold" />
+              <Grid x:Name="FilesGrid" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" RowSpacing="8" />
+              <views:ErrorLine>
+                <TextBlock x:Name="FilesStatus" TextWrapping="Wrap" />
+              </views:ErrorLine>
+              <TextBlock Classes="Hint" TextWrapping="Wrap"
+                         Text="Testing RFpix? Please email Test results.csv, and recordings of pictures that didn't come through, to RFpix.KD9DD@gmail.com." />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+    </controls:Flex>
   </Grid>
 </UserControl>

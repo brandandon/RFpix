@@ -117,7 +117,8 @@ public partial class ReceivePage
             LastPicture = new(from, when.ToUniversalTime(), Digital: false, "RF-Hybrid",
                               RFpix.Logbook.Reports.Hybrid(r.SnrDb, HybridEstimate.P(mode, r.SnrDb)));
         // In their own folder (Dan, Dec 16, 2026; 0.9.1 kept them with the analog pictures).
-        _ = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(picture, when, RFpix.Gallery.PictureKind.Hybrid));
+        var facts = ReceivedFacts(when, "RF-Hybrid");
+        _ = Task.Run(() => RFpix.Upload.UploadService.SaveCopy(picture, facts, RFpix.Gallery.PictureKind.Hybrid));
         try
         {
             var png = await Task.Run(() => Pictures.EncodePng(picture));

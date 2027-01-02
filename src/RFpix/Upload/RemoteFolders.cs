@@ -6,6 +6,7 @@ using System.Net.Security;
 using System.Security.Cryptography;
 using FluentFTP;
 using Renci.SshNet;
+using Renci.SshNet.Common;
 
 namespace RFpix.Upload;
 
@@ -113,32 +114,18 @@ public static class RemoteFolders
 
         public Sftp(UploadSettings s, string password, KnownServers known)
         {
-            _client = new SftpClient(s.Host, s.Port, s.Username, password);
-            _client.ConnectionInfo.Timeout = TimeSpan.FromSeconds(30);
-            // The host key is checked during the key exchange, before the password is sent; it must stay the one
-            // remembered the first time (KnownServers).
-            string key = KnownServers.Key(s.Protocol, s.Host, s.Port);
-            bool changed = false, unreadable = false;
-            _client.HostKeyReceived += (_, e) =>
+            var sent = new PasswordAuthenticationMethod(s.Username, password);
+            try { _client = LogIn(s, sent, known); }
+            // A server that won't take a password that way, only by asking for it ("keyboard-interactive"; FileZilla and
+            // WinSCP answer that too): ask again like that. Only then, so a wrong password is still one try.
+            catch (SshAuthenticationException) when (sent.AllowedAuthentications is null)
             {
-                string fingerprint = "SHA256:" + e.FingerPrintSHA256;
-                var check = known.Check(key, fingerprint);
-                LogCheck(check, s.Protocol, s.Host, fingerprint);
-                changed |= check == ServerCheck.Changed;
-                unreadable |= check == ServerCheck.Unreadable;
-                e.CanTrust = check is not (ServerCheck.Changed or ServerCheck.Unreadable);
-            };
-            try { _client.Connect(); }
-            catch (Exception) when (changed || unreadable)
-            {
-                _client.Dispose();
-                if (!changed) throw new KnownServersUnreadableException(s.Host);
-                throw new ServerChangedException(s.Protocol, s.Host);
-            }
-            catch (Exception)
-            {
-                _client.Dispose();
-                throw;
+                var asked = new KeyboardInteractiveAuthenticationMethod(s.Username);
+                asked.AuthenticationPrompt += (_, e) =>
+                {
+                    foreach (var prompt in e.Prompts.Where(q => !q.IsEchoed)) prompt.Response = password;
+                };
+                _client = LogIn(s, asked, known);
             }
             // (Hung up if the folder isn't there: every retry logs in again, and a host allows only so many.)
             try { if (!string.IsNullOrWhiteSpace(s.RemoteFolder)) _client.ChangeDirectory(s.RemoteFolder.Trim()); }
@@ -147,6 +134,38 @@ public static class RemoteFolders
                 Dispose();
                 throw;
             }
+        }
+
+        private static SftpClient LogIn(UploadSettings s, AuthenticationMethod how, KnownServers known)
+        {
+            var client = new SftpClient(new ConnectionInfo(s.Host, s.Port, s.Username, how));
+            client.ConnectionInfo.Timeout = TimeSpan.FromSeconds(30);
+            // The host key is checked during the key exchange, before the password is sent; it must stay the one
+            // remembered the first time (KnownServers).
+            string key = KnownServers.Key(s.Protocol, s.Host, s.Port);
+            bool changed = false, unreadable = false;
+            client.HostKeyReceived += (_, e) =>
+            {
+                string fingerprint = "SHA256:" + e.FingerPrintSHA256;
+                var check = known.Check(key, fingerprint);
+                LogCheck(check, s.Protocol, s.Host, fingerprint);
+                changed |= check == ServerCheck.Changed;
+                unreadable |= check == ServerCheck.Unreadable;
+                e.CanTrust = check is not (ServerCheck.Changed or ServerCheck.Unreadable);
+            };
+            try { client.Connect(); }
+            catch (Exception) when (changed || unreadable)
+            {
+                client.Dispose();
+                if (!changed) throw new KnownServersUnreadableException(s.Host);
+                throw new ServerChangedException(s.Protocol, s.Host);
+            }
+            catch (Exception)
+            {
+                client.Dispose();
+                throw;
+            }
+            return client;
         }
 
         public string WorkingFolder() => _client.WorkingDirectory;

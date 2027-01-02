@@ -36,9 +36,19 @@ public interface IRemoteFolder : IDisposable
 /// <summary>The upload settings (Settings, FTP server tab). The password is kept encrypted.</summary>
 public sealed class UploadSettings
 {
-    /// <summary>Save a JPEG copy of each received picture in <see cref="Folder"/> (stamped with the date and time).</summary>
+    /// <summary>Save a JPEG copy of each received picture in <see cref="Folder"/> (with words on it, as below).</summary>
     public bool SaveCopies { get; set; }
+    // What's written in the lower left corner of each copy (more than the date and time since GitHub issue 65,
+    // Dec 26, 2026). Only the date and time to start with, so no website changes by itself.
+    /// <summary>The date and time (the name is from when that was all there was).</summary>
     public bool StampCopies { get; set; } = true;
+    /// <summary>The band ("20m") and the frequency: both left off when RFpix doesn't know the frequency.</summary>
+    public bool StampBand { get; set; }
+    public bool StampFrequency { get; set; }
+    /// <summary>The picture's mode ("Scottie 1", "DRM").</summary>
+    public bool StampMode { get; set; }
+    /// <summary>The user's notes, written after the rest; empty for none.</summary>
+    public string StampText { get; set; } = "";
     /// <summary>Copies of the pictures you send too.</summary>
     public bool CopySent { get; set; }
     public string Folder { get; set; } = DefaultFolder;

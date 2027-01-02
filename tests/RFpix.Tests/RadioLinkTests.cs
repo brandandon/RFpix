@@ -5,7 +5,12 @@ using System.Text;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using RFpix.Analog;
+using RFpix.Audio;
+using RFpix.Imaging;
 using RFpix.Radio;
+using RFpix.Settings;
+using RFpix.Upload;
 using RFpix.Views;
 using Xunit;
 
@@ -25,6 +30,7 @@ public class RadioLinkTests
         private readonly Stopwatch _clock = Stopwatch.StartNew();
         public volatile bool Keyed;
         public volatile bool Dead;   // answers nothing more, and hangs up
+        public volatile bool ModeFails;   // gives the frequency, but not the mode
 
         public PretendRemote()
         {
@@ -80,7 +86,7 @@ public class RadioLinkTests
                     else if (command.StartsWith('T')) { Keyed = !command.TrimEnd().EndsWith('0'); answer = "RPRT 0\n"; }
                     else if (command.StartsWith('t')) answer = Keyed ? "1\n" : "0\n";
                     else if (command.StartsWith('f')) answer = "14230000\n";
-                    else if (command.StartsWith('m')) answer = "USB\n2700\n";
+                    else if (command.StartsWith('m')) answer = ModeFails ? "RPRT -1\n" : "USB\n2700\n";
                     else if (command.StartsWith('v')) answer = "VFOA\n";
                     else if (command.StartsWith('s')) answer = "0\nVFOA\n";
                     else answer = "RPRT 0\n";
@@ -108,6 +114,84 @@ public class RadioLinkTests
             Assert.True(clock.Elapsed.TotalSeconds < seconds, what);
             Dispatcher.UIThread.RunJobs();
             await Task.Delay(20);
+        }
+    }
+
+    /// <summary>A picture still arriving as a played recording ends is finished after the player has stopped: its
+    /// website copy must not say it came in on the frequency the radio is on now (review of 0.9.6, Dec 27, 2026).</summary>
+    [AvaloniaFact]
+    public async Task A_picture_a_played_recording_ends_on_gets_no_frequency()
+    {
+        var folder = Directory.CreateTempSubdirectory("rfpix-recording-");
+        var settings = AppSettings.Current;   // in memory only: put back below
+        var (upload, pictures, mode) = (settings.Upload, settings.PicturesFolder, settings.Mode);
+        using var remote = new PretendRemote();
+        try
+        {
+            settings.PicturesFolder = Path.Combine(folder.FullName, "pictures");
+            settings.Upload = new UploadSettings { Folder = Path.Combine(folder.FullName, "web"), SaveCopies = true, Upload = false, StampFrequency = true };
+            settings.SetMode(PictureMode.Analog, save: false);
+
+            // The first four fifths of a Robot 36 picture: the recording stops before the picture does.
+            var grey = new byte[320 * 240 * 4];
+            Array.Fill(grey, (byte)128);
+            var audio = SstvEncoder.Audio(new DecodedPicture(320, 240, grey), SstvModes.Get(SstvMode.Robot36));
+            string wav = Path.Combine(folder.FullName, "cut.wav");
+            using (var writer = new WavWriter(wav, 48000)) writer.Write(audio.AsSpan(0, audio.Length * 4 / 5));
+
+            await RadioService.ConnectIfNeededAsync(new RadioSettings { Choice = "rigctld", Port = remote.Address });
+            await Until(() => RadioService.Last is not null, 10, "The radio was never asked what it's on.");
+
+            using var page = new ReceivePage();
+            var player = (WavFileAudioInput)Private(page, "_player");
+            var kept = (System.Collections.IList)Private(page, "_kept");
+            player.Speed = 8;
+            player.Start(wav);
+            await Until(() => kept.Count > 0, 60, "No picture came out of the recording.");
+
+            var facts = (StampFacts?)kept[0]!.GetType().GetProperty("Facts")!.GetValue(kept[0]);
+            Assert.NotNull(facts);
+            Assert.Null(facts.FrequencyHz);
+            await (Task)kept[0]!.GetType().GetProperty("WebsiteCopy")!.GetValue(kept[0])!;
+        }
+        finally
+        {
+            await RadioService.DisconnectAsync(evenIfKeyed: true);
+            (settings.Upload, settings.PicturesFolder) = (upload, pictures);
+            settings.SetMode(mode, save: false);
+            try { folder.Delete(recursive: true); } catch (IOException) { /* still in use: the system clears it later */ }
+        }
+    }
+
+    private static object Private(object of, string field) =>
+        of.GetType().GetField(field, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(of)!;
+
+    /// <summary>A mode that can't be read is said once for the connection, however often reads that work come in
+    /// between (KA9SQQ's log, Dec 31, 2026: 71 times in 7 minutes).</summary>
+    [Fact]
+    public async Task A_mode_that_cant_be_read_is_logged_once()
+    {
+        using var remote = new PretendRemote();
+        var said = new List<string>();
+        void Written(string area, string message) { if (message.Contains("but not its mode")) lock (said) said.Add(message); }
+        RFpix.Diagnostics.AppLog.Written += Written;
+        try
+        {
+            await RadioService.ConnectIfNeededAsync(new RadioSettings { Choice = "rigctld", Port = remote.Address });
+            await Until(() => RadioService.Last is { Mode: not 0 }, 10, "The mode was never read.");
+            for (int time = 0; time < 2; time++)
+            {
+                remote.ModeFails = true;
+                await Until(() => RadioService.Last is { Mode: 0 }, 10, "The mode never failed.");
+                remote.ModeFails = false;
+                await Until(() => RadioService.Last is { Mode: not 0 }, 10, "The mode never came back.");
+            }
+            lock (said) Assert.Single(said);
+        }
+        finally
+        {
+            RFpix.Diagnostics.AppLog.Written -= Written;
+            await RadioService.DisconnectAsync(evenIfKeyed: true);
         }
     }
 

@@ -306,6 +306,12 @@
                             Margin="0,0,8,4" IsVisible="False" />
                     <Button Content="Close" Click="OnCloseLevelCheckClick" Margin="0,0,0,4" />
                   </WrapPanel>
+                  <!-- Step 1 or 6 used: the best level may lie further on (Dan, Dec 26, 2026) -->
+                  <StackPanel x:Name="LevelAgainPanel" Spacing="4" IsVisible="False">
+                    <TextBlock x:Name="LevelAgainText" TextWrapping="Wrap" FontSize="13" />
+                    <Button x:Name="LevelAgainButton" Content="Run the level check again" Classes="accent" Click="OnLevelCheckClick"
+                            ToolTip.Tip="Sends another level check around the Transmit level just set." />
+                  </StackPanel>
                 </StackPanel>
               </StackPanel>
             </StackPanel>

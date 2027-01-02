@@ -79,6 +79,18 @@ public partial class SettingsPage : UserControl, IDisposable
             AppSettings.Current.Save();
         };
 
+        DecodeWhileSendingBox.IsChecked = AppSettings.Current.DecodeWhileSending;
+        DecodeWhileSendingBox.IsCheckedChanged += (_, _) =>
+        {
+            AppSettings.Current.DecodeWhileSending = DecodeWhileSendingBox.IsChecked == true;
+            AppSettings.Current.Save();
+        };
+        WatchOtherModesBox.IsChecked = AppSettings.Current.WatchOtherModes;
+        WatchOtherModesBox.IsCheckedChanged += (_, _) =>
+        {
+            AppSettings.Current.WatchOtherModes = WatchOtherModesBox.IsChecked == true;
+            AppSettings.Current.Save();
+        };
         CheckForUpdatesBox.IsChecked = AppSettings.Current.CheckForUpdates;
         CheckForUpdatesBox.IsCheckedChanged += (_, _) =>
         {
