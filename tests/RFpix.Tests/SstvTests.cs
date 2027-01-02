@@ -507,6 +507,29 @@ public class SstvTests
         Assert.Null(nothing);
     }
 
+    [Fact]
+    public void Robot_36_colour_lines_keep_taking_turns_when_the_separators_cannot_be_heard()
+    {
+        // Red above, blue below; from line 20 on, each separator reads as noise does (1750 Hz). Judged one line at a
+        // time, all of those passed for R-Y lines, and the top's B-Y was repeated down the bottom half.
+        var m = SstvModes.Get(SstvMode.Robot36);
+        var picture = Flat(320, 240, 200, 60, 60);
+        var blue = Flat(320, 120, 60, 60, 220);
+        blue.Bgra.CopyTo(picture.Bgra, 4 * 320 * 120);
+        var audio = SstvEncoder.Audio(picture, m);
+        float loud = audio.Max(Math.Abs);
+        for (int line = 20; line < 240; line++)
+        {
+            int from = (int)((SstvModes.VisTime.TotalMilliseconds + line * m.LineMs + m.SyncMs + m.PorchMs + m.ScanMs) * 48);
+            for (int i = 0; i < (int)(m.GapMs * 48); i++) audio[from + i] = (float)(loud * Math.Sin(2 * Math.PI * 1750 * i / 48000));
+        }
+        var got = Receive(audio, out _)!.Picture;
+        int at = 4 * (200 * 320 + 160);   // well into the blue
+        Assert.InRange(got.Bgra[at], 195, 245);
+        Assert.InRange(got.Bgra[at + 1], 35, 85);
+        Assert.InRange(got.Bgra[at + 2], 35, 85);
+    }
+
     [Theory]
     [InlineData(SstvMode.Robot36)]
     [InlineData(SstvMode.Robot72)]

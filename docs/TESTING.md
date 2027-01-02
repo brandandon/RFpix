@@ -47,6 +47,9 @@ in Documents\RFpix. Uninstalling asks whether to remove the settings, and never 
   updates**: **Pictures** should show the new folder, and its **Open** button should open it.
 - **Analog pictures on a slower computer:** receiving one now takes much less of the processor, so the waterfall and the
   picture should keep up with the radio. Do they, right to the end of a Martin 1 or Scottie 1? Please send the log.
+- **Weak Robot 36 pictures** (ISS passes, for one): where the signal fades, the picture should turn to plain speckle,
+  without the blue stripes running down it that it had before, and a weak picture should hold its colors better. Please
+  send the pictures and the log, and a recording if you had **Record each picture** on.
 - **Watch for other picture types** (**Settings > Misc**): ticked, as it starts, **Analog Signal Detected** and the like
   show as before. Untick it: no note, and the mode you're listening for is received as before. RFpix also pauses this by
   itself when it falls more than 5 seconds behind, and the log says so.

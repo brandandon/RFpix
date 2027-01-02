@@ -1282,6 +1282,26 @@ public sealed class SstvReceiver
         private double[]? _cr, _cb;
         private readonly Dictionary<int, bool> _isCr = new();
 
+        // The lines take turns, R-Y then B-Y, and the tone between says which (1500 Hz before R-Y, 2300 Hz before
+        // B-Y). One line's tone alone can't be trusted: noise reads as about 1750 Hz, "R-Y" nearly every time, so in a
+        // fade no new B-Y was taken and one line's was repeated down the picture as stripes (Dan's ISS pictures,
+        // Jan 2, 2027). So whose turn it is comes from every line heard: noise, reading the same on even and odd
+        // lines, cancels out.
+        private readonly Dictionary<int, double> _turns = new();
+        private double _turn;   // their total: 0 or more, the even lines carry R-Y
+
+        private void HearSeparator(int line, double start)
+        {
+            var m = Mode;
+            double sep = start + Ms(m.SyncMs + m.PorchMs + m.ScanMs);
+            double hz = MeanHz(sep + Ms(0.5), Ms(m.GapMs - 1));
+            // +1 for a clear R-Y tone, -1 for a clear B-Y one (nothing for silence), turned over on odd lines.
+            double says = hz > 0 ? Math.Clamp((1900 - hz) / 400, -1, 1) : 0;
+            if (line % 2 != 0) says = -says;
+            _turn += says - _turns.GetValueOrDefault(line);
+            _turns[line] = says;
+        }
+
         private void DrawLine(int line, double start)
         {
             var m = Mode;
@@ -1308,13 +1328,13 @@ public sealed class SstvReceiver
                     double sep = y0 + Ms(m.ScanMs);
                     double c = sep + Ms(m.GapMs + 1.5);
                     var y = Scan(y0, m.ScanMs, w, 0);
-                    // The separator says which: black before R-Y, white before B-Y.
+                    // Which colour difference: they take turns, and the separators say whose turn (HearSeparator).
                     bool isCr;
                     if (_redrawing && _isCr.TryGetValue(line, out bool known)) isCr = known;   // (the sound may be gone)
                     else
                     {
-                        double sepHz = MeanHz(sep + Ms(0.5), Ms(m.GapMs - 1));
-                        isCr = sepHz > 0 ? sepHz < 1900 : line % 2 == 0;
+                        HearSeparator(line, start);
+                        isCr = (line % 2 == 0) == (_turn >= 0);
                         _isCr[line] = isCr;
                     }
                     var colour = Scan(c, m.ScanMs / 2, w, isCr ? 1 : 2);
@@ -1402,6 +1422,13 @@ public sealed class SstvReceiver
             if (lines < 8) return null;
             _cr = _cb = _lastY = null;
             foreach (var list in _scans) list.Clear();
+            if (Mode.Mode == SstvMode.Robot36)
+            {
+                // Every line's separator first, so the whole picture has its say from the top line down.
+                _turns.Clear();
+                _turn = 0;
+                for (int line = 0; line < lines; line++) HearSeparator(line, LineStart(line));
+            }
             for (int line = 0; line < lines; line++) DrawLine(line, LineStart(line));
             // Again, now that each scan's neighbours below are known too (while arriving, a line is drawn
             // from the ones above it only).
